@@ -1,0 +1,41 @@
+import { SITE_CONFIG } from '@/config/site.js';
+import styles from '../static-page.module.css';
+
+export const metadata = {
+  title: `Contact — ${SITE_CONFIG.name}`,
+  description: `Contact and inquiries for ${SITE_CONFIG.name}.`,
+};
+
+export default function ContactPage() {
+  return (
+    <article className={styles.container}>
+      <header className={styles.header}>
+        <div className={styles.pill}>Get in Touch</div>
+        <h1 className={styles.title}>Contact &amp; Support</h1>
+        <p className={styles.subtitle}>
+          Have feedback, question, or need assistance? Reach out to the ParisarLekhan team.
+        </p>
+      </header>
+
+      <section className={styles.section}>
+        <div className={styles.contactCard}>
+          <h2 className={styles.sectionTitle}>Support Inquiries</h2>
+          <p className={styles.paragraph}>
+            For general questions, bug reports, and browser compatibility inquiries, you can reach out via our designated contact channel:
+          </p>
+          <div className={styles.contactDetails}>
+            <span className={styles.contactLabel}>Beta Support Email:</span>
+            <code className={styles.contactCode}>{SITE_CONFIG.supportEmail}</code>
+          </div>
+          <div className={styles.contactDetails} style={{ marginTop: '0.5rem' }}>
+            <span className={styles.contactLabel}>Direct Issue Reporter:</span>
+            <a href="/feedback" className={styles.inlineLink}>Submit a Beta Feedback Report</a>
+          </div>
+          <p className={styles.contactNote}>
+            Note: As ParisarLekhan does not have access to your documents or maintain server logs of your sessions, please do not attach confidential documents in support emails.
+          </p>
+        </div>
+      </section>
+    </article>
+  );
+}

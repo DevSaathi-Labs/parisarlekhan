@@ -1,0 +1,49 @@
+/**
+ * @fileoverview Central operational limits and format definitions for ParisarLekhan.
+ *
+ * NOTE ON LIMITS:
+ * These limits represent initial, defensive baselines to prevent tab crashes and excessive
+ * memory consumption in typical browser runtimes. They are starting guidelines, not universal
+ * hardware guarantees, and must be fine-tuned through multi-device testing (especially on lower-end mobile devices).
+ */
+
+export const LIMITS = Object.freeze({
+  /** Maximum size for a single file: 50 MB */
+  MAX_FILE_SIZE_BYTES: 50 * 1024 * 1024,
+  /** Maximum combined input per batch operation: 100 MB */
+  MAX_TOTAL_BATCH_BYTES: 100 * 1024 * 1024,
+  /** Maximum pages per PDF document */
+  MAX_PAGE_COUNT: 300,
+  /** Maximum heavy processing jobs running concurrently in the browser tab */
+  MAX_CONCURRENT_JOBS: 1,
+  /** Maximum files permitted for a merge operation */
+  MAX_MERGE_FILE_COUNT: 20,
+});
+
+/**
+ * Supported MIME types, extensions, and binary magic bytes.
+ */
+export const SUPPORTED_FORMATS = Object.freeze({
+  PDF: {
+    mimeType: 'application/pdf',
+    extension: '.pdf',
+    magicBytes: [0x25, 0x50, 0x44, 0x46], // '%PDF'
+  },
+  IMAGES: {
+    JPEG: {
+      mimeType: 'image/jpeg',
+      extensions: ['.jpg', '.jpeg'],
+      magicBytes: [0xFF, 0xD8, 0xFF],
+    },
+    PNG: {
+      mimeType: 'image/png',
+      extensions: ['.png'],
+      magicBytes: [0x89, 0x50, 0x4E, 0x47],
+    },
+    WEBP: {
+      mimeType: 'image/webp',
+      extensions: ['.webp'],
+      magicBytes: [0x52, 0x49, 0x46, 0x46], // 'RIFF' header
+    },
+  },
+});
