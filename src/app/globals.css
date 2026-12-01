@@ -40,6 +40,9 @@
   --color-cyan-fg: #0f172a;
   --color-amber: #f59e0b;
 
+  /* Layout & Navigation Tokens */
+  --navbar-height: 57px;
+
   /* Warm Editorial Hero Tokens */
   --color-editorial-bg: #05060a;
   --color-editorial-bg-alt: #0b0e18;

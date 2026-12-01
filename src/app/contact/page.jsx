@@ -24,15 +24,17 @@ export default function ContactPage() {
             For general questions, bug reports, and browser compatibility inquiries, you can reach out via our designated contact channel:
           </p>
           <div className={styles.contactDetails}>
-            <span className={styles.contactLabel}>Beta Support Email:</span>
-            <code className={styles.contactCode}>{SITE_CONFIG.supportEmail}</code>
+            <span className={styles.contactLabel}>Contact the team by email (not anonymous):</span>
+            <a href={`mailto:${SITE_CONFIG.supportEmail}`} className={styles.inlineLink}>
+              {SITE_CONFIG.supportEmail}
+            </a>
           </div>
           <div className={styles.contactDetails} style={{ marginTop: '0.5rem' }}>
-            <span className={styles.contactLabel}>Direct Issue Reporter:</span>
-            <a href="/feedback" className={styles.inlineLink}>Submit a Beta Feedback Report</a>
+            <span className={styles.contactLabel}>Anonymous Pilot Feedback:</span>
+            <a href="/feedback" className={styles.inlineLink}>Open Pilot Feedback Form</a>
           </div>
           <p className={styles.contactNote}>
-            Note: As ParisarLekhan does not have access to your documents or maintain server logs of your sessions, please do not attach confidential documents in support emails.
+            Note: Emailing us exposes your email address and is not anonymous. As ParisarLekhan runs locally in your browser without file uploads, never attach confidential documents or student records to support emails.
           </p>
         </div>
       </section>

@@ -22,7 +22,9 @@ export function ResultPanel({ blob, filename, pageCount, onReset }) {
         <span>Operation Complete</span>
       </div>
 
-      <h3 className={styles.title}>Your file is ready</h3>
+      <h3 className={styles.title}>
+        {filename?.toLowerCase().endsWith('.pdf') ? 'PDF created' : 'File created'}
+      </h3>
       <p className={styles.description}>
         The output was generated entirely inside your browser. Click below to save it to your device.
       </p>
@@ -46,7 +48,7 @@ export function ResultPanel({ blob, filename, pageCount, onReset }) {
 
       <div className={styles.actions}>
         <Button variant="primary" size="lg" onClick={handleDownload}>
-          Download File
+          {filename?.toLowerCase().endsWith('.pdf') ? 'Download PDF' : 'Download File'}
         </Button>
         <Button variant="outline" size="lg" onClick={onReset}>
           Process Another Document

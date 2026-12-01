@@ -1,6 +1,8 @@
 .container {
   max-width: 760px;
+  width: 100%;
   margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
   display: flex;
   flex-direction: column;
   gap: 2.5rem;

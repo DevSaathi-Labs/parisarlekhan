@@ -4,20 +4,79 @@ import { Icon } from '@/components/common/icon.jsx';
 import { CHECK_STATUS } from '@/operations/smart-assignment-health.js';
 import styles from './smart-assignment-details-checks.module.css';
 
+function renderCheckGroup(title, groupClass, items, pillClass, pillLabel, onNavigateToStep) {
+  if (items.length === 0) return null;
+
+  return (
+    <section className={styles.checkGroupSection} aria-label={title}>
+      <h3 className={`${styles.groupHeading} ${groupClass}`}>
+        {title} ({items.length})
+      </h3>
+      <div className={styles.checksList}>
+        {items.map((check) => (
+          <div key={check.id} className={styles.checkCard}>
+            <div className={styles.checkHeader}>
+              <span className={styles.checkName}>{check.name}</span>
+              <span className={`${styles.statusPill} ${pillClass}`}>{pillLabel}</span>
+            </div>
+
+            <div className={styles.checkMeasurements}>
+              <div>
+                <span>Measured: </span>
+                <span className={styles.measuredSpan}>{check.measured}</span>
+              </div>
+              <div>
+                <span>Target: </span>
+                <span className={styles.configuredSpan}>{check.configured}</span>
+              </div>
+            </div>
+
+            <p className={styles.checkExplanation}>{check.explanation}</p>
+
+            {check.remediation && (
+              <div className={styles.remediationAlert}>
+                <strong>How to fix: </strong>
+                <span>{check.remediation}</span>
+                {onNavigateToStep && (
+                  <div>
+                    <button
+                      type="button"
+                      className={styles.remediationLink}
+                      onClick={() => {
+                        if (check.id === 'checklist_status' || check.id === 'filename_pattern' || check.id === 'page_size_match') {
+                          onNavigateToStep(4);
+                        } else {
+                          onNavigateToStep(3);
+                        }
+                      }}
+                    >
+                      Go back to{' '}
+                      {check.id === 'checklist_status' || check.id === 'filename_pattern' || check.id === 'page_size_match'
+                        ? 'Details (Step 4)'
+                        : 'Pages (Step 3)'}{' '}
+                      &rarr;
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /**
- * Step 5: Document Health Checks & Pre-Flight Verification Report Component.
- *
- * Clearly displays measured facts vs. configured requirements, actionable remediation,
- * and transparent limitations (no OCR, no handwriting claims, no fake passed states).
+ * Step 5: Document Checks Report Component.
+ * Separates Errors, Warnings, Passed checks, and Not Checked optional criteria honestly.
  */
 export function SmartAssignmentChecks({ healthReport, onNavigateToStep }) {
   if (!healthReport) {
     return (
       <div className={styles.sectionWrapper}>
         <div className={styles.card}>
-          <p className={styles.cardDescription}>
-            Running pre-flight document checks...
-          </p>
+          <p className={styles.cardDescription}>Running document checks...</p>
         </div>
       </div>
     );
@@ -25,41 +84,40 @@ export function SmartAssignmentChecks({ healthReport, onNavigateToStep }) {
 
   const { overallStatus, metrics, checks } = healthReport;
 
-  // Banner status class mapping
+  const failedChecks = checks.filter((c) => c.status === CHECK_STATUS.FAILED);
+  const warningChecks = checks.filter((c) => c.status === CHECK_STATUS.WARNING);
+  const passedChecks = checks.filter((c) => c.status === CHECK_STATUS.PASSED);
+  const notChecked = checks.filter((c) => c.status === CHECK_STATUS.NOT_CHECKED);
+
   const bannerClass =
     overallStatus === CHECK_STATUS.PASSED
       ? styles.bannerPassed
       : overallStatus === CHECK_STATUS.FAILED
-      ? styles.bannerFailed
-      : styles.bannerWarning;
+        ? styles.bannerFailed
+        : styles.bannerWarning;
 
-  const bannerIcon =
-    overallStatus === CHECK_STATUS.PASSED
-      ? 'check'
-      : overallStatus === CHECK_STATUS.FAILED
-      ? 'alert-circle'
-      : 'alert-circle';
+  const bannerIcon = overallStatus === CHECK_STATUS.PASSED ? 'check' : 'alert-circle';
 
   const bannerTitle =
     overallStatus === CHECK_STATUS.PASSED
-      ? 'All Automated Checks Passed'
+      ? 'All measured checks passed'
       : overallStatus === CHECK_STATUS.FAILED
-      ? 'Submission Checks Require Attention'
-      : 'Submission Warnings Identified';
+        ? 'Action needed before downloading'
+        : 'Passed with warnings to review';
 
   const bannerSubtitle =
     overallStatus === CHECK_STATUS.PASSED
-      ? 'The compiled PDF meets all configured measurable criteria.'
+      ? 'Your PDF matches the formatting and size checks below.'
       : overallStatus === CHECK_STATUS.FAILED
-      ? 'One or more required limits were not met. Review details below before submitting.'
-      : 'Review advisory warnings below to ensure your document conforms to portal guidelines.';
+        ? 'At least one required check failed. Review the highlighted items below.'
+        : 'Warnings do not block downloading, but you may want to inspect the items below first.';
 
   return (
     <div className={styles.sectionWrapper}>
       {/* High-Level Summary Status Banner */}
       <div className={`${styles.summaryBanner} ${bannerClass}`} role="status">
         <div className={styles.summaryContent}>
-          <Icon name={bannerIcon} size={28} />
+          <Icon name={bannerIcon} size={24} aria-hidden="true" />
           <div>
             <h2 className={styles.summaryTitle}>{bannerTitle}</h2>
             <p className={styles.summarySubtitle}>{bannerSubtitle}</p>
@@ -67,104 +125,43 @@ export function SmartAssignmentChecks({ healthReport, onNavigateToStep }) {
         </div>
       </div>
 
-      {/* Measured Document Metrics Grid */}
+      {/* Measured Document Metrics */}
       <div className={styles.metricsGrid}>
         <div className={styles.metricTile}>
-          <span className={styles.metricLabel}>Total File Size</span>
+          <span className={styles.metricLabel}>File size</span>
           <span className={styles.metricValue}>{metrics.sizeMB} MB</span>
         </div>
         <div className={styles.metricTile}>
-          <span className={styles.metricLabel}>Total Pages</span>
+          <span className={styles.metricLabel}>Pages</span>
           <span className={styles.metricValue}>{metrics.pageCount}</span>
         </div>
         <div className={styles.metricTile}>
-          <span className={styles.metricLabel}>Recognized Sizes</span>
-          <span className={styles.metricValue} style={{ fontSize: '1rem' }}>
+          <span className={styles.metricLabel}>Page sizes</span>
+          <span className={styles.metricValueSmall}>
             {Array.from(new Set(metrics.pages.map((p) => p.recognizedPreset))).join(', ') || 'N/A'}
           </span>
         </div>
         <div className={styles.metricTile}>
           <span className={styles.metricLabel}>Orientations</span>
-          <span className={styles.metricValue} style={{ fontSize: '1rem' }}>
+          <span className={styles.metricValueSmall}>
             {Array.from(new Set(metrics.pages.map((p) => p.orientation))).join(', ') || 'N/A'}
           </span>
         </div>
       </div>
 
-      {/* Individual Checks Breakdown */}
-      <div className={styles.checksList}>
-        {checks.map((check) => {
-          let pillStyle = styles.pillNotChecked;
-          let pillText = 'Not Checked';
+      {/* Grouped Results: Errors, Warnings, Passed, Optional */}
+      {renderCheckGroup('Errors', styles.groupError, failedChecks, styles.pillFailed, 'Error', onNavigateToStep)}
+      {renderCheckGroup('Warnings', styles.groupWarning, warningChecks, styles.pillWarning, 'Warning', onNavigateToStep)}
+      {renderCheckGroup('Passed checks', styles.groupPassed, passedChecks, styles.pillPassed, 'Passed', onNavigateToStep)}
+      {renderCheckGroup('Optional limits not set', styles.groupMuted, notChecked, styles.pillNotChecked, 'Not set', onNavigateToStep)}
 
-          if (check.status === CHECK_STATUS.PASSED) {
-            pillStyle = styles.pillPassed;
-            pillText = 'Passed';
-          } else if (check.status === CHECK_STATUS.WARNING) {
-            pillStyle = styles.pillWarning;
-            pillText = 'Warning';
-          } else if (check.status === CHECK_STATUS.FAILED) {
-            pillStyle = styles.pillFailed;
-            pillText = 'Failed';
-          }
-
-          return (
-            <div key={check.id} className={styles.checkCard}>
-              <div className={styles.checkHeader}>
-                <div className={styles.checkNameGroup}>
-                  <span className={styles.checkName}>{check.name}</span>
-                </div>
-                <span className={`${styles.statusPill} ${pillStyle}`}>{pillText}</span>
-              </div>
-
-              <div className={styles.checkMeasurements}>
-                <div>
-                  <span>Measured: </span>
-                  <span className={styles.measuredSpan}>{check.measured}</span>
-                </div>
-                <div>
-                  <span>Target / Limit: </span>
-                  <span style={{ color: '#94a3b8' }}>{check.configured}</span>
-                </div>
-              </div>
-
-              <p className={styles.checkExplanation}>{check.explanation}</p>
-
-              {check.remediation && (
-                <div className={styles.remediationAlert}>
-                  <strong>How to fix: </strong>
-                  <span>{check.remediation}</span>
-                  {onNavigateToStep && (
-                    <div>
-                      <button
-                        type="button"
-                        className={styles.remediationLink}
-                        onClick={() => {
-                          if (check.id === 'checklist_status' || check.id === 'filename_pattern') {
-                            onNavigateToStep(4);
-                          } else {
-                            onNavigateToStep(3);
-                          }
-                        }}
-                      >
-                        Go to {check.id === 'checklist_status' || check.id === 'filename_pattern' ? 'Step 4' : 'Step 3'} &rarr;
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Honest Limitations Transparency Notice */}
+      {/* Honest Boundaries Notice */}
       <div className={styles.limitationsNotice}>
-        <strong>Verification Boundaries &amp; Limitations:</strong>
-        <p style={{ margin: '0.4rem 0 0 0' }}>
-          Document checks are strictly deterministic technical measurements of PDF metadata and file size.
-          ParisarLekhan cannot inspect handwriting legibility, evaluate academic correctness, or guarantee college
-          acceptance. Profiles and checklists are personal user preferences, not college-verified guidelines.
+        <strong>What these checks do and do not verify:</strong>
+        <p className={styles.limitationsCopy}>
+          These checks measure PDF validity, page count, dimensions, orientation, and file size inside your browser.
+          ParisarLekhan does not check handwriting legibility, blank sheets automatically, or academic correctness, and
+          cannot guarantee acceptance by any school or college portal.
         </p>
       </div>
     </div>

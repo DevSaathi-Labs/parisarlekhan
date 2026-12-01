@@ -115,7 +115,7 @@ export function FileDropzone({
         }}
         tabIndex={disabled ? -1 : 0}
         role="button"
-        aria-label="Upload files by clicking or dragging and dropping"
+        aria-label="Select files by clicking or dragging and dropping"
       >
         <input
           ref={fileInputRef}
@@ -133,12 +133,12 @@ export function FileDropzone({
             <Icon name="overlay" size={32} />
           </div>
           <h3 className={styles.dropPrompt}>
-            {allowMultiple ? 'Choose PDF files or drag them here' : 'Choose a PDF file or drag it here'}
+            {allowMultiple ? 'Select PDF files or drag them here' : 'Select a PDF file or drag it here'}
           </h3>
           <p className={styles.dropGuidance}>
             {description || `Accepted formats: ${acceptedExtensions.join(', ')}`}
           </p>
-          <span className={styles.browseButton}>Browse Device</span>
+          <span className={styles.browseButton}>Browse Files</span>
         </div>
       </div>
 

@@ -1,42 +1,40 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   width: 100%;
+  min-width: 0;
 }
 
-/* =========================================================================
-   1. DROPZONE REGION
-   ========================================================================= */
 .dropzone {
-  border: 2px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 3rem 1.5rem;
+  border: 2px dashed var(--color-border-hover);
+  border-radius: 0.75rem;
+  padding: 2.25rem 1.25rem;
   background-color: var(--color-bg-base);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.875rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
   user-select: none;
   text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .dropzone:hover {
-  border-color: var(--color-primary);
-  background-color: #f8fafc;
+  border-color: var(--color-cobalt);
+  background-color: rgba(29, 78, 216, 0.03);
 }
 
 .dropzone:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-cobalt);
   outline-offset: 3px;
 }
 
 .dragOver {
-  border-color: var(--color-primary);
-  background-color: #f0f9ff;
+  border-color: var(--color-cobalt);
+  background-color: rgba(29, 78, 216, 0.06);
   border-style: solid;
 }
 
@@ -51,52 +49,52 @@
 }
 
 .iconCircle {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-primary);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  color: var(--color-cobalt);
 }
 
 .dropzoneText {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.3rem;
 }
 
 .primaryPrompt {
-  font-size: 1.0625rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-text-main);
+  color: var(--color-slate-900);
 }
 
 .secondaryPrompt {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
+  line-height: 1.45;
 }
 
-/* =========================================================================
-   2. REJECTION / WARNING CARD
-   ========================================================================= */
+/* Rejection Card */
 .rejectionCard {
   background-color: var(--color-error-bg);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  border-radius: var(--radius-md);
-  padding: 1.25rem 1.5rem;
+  border: 1px solid #fecaca;
+  border-radius: 0.625rem;
+  padding: 1rem 1.125rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .rejectionHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .rejectionTitle {
@@ -111,7 +109,8 @@
 .dismissAllBtn {
   background: none;
   border: none;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--color-error);
   text-decoration: underline;
   cursor: pointer;
@@ -123,27 +122,31 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .rejectionItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
   font-size: 0.8125rem;
-  color: var(--color-error);
-  padding: 0.375rem 0.625rem;
-  background-color: rgba(255, 255, 255, 0.6);
-  border-radius: var(--radius-sm);
+  color: var(--color-slate-900);
+  padding: 0.45rem 0.65rem;
+  background-color: var(--color-bg-surface);
+  border: 1px solid #fecaca;
+  border-radius: 0.375rem;
 }
 
 .rejectionInfo {
   line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .rejectionFileName {
   font-weight: 600;
+  color: var(--color-error);
 }
 
 .dismissBtn {
@@ -152,22 +155,23 @@
   font-size: 1.125rem;
   color: var(--color-error);
   cursor: pointer;
-  line-height: 1;
+  min-width: 32px;
+  min-height: 32px;
 }
 
-/* =========================================================================
-   3. SELECTED FILES LIST
-   ========================================================================= */
+/* Selected Files List */
 .filesSection {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.75rem;
 }
 
 .filesHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .filesCount {
@@ -180,22 +184,21 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
-  color: var(--color-primary);
-  padding: 0.15rem 0.45rem;
-  border-radius: var(--radius-sm);
+  background-color: rgba(29, 78, 216, 0.1);
+  color: var(--color-cobalt);
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
 }
 
 .countText {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text-main);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-slate-900);
 }
 
 .filesHint {
   font-size: 0.8125rem;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
 .fileList {
@@ -208,31 +211,38 @@
 }
 
 .fileItem {
-  background-color: var(--color-bg-surface);
+  background-color: var(--color-bg-base);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
+  padding: 0.75rem 0.875rem;
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  transition: border-color 0.15s ease;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  min-width: 0;
 }
 
-.fileItem:hover {
-  border-color: var(--color-border-hover);
+.fileItemLead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 180px;
 }
 
 .fileItemIndex {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   width: 20px;
+  text-align: center;
   flex-shrink: 0;
 }
 
 .fileItemIcon {
-  color: var(--color-primary);
+  color: var(--color-cobalt);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -250,7 +260,7 @@
 .fileName {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-text-main);
+  color: var(--color-slate-900);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -268,32 +278,67 @@
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   font-weight: 700;
-  background-color: var(--color-bg-subtle);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
   padding: 0.1rem 0.35rem;
-  border-radius: var(--radius-sm);
-  color: var(--color-primary);
+  border-radius: 0.25rem;
+  color: var(--color-slate-900);
 }
 
 .fileSize {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
+}
+
+.fileItemActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.replaceBtn,
+.removeBtn {
+  min-height: 38px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.45rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.replaceBtn {
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-slate-900);
+}
+
+.replaceBtn:hover {
+  border-color: var(--color-cobalt);
+  color: var(--color-cobalt);
 }
 
 .removeBtn {
-  background: none;
-  border: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text-subtle);
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-sm);
-  transition: color 0.15s ease, background-color 0.15s ease;
+  background-color: var(--color-bg-surface);
+  border: 1px solid #fecaca;
+  color: var(--color-error);
 }
 
 .removeBtn:hover {
-  color: var(--color-error);
   background-color: var(--color-error-bg);
+}
+
+.replaceBtn:focus-visible,
+.removeBtn:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .dropzone {
+    padding: 1.75rem 1rem;
+  }
+
+  .fileItemActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }

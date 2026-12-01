@@ -1,34 +1,55 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { FileDropzone, formatBytes } from '@/components/common/file-dropzone.jsx';
 import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
 import { pdfToImages } from '@/operations/pdf-to-images.js';
 import { triggerBlobDownload } from '@/utils/download-helper.js';
+import { parsePageSelection, formatPageSelection } from '@/utils/page-selection.js';
 import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './pdf-to-images-workspace.module.css';
 
-export function PdfToImagesWorkspace() {
+export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
   const [files, setFiles] = useState([]);
-  const [format, setFormat] = useState('png'); // 'png' | 'jpeg'
+  const [format, setFormat] = useState(defaultFormat); // 'png' | 'jpeg'
   const [quality, setQuality] = useState(0.85);
-  const [scale, setScale] = useState(1.5); // 1.0 (standard), 1.5 (high), 2.0 (ultra)
+  const [scale, setScale] = useState(1.5); // 1.0 (72 DPI), 1.5 (150 DPI), 2.0 (300 DPI)
   const [selectedPages, setSelectedPages] = useState([]);
+  const [rangeInput, setRangeInput] = useState('');
+  const [docPageCount, setDocPageCount] = useState(0);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(null); // { current, total, percent }
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null); // { images, zipBlob }
+  const [imageUrls, setImageUrls] = useState({});
 
   const activeFile = files[0] || null;
 
+  // Track and cleanly revoke object URLs for result previews
+  useEffect(() => {
+    if (result && result.images) {
+      const urls = {};
+      result.images.forEach((img) => {
+        urls[img.pageNumber] = URL.createObjectURL(img.blob);
+      });
+      setImageUrls(urls);
+
+      return () => {
+        Object.values(urls).forEach((u) => URL.revokeObjectURL(u));
+      };
+    }
+  }, [result]);
+
   const handlePageSelect = (pageNum) => {
     setSelectedPages((prev) => {
-      if (prev.includes(pageNum)) {
-        return prev.filter((p) => p !== pageNum);
-      }
-      return [...prev, pageNum].sort((a, b) => a - b);
+      const next = prev.includes(pageNum)
+        ? prev.filter((p) => p !== pageNum)
+        : [...prev, pageNum].sort((a, b) => a - b);
+      setRangeInput(formatPageSelection(next));
+      return next;
     });
   };
 
@@ -47,11 +68,16 @@ export function PdfToImagesWorkspace() {
     setProgress({ current: 0, total: 0, percent: 0 });
 
     try {
+      let pages = selectedPages;
+      if (rangeInput.trim() && docPageCount > 0) {
+        pages = parsePageSelection(rangeInput, docPageCount);
+      }
+
       const output = await pdfToImages(activeFile, {
         format,
         quality: Number(quality),
         scale: Number(scale),
-        pageNumbers: selectedPages.length > 0 ? selectedPages : undefined,
+        pageNumbers: pages.length > 0 ? pages : undefined,
         onProgress: (p) => setProgress(p),
       });
       setResult(output);
@@ -64,12 +90,13 @@ export function PdfToImagesWorkspace() {
   };
 
   if (result) {
+    const ext = format === 'jpeg' ? 'jpg' : 'png';
     return (
       <div className={styles.resultContainer} role="region" aria-label="Extracted Images">
         <div className={styles.resultHeader}>
           <div className={styles.successBadge}>
             <span className={styles.checkIcon}>✓</span>
-            <span>{result.images.length} Image(s) Generated</span>
+            <span>{result.images.length} {format.toUpperCase()} Image(s) Generated</span>
           </div>
           <h3 className={styles.resultTitle}>Extraction Complete</h3>
           <p className={styles.resultSubtitle}>
@@ -80,7 +107,7 @@ export function PdfToImagesWorkspace() {
             <Button
               variant="primary"
               size="lg"
-              onClick={() => triggerBlobDownload(result.zipBlob, `${activeFile?.name || 'document'}_images.zip`)}
+              onClick={() => triggerBlobDownload(result.zipBlob, `${activeFile?.name?.replace(/\.pdf$/i, '') || 'document'}_${ext}_images.zip`)}
             >
               Download All as ZIP ({formatBytes(result.zipBlob.size)})
             </Button>
@@ -91,6 +118,7 @@ export function PdfToImagesWorkspace() {
                 setResult(null);
                 setFiles([]);
                 setSelectedPages([]);
+                setRangeInput('');
                 setProgress(null);
               }}
             >
@@ -100,28 +128,29 @@ export function PdfToImagesWorkspace() {
         </div>
 
         <div className={styles.imagesGrid}>
-          {result.images.map((img) => {
-            const previewUrl = URL.createObjectURL(img.blob);
-            return (
-              <div key={img.pageNumber} className={styles.imageCard}>
-                <div className={styles.imageWrapper}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={previewUrl} alt={img.name} className={styles.extractedImg} />
-                </div>
-                <div className={styles.imageMeta}>
-                  <span className={styles.imageName}>{img.name}</span>
-                  <span className={styles.imageSize}>{formatBytes(img.blob.size)}</span>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => triggerBlobDownload(img.blob, img.name)}
-                >
-                  Download Image
-                </Button>
+          {result.images.map((img) => (
+            <div key={img.pageNumber} className={styles.imageCard}>
+              <div className={styles.imageWrapper}>
+                {imageUrls[img.pageNumber] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imageUrls[img.pageNumber]} alt={img.name} className={styles.extractedImg} />
+                ) : (
+                  <div style={{ height: '140px', background: '#f1f5f9' }} />
+                )}
               </div>
-            );
-          })}
+              <div className={styles.imageMeta}>
+                <span className={styles.imageName}>{img.name}</span>
+                <span className={styles.imageSize}>{formatBytes(img.blob.size)}</span>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => triggerBlobDownload(img.blob, img.name)}
+              >
+                Download Page {img.pageNumber} ({ext.toUpperCase()})
+              </Button>
+            </div>
+          ))}
         </div>
       </div>
     );
@@ -132,20 +161,25 @@ export function PdfToImagesWorkspace() {
       {!activeFile ? (
         <FileDropzone
           files={files}
-          onFilesChange={setFiles}
+          onFilesChange={(newFiles) => {
+            setFiles(newFiles);
+            setSelectedPages([]);
+            setRangeInput('');
+          }}
           allowMultiple={false}
           description="Select a PDF document to convert its pages into high-resolution PNG or JPG images."
         />
       ) : (
         <div className={styles.activeArea}>
           <div className={styles.topBar}>
-            <span className={styles.docName}>{activeFile.name}</span>
+            <span className={styles.docName}>{activeFile.name} ({docPageCount || '...'} Pages)</span>
             <button
               type="button"
               className={styles.changeBtn}
               onClick={() => {
                 setFiles([]);
                 setSelectedPages([]);
+                setRangeInput('');
               }}
             >
               Change Document
@@ -154,7 +188,8 @@ export function PdfToImagesWorkspace() {
 
           <PdfPreview
             file={activeFile}
-            selectedPage={selectedPages[0] || 1}
+            selectedPages={selectedPages}
+            onLoadSuccess={setDocPageCount}
             onPageSelect={handlePageSelect}
           />
 
@@ -170,15 +205,15 @@ export function PdfToImagesWorkspace() {
                   onChange={(e) => setFormat(e.target.value)}
                   className={styles.select}
                 >
-                  <option value="png">PNG (Lossless &amp; Crisp)</option>
-                  <option value="jpeg">JPEG (Compressed &amp; Smaller)</option>
+                  <option value="png">PNG (Lossless, sharp text)</option>
+                  <option value="jpeg">JPG (Compressed photos and pages)</option>
                 </select>
               </div>
 
               {format === 'jpeg' && (
                 <div className={styles.configItem}>
                   <label htmlFor="p2i-quality" className={styles.label}>
-                    JPEG Quality: {Math.round(quality * 100)}%
+                    JPEG Compression Quality ({Math.round(quality * 100)}%):
                   </label>
                   <input
                     id="p2i-quality"
@@ -188,14 +223,14 @@ export function PdfToImagesWorkspace() {
                     step="0.05"
                     value={quality}
                     onChange={(e) => setQuality(Number(e.target.value))}
-                    className={styles.rangeSlider}
+                    className={styles.slider}
                   />
                 </div>
               )}
 
               <div className={styles.configItem}>
                 <label htmlFor="p2i-scale" className={styles.label}>
-                  Resolution / Scale:
+                  Resolution / DPI:
                 </label>
                 <select
                   id="p2i-scale"
@@ -204,30 +239,53 @@ export function PdfToImagesWorkspace() {
                   className={styles.select}
                 >
                   <option value={1.0}>Standard (1x - 72 DPI)</option>
-                  <option value={1.5}>Medium (1.5x - ~108 DPI)</option>
-                  <option value={2.0}>High (2x - 144 DPI)</option>
+                  <option value={1.5}>Medium (1.5x - 150 DPI)</option>
+                  <option value={2.0}>High (2x - 300 DPI)</option>
                 </select>
               </div>
+
+              <div className={styles.configItem}>
+                <label htmlFor="p2i-range" className={styles.label}>
+                  Page Selection (e.g. 1-3, 5):
+                </label>
+                <input
+                  id="p2i-range"
+                  type="text"
+                  placeholder="All pages (or click thumbnails above)"
+                  value={rangeInput}
+                  onChange={(e) => {
+                    setRangeInput(e.target.value);
+                    if (docPageCount) {
+                      try {
+                        setSelectedPages(parsePageSelection(e.target.value, docPageCount));
+                      } catch {
+                        // typing
+                      }
+                    }
+                  }}
+                  className={styles.select}
+                />
+              </div>
             </div>
 
-            <div className={styles.pageSelectionSummary}>
-              <span className={styles.summaryText}>
-                {selectedPages.length === 0
-                  ? 'Converting: All Pages (click thumbnails above to convert specific pages only)'
-                  : `Converting: ${selectedPages.length} Selected Page(s)`}
-              </span>
-            </div>
+            <span className={styles.pagesHint}>
+              {selectedPages.length === 0
+                ? `All ${docPageCount || ''} pages will be converted sequentially.`
+                : `Selected ${selectedPages.length} specific page(s) for conversion.`}
+            </span>
           </div>
 
-          {isProcessing && progress && (
-            <div className={styles.progressContainer}>
-              <div className={styles.progressInfo}>
-                <span>Rendering Page {progress.current} of {progress.total}...</span>
-                <span>{progress.percent}%</span>
+          {progress && isProcessing && (
+            <div className={styles.progressContainer} role="status" aria-live="polite">
+              <div className={styles.progressBarWrapper}>
+                <div
+                  className={styles.progressBar}
+                  style={{ width: `${progress.percent}%` }}
+                />
               </div>
-              <div className={styles.progressBarBg}>
-                <div className={styles.progressBarFill} style={{ width: `${progress.percent}%` }} />
-              </div>
+              <span className={styles.progressText}>
+                Rendering Page {progress.current} of {progress.total} ({progress.percent}%)
+              </span>
             </div>
           )}
 
@@ -240,7 +298,9 @@ export function PdfToImagesWorkspace() {
               onClick={handleConvert}
               disabled={isProcessing}
             >
-              {isProcessing ? 'Converting Pages...' : 'Convert to Images'}
+              {isProcessing
+                ? 'Converting Pages...'
+                : `Convert to ${format === 'jpeg' ? 'JPG' : 'PNG'} (${selectedPages.length || docPageCount || 'All'} Pages)`}
             </Button>
           </div>
         </div>

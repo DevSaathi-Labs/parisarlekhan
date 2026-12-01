@@ -14,6 +14,11 @@ import { WatermarkWorkspace } from '@/components/operations/watermark-workspace.
 import { ResizeWorkspace } from '@/components/operations/resize-workspace.jsx';
 import { CompressWorkspace } from '@/components/operations/compress-workspace.jsx';
 import { ProtectPdfNotice } from '@/components/operations/protect-pdf-notice.jsx';
+import { CropWorkspace } from '@/components/operations/crop-workspace.jsx';
+import { EditWorkspace } from '@/components/operations/edit-workspace.jsx';
+import { ScanWorkspace } from '@/components/operations/scan-workspace.jsx';
+import { HtmlToPdfWorkspace } from '@/components/operations/html-to-pdf-workspace.jsx';
+import { PdfToOfficeWorkspace } from '@/components/operations/pdf-to-office-workspace.jsx';
 
 /**
  * Generate static params for all registered tools.
@@ -55,7 +60,9 @@ export default async function ToolPage({ params }) {
     <ToolShell tool={tool}>
       {tool.slug === 'merge-pdf' && <MergeWorkspace />}
       {tool.slug === 'split-pdf' && <SplitWorkspace />}
+      {tool.slug === 'extract-pages' && <SplitWorkspace />}
       {tool.slug === 'organize-pdf' && <OrganizeWorkspace />}
+      {tool.slug === 'remove-pages' && <OrganizeWorkspace />}
       {tool.slug === 'rotate-pdf' && <RotateWorkspace />}
       {tool.slug === 'images-to-pdf' && <ImagesToPdfWorkspace />}
       {tool.slug === 'pdf-to-images' && <PdfToImagesWorkspace />}
@@ -65,6 +72,16 @@ export default async function ToolPage({ params }) {
       {tool.slug === 'resize-pdf' && <ResizeWorkspace />}
       {tool.slug === 'compress-pdf' && <CompressWorkspace />}
       {tool.slug === 'protect-pdf' && <ProtectPdfNotice />}
+      {tool.slug === 'crop-pdf' && <CropWorkspace />}
+      {tool.slug === 'edit-pdf' && <EditWorkspace />}
+      {tool.slug === 'scan-to-pdf' && <ScanWorkspace />}
+      {tool.slug === 'jpg-to-pdf' && <ImagesToPdfWorkspace />}
+      {tool.slug === 'html-to-pdf' && <HtmlToPdfWorkspace />}
+      {tool.slug === 'pdf-to-jpg' && <PdfToImagesWorkspace defaultFormat="jpeg" />}
+      {tool.slug === 'pdf-to-png' && <PdfToImagesWorkspace defaultFormat="png" />}
+      {tool.slug === 'pdf-to-word' && <PdfToOfficeWorkspace targetFormat="word" />}
+      {tool.slug === 'pdf-to-powerpoint' && <PdfToOfficeWorkspace targetFormat="powerpoint" />}
+      {tool.slug === 'pdf-to-excel' && <PdfToOfficeWorkspace targetFormat="excel" />}
     </ToolShell>
   );
 }

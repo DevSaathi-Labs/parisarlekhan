@@ -8,6 +8,10 @@ import { MoonVisual } from '@/components/home/moon-visual.jsx';
 import { Starfield } from '@/components/home/starfield.jsx';
 import styles from './page.module.css';
 
+export const metadata = {
+  title: SITE_CONFIG.name,
+};
+
 export default function HomePage() {
   const supportedTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
 
@@ -19,17 +23,12 @@ export default function HomePage() {
 
         <div className={styles.heroContainer}>
           <div className={styles.heroContent}>
-            {/* Editorial Eyebrow */}
-            <div className={styles.heroEyebrow}>
-              <span>STUDENT WORKSPACE</span>
-            </div>
-
             {/* Editorial Headline */}
             <h1 id="hero-title" className={styles.heroTitle}>
-              Your reliable<br />
-              partner for<br />
-              <em className={styles.editorialHighlight}>late nights</em> and<br />
-              tight deadlines.
+              <span className={styles.headlineLine}>Your reliable partner for</span>
+              <span className={styles.headlineLine}>
+                <em className={styles.editorialHighlight}>late nights</em> and <span className={styles.noWrap}>tight deadlines.</span>
+              </span>
             </h1>
 
             {/* Subtitle / Product Value Prop */}
@@ -41,18 +40,11 @@ export default function HomePage() {
             <div className={styles.heroActions}>
               <Button href="/smart-assignment" variant="primary" size="lg" className={styles.primaryCta}>
                 Open Smart Assignment
+                <Icon name="arrow-right" size={16} />
               </Button>
               <Button href="#tools" variant="outline" size="lg" className={styles.secondaryCta}>
                 Explore PDF Tools
               </Button>
-            </div>
-
-            {/* Brand Philosophy Statement & Verified Processing Information */}
-            <div className={styles.heroMotto}>
-              <span className={styles.mottoSymbol}>&#x25C8;</span>
-              <span className={styles.mottoText}>Every phase has its light.</span>
-              <span className={styles.mottoDivider}>&middot;</span>
-              <span className={styles.mottoSub}>Local document processing &middot; No document uploads</span>
             </div>
           </div>
 
@@ -87,7 +79,7 @@ export default function HomePage() {
 
           <div className={styles.allToolsLinkRow}>
             <Button href="/tools" variant="outline" size="md">
-              View Tool Directory &amp; Status Specifications
+              All tools
               <Icon name="arrow-right" size={14} />
             </Button>
           </div>
@@ -95,10 +87,9 @@ export default function HomePage() {
       </section>
 
       {/* 3. Three-Step How It Works Section */}
-      <section className={styles.stepsSection} aria-labelledby="how-it-works-heading">
+      <section id="how-it-works" className={styles.stepsSection} aria-labelledby="how-it-works-heading">
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>WORKFLOW</div>
             <h2 id="how-it-works-heading" className={styles.sectionTitle}>
               Simple, transparent, in-browser process
             </h2>
@@ -140,10 +131,6 @@ export default function HomePage() {
         <div className={styles.container}>
           <div className={styles.privacyCard}>
             <div className={styles.privacyHeader}>
-              <div className={styles.privacyBadge}>
-                <Icon name="shield" size={18} />
-                <span>Zero Server Upload Architecture</span>
-              </div>
               <h2 id="privacy-heading" className={styles.privacyTitle}>
                 Your documents never leave your machine
               </h2>
@@ -159,7 +146,7 @@ export default function HomePage() {
                 </div>
                 <h3 className={styles.featureTitle}>100% In-Memory Execution</h3>
                 <p className={styles.featureText}>
-                  File reading, stream decoding, and rendering occur in WebAssembly and browser memory via HTML5 Typed Arrays.
+                  File reading, stream decoding, and rendering occur in browser memory using HTML5 Typed Arrays.
                 </p>
               </div>
 
@@ -198,7 +185,6 @@ export default function HomePage() {
       <section className={styles.useCasesSection} aria-labelledby="usecases-heading">
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>APPLICATIONS</div>
             <h2 id="usecases-heading" className={styles.sectionTitle}>
               Designed for daily academic &amp; professional utility
             </h2>
@@ -262,7 +248,6 @@ export default function HomePage() {
       <section id="faq" className={styles.faqSection} aria-labelledby="faq-heading">
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>BOUNDARIES &amp; FAQ</div>
             <h2 id="faq-heading" className={styles.sectionTitle}>
               Platform boundaries and common questions
             </h2>
@@ -316,7 +301,7 @@ export default function HomePage() {
             <div className={styles.faqItem}>
               <h3 className={styles.faqQuestion}>Which browsers and devices are supported?</h3>
               <p className={styles.faqAnswer}>
-                ParisarLekhan is designed for modern evergreen browsers with WebAssembly, Web Workers, and HTML5 Canvas support. This includes Google Chrome (v90+), Mozilla Firefox (v90+), Microsoft Edge (v90+), and Apple Safari (v15+) on desktop, tablet, and mobile devices.
+                ParisarLekhan is designed for modern browsers with Web Workers and HTML5 Canvas support. This includes Google Chrome (v90+), Mozilla Firefox (v90+), Microsoft Edge (v90+), and Apple Safari (v15+) on desktop, tablet, and mobile devices.
               </p>
             </div>
           </div>
@@ -328,7 +313,7 @@ export default function HomePage() {
         <div className={styles.container}>
           <div className={styles.ctaCard}>
             <h2 id="cta-heading" className={styles.ctaTitle}>
-              Ready to process your documents with quiet confidence?
+              Process documents locally on your device
             </h2>
             <p className={styles.ctaText}>
               No sign-up required. Select any tool to begin working immediately in your browser.

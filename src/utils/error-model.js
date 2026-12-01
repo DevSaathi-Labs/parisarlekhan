@@ -97,7 +97,7 @@ export class AppError extends Error {
   static unexpected(originalError = null, code = 'ERR_UNEXPECTED') {
     return new AppError({
       category: ErrorCategory.UNEXPECTED,
-      userMessage: 'An unexpected error occurred while processing your document. Please try again.',
+      userMessage: "An unexpected error occurred. We couldn't process this file. Check that it opens correctly on your device, then try again.",
       diagnosticCode: code,
       originalError,
     });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
 import { SmartAssignmentImport } from '@/components/operations/smart-assignment-import.jsx';
@@ -19,25 +19,25 @@ export const TASK_TYPES = Object.freeze([
   {
     id: 'assignment',
     title: 'Assignment',
-    description: 'Coursework questions, homework answers, and problem sheets.',
+    description: 'Questions, answers and problem sets.',
     icon: 'split',
   },
   {
     id: 'lab-record',
-    title: 'Lab Record',
-    description: 'Practical experiments, observations, diagrams, and code snippets.',
+    title: 'Lab record',
+    description: 'Experiments, observations and diagrams.',
     icon: 'organize',
   },
   {
     id: 'project-report',
-    title: 'Project Report',
-    description: 'Formal project papers, case studies, synopses, and literature reviews.',
+    title: 'Project report',
+    description: 'Reports, case studies and documentation.',
     icon: 'merge',
   },
   {
     id: 'other',
-    title: 'Other Submission',
-    description: 'General document packets, forms, thesis chapters, or certificates.',
+    title: 'Other document',
+    description: 'Forms, certificates and other submissions.',
     icon: 'overlay',
   },
 ]);
@@ -45,86 +45,187 @@ export const TASK_TYPES = Object.freeze([
 export const WORKFLOW_STEPS = Object.freeze([
   {
     id: 1,
-    name: 'Document Type',
-    description: 'Select the nature of your submission to configure optimal layout presets.',
+    name: 'Type',
+    title: 'Choose a document type',
+    description: 'Select the type that best describes your document.',
   },
   {
     id: 2,
-    name: 'Add Files',
-    description: 'Import PDF documents and smartphone photos of your handwritten sheets.',
+    name: 'Files',
+    title: 'Add your files',
+    description: 'Select the PDFs and photos you want to include.',
   },
   {
     id: 3,
-    name: 'Arrange Pages',
-    description: 'Resequence pages, rotate crooked camera scans, and remove blank sheets.',
+    name: 'Pages',
+    title: 'Arrange your pages',
+    description: 'Put your pages in the correct order.',
   },
   {
     id: 4,
-    name: 'Submission Details',
-    description: 'Specify student identification, roll number, course code, and page numbering.',
+    name: 'Details',
+    title: 'Set your submission details',
+    description: 'Choose how your final PDF should look and be named.',
   },
   {
     id: 5,
-    name: 'Document Checks',
-    description: 'Verify file size against university portal ceilings and check orientations.',
+    name: 'Check',
+    title: 'Check your document',
+    description: 'Review the checks before downloading.',
   },
   {
     id: 6,
-    name: 'Preview & Download',
-    description: 'Inspect the compiled document and download your submission-ready PDF.',
+    name: 'Download',
+    title: 'Review and download',
+    description: 'Check your final document before downloading.',
   },
 ]);
 
+function buildInitialRequirements(profile = DEFAULT_PROFILE) {
+  return {
+    documentType: profile.documentType || 'assignment',
+    preferredPageSize: profile.pageSize || 'A4',
+    preferredOrientation: 'portrait',
+    maxOutputSizeMB: profile.maxOutputSizeMB ?? '',
+    includePageNumbers: true,
+    standardizePdfPages: false,
+    filenameTemplate: profile.filenameTemplate || '{subject}_{rollNumber}_{documentType}',
+    checklist: (profile.checklist || DEFAULT_PROFILE.checklist).map((item) => ({
+      text: typeof item === 'string' ? item : item.text,
+      isChecked: false,
+    })),
+  };
+}
+
 /**
- * Smart Assignment Guided Workflow Shell.
- * Provides a stepped workflow container preserving session state across transitions.
+ * Validates user-editable Step 4 submission settings before PDF compilation.
+ *
+ * @param {Record<string, any>} requirements
+ * @returns {{ isValid: boolean, fieldErrors: Record<string, string>, bannerError: string }}
+ */
+export function validateDetailsStep(requirements = {}) {
+  const fieldErrors = {};
+  const rawMax = requirements.maxOutputSizeMB;
+
+  if (rawMax !== null && rawMax !== undefined && String(rawMax).trim() !== '') {
+    const num = Number(rawMax);
+    if (Number.isNaN(num) || num < 0.5 || num > 100) {
+      fieldErrors.maxOutputSizeMB = 'Enter a file size limit between 0.5 MB and 100 MB, or leave this blank.';
+    }
+  }
+
+  if (!String(requirements.filenameTemplate || '').trim()) {
+    fieldErrors.filenameTemplate = 'Enter a filename pattern (for example, {subject}_{rollNumber}_{documentType}).';
+  }
+
+  const isValid = Object.keys(fieldErrors).length === 0;
+  return {
+    isValid,
+    fieldErrors,
+    bannerError: isValid ? '' : 'Please check the highlighted settings below before continuing.',
+  };
+}
+
+/**
+ * Determines whether the student has added files or modified session state enough to
+ * require confirmation before resetting the workspace.
+ */
+export function isSmartAssignmentDirty({
+  selectedTaskType = 'assignment',
+  selectedProfileId = 'default',
+  files = [],
+  studentDetails = {},
+  hasCustomSettings = false,
+  currentStep = 1,
+}) {
+  const hasStudentInput = Object.values(studentDetails || {}).some((v) => String(v || '').trim().length > 0);
+  return Boolean(
+    files.length > 0 ||
+      currentStep > 1 ||
+      selectedTaskType !== 'assignment' ||
+      selectedProfileId !== 'default' ||
+      hasStudentInput ||
+      hasCustomSettings,
+  );
+}
+
+/**
+ * Determines whether clicking a target step in the stepper is permitted cleanly
+ * (completed/earlier steps are accessible; steps missing prerequisites are blocked).
+ */
+export function canNavigateToStep({
+  targetStep,
+  currentStep,
+  maxReachedStep,
+  files = [],
+  activePages = [],
+  compiledPdfBlob = null,
+  isCompiling = false,
+}) {
+  if (isCompiling) return false;
+  if (targetStep === currentStep) return true;
+  if (targetStep < currentStep) return true;
+  if (targetStep > maxReachedStep) return false;
+  if (targetStep >= 3 && files.length === 0) return false;
+  if (targetStep >= 4 && activePages.length === 0) return false;
+  if (targetStep >= 5 && !compiledPdfBlob) return false;
+  return true;
+}
+
+/**
+ * Smart Assignment Six-Step Guided Workspace Shell.
  */
 export function SmartAssignmentShell() {
   const [currentStep, setCurrentStep] = useState(1);
+  const [maxReachedStep, setMaxReachedStep] = useState(1);
   const [selectedTaskType, setSelectedTaskType] = useState('assignment');
   const [selectedProfileId, setSelectedProfileId] = useState('default');
-  const [profilePreferences, setProfilePreferences] = useState(DEFAULT_PROFILE);
+  const [hasCustomSettings, setHasCustomSettings] = useState(false);
   const [files, setFiles] = useState([]);
   const [pages, setPages] = useState([]);
+  const pagesRef = useRef([]);
+  pagesRef.current = pages;
+
   const [studentDetails, setStudentDetails] = useState({
     studentName: '',
     studentId: '',
     courseName: '',
     assignmentTitle: '',
   });
-  const [submissionRequirements, setSubmissionRequirements] = useState({
-    preferredPageSize: 'A4',
-    preferredOrientation: 'portrait',
-    maxOutputSizeMB: null,
-    includePageNumbers: true,
-    filenameTemplate: '{subject}_{rollNumber}_{documentType}',
-    checklist: DEFAULT_PROFILE.checklist.map((item) => ({ text: item, isChecked: false })),
-  });
+  const [submissionRequirements, setSubmissionRequirements] = useState(() =>
+    buildInitialRequirements(DEFAULT_PROFILE),
+  );
+  const [detailsFieldErrors, setDetailsFieldErrors] = useState({});
   const [compiledPdfBlob, setCompiledPdfBlob] = useState(null);
   const [healthReport, setHealthReport] = useState(null);
   const [compilationStage, setCompilationStage] = useState('');
   const [isCompiling, setIsCompiling] = useState(false);
+  const compileLockRef = useRef(false);
   const [showResetWarning, setShowResetWarning] = useState(false);
   const [validationError, setValidationError] = useState('');
 
-  // Synchronize and update the unified pages manifest whenever files change
+  // Synchronize page manifest when source files are added, replaced, or removed
   useEffect(() => {
     let isCancelled = false;
 
     async function syncManifest() {
       if (files.length === 0) {
-        if (!isCancelled) setPages([]);
+        if (!isCancelled) {
+          setPages([]);
+          setCompiledPdfBlob(null);
+          setHealthReport(null);
+        }
         return;
       }
 
       try {
-        const nextPages = await buildAssignmentManifest(files, pages);
+        const nextPages = await buildAssignmentManifest(files, pagesRef.current);
         if (!isCancelled) {
           setPages(nextPages);
         }
       } catch (err) {
         if (!isCancelled) {
-          setValidationError(err?.message || 'Failed to parse page information from documents.');
+          setValidationError(err?.message || 'We could not read page details from one of the selected files.');
         }
       }
     }
@@ -136,55 +237,123 @@ export function SmartAssignmentShell() {
     };
   }, [files]);
 
-  // Active pages for output (excluding those removed/excluded by user)
   const activePages = pages.filter((p) => !p.isExcluded);
-
-  // Checks whether the user has accumulated state worth warning before discard
-  const isSessionDirty = Boolean(selectedTaskType || files.length > 0 || currentStep > 1);
+  const dirty = isSmartAssignmentDirty({
+    selectedTaskType,
+    selectedProfileId,
+    files,
+    studentDetails,
+    hasCustomSettings,
+    currentStep,
+  });
 
   const activeStepMeta = WORKFLOW_STEPS.find((s) => s.id === currentStep) || WORKFLOW_STEPS[0];
 
+  const invalidateCompiledOutput = () => {
+    if (compiledPdfBlob) setCompiledPdfBlob(null);
+    if (healthReport) setHealthReport(null);
+    setMaxReachedStep((prev) => Math.min(prev, 4));
+  };
+
   const handleTaskTypeSelect = (id) => {
     setSelectedTaskType(id);
+    setSubmissionRequirements((prev) => ({ ...prev, documentType: id }));
     setValidationError('');
+    invalidateCompiledOutput();
+  };
+
+  const handleProfileApplied = (profile) => {
+    if (!profile) return;
+    setSelectedTaskType(profile.documentType || 'assignment');
+    setSubmissionRequirements((prev) => ({
+      ...prev,
+      ...buildInitialRequirements(profile),
+      preferredOrientation: prev.preferredOrientation || 'portrait',
+      includePageNumbers: prev.includePageNumbers !== false,
+      standardizePdfPages: Boolean(prev.standardizePdfPages),
+    }));
+    setHasCustomSettings(profile.id !== 'default');
+    setDetailsFieldErrors({});
+    setValidationError('');
+    invalidateCompiledOutput();
+  };
+
+  const handleFilesChange = (newItems) => {
+    setFiles(newItems);
+    setValidationError('');
+    invalidateCompiledOutput();
+  };
+
+  const handlePagesChange = (updatedPages) => {
+    setPages(updatedPages);
+    if (updatedPages.some((p) => !p.isExcluded)) {
+      setValidationError('');
+    }
+    invalidateCompiledOutput();
+  };
+
+  const goToStep = (stepNumber) => {
+    if (
+      !canNavigateToStep({
+        targetStep: stepNumber,
+        currentStep,
+        maxReachedStep,
+        files,
+        activePages,
+        compiledPdfBlob,
+        isCompiling,
+      })
+    ) {
+      return;
+    }
+    setValidationError('');
+    setDetailsFieldErrors({});
+    setCurrentStep(stepNumber);
   };
 
   const handleNext = async () => {
+    if (isCompiling || compileLockRef.current) return;
     setValidationError('');
+    setDetailsFieldErrors({});
 
-    // Step 1 Validation
     if (currentStep === 1 && !selectedTaskType) {
       setValidationError('Please select a document type before continuing.');
       return;
     }
 
-    // Step 2 Validation
     if (currentStep === 2 && files.length === 0) {
-      setValidationError('Please add at least one document or image file before continuing.');
+      setValidationError('Please add at least one PDF or photo before continuing.');
       return;
     }
 
-    // Step 3 Validation: Ensure at least one page is active
     if (currentStep === 3) {
       if (pages.length === 0) {
-        setValidationError('No pages detected. Please go back and add files.');
+        setValidationError('No pages were found. Please go back and add files.');
         return;
       }
       if (activePages.length === 0) {
-        setValidationError('Cannot proceed with zero pages selected. Please restore at least one page.');
+        setValidationError('At least one active page is required. Restore a page before continuing.');
         return;
       }
     }
 
-    // Step 4 Progression: Compile document and run Step 5 pre-flight checks
     if (currentStep === 4) {
+      const detailsValidation = validateDetailsStep(submissionRequirements);
+      if (!detailsValidation.isValid) {
+        setDetailsFieldErrors(detailsValidation.fieldErrors);
+        setValidationError(detailsValidation.bannerError);
+        return;
+      }
+
+      compileLockRef.current = true;
       setIsCompiling(true);
-      setCompilationStage('Preparing export manifest...');
+      setCompilationStage('Preparing your document...');
       try {
         const compileResult = await compileAssignment(pages, {
           studentDetails,
           includePageNumbers: submissionRequirements.includePageNumbers !== false,
           pageSize: submissionRequirements.preferredPageSize || 'A4',
+          standardizePdfPages: Boolean(submissionRequirements.standardizePdfPages),
           onStageChange: setCompilationStage,
         });
 
@@ -197,7 +366,7 @@ export function SmartAssignmentShell() {
             rollNumber: studentDetails.studentId || '',
             documentType: selectedTaskType || 'assignment',
             studentName: studentDetails.studentName || '',
-          }
+          },
         );
 
         const report = await runDocumentHealthChecks(compileResult.blob, {
@@ -209,39 +378,46 @@ export function SmartAssignmentShell() {
             documentType: selectedTaskType || 'assignment',
             studentName: studentDetails.studentName || '',
           },
-          maxOutputSizeMB: submissionRequirements.maxOutputSizeMB,
+          maxOutputSizeMB: submissionRequirements.maxOutputSizeMB || null,
           preferredPageSize: submissionRequirements.preferredPageSize || 'A4',
           preferredOrientation: submissionRequirements.preferredOrientation || 'portrait',
           checklist: submissionRequirements.checklist || [],
         });
 
         setHealthReport(report);
+        setMaxReachedStep((prev) => Math.max(prev, 6));
       } catch (err) {
         logger.error('smart-assignment', 'Compilation step error', { error: err?.message || 'Unknown compile error' });
         setValidationError(
-          "We couldn't prepare this document. Your original files have not been changed. You can retry or return to Step 3 to review the pages."
+          "We couldn't prepare your PDF. Your uploaded files were not modified. You can retry or go back to check your pages.",
         );
-        setIsCompiling(false);
         return;
       } finally {
+        compileLockRef.current = false;
         setIsCompiling(false);
+        setCompilationStage('');
       }
     }
 
     if (currentStep < WORKFLOW_STEPS.length) {
-      setCurrentStep((prev) => prev + 1);
+      const nextStep = currentStep + 1;
+      setCurrentStep(nextStep);
+      setMaxReachedStep((prev) => Math.max(prev, nextStep));
     }
   };
 
   const handleBack = () => {
+    if (isCompiling || compileLockRef.current) return;
     setValidationError('');
+    setDetailsFieldErrors({});
     if (currentStep > 1) {
       setCurrentStep((prev) => prev - 1);
     }
   };
 
   const handleRequestReset = () => {
-    if (isSessionDirty) {
+    if (isCompiling || compileLockRef.current) return;
+    if (dirty) {
       setShowResetWarning(true);
     } else {
       resetSession();
@@ -250,9 +426,10 @@ export function SmartAssignmentShell() {
 
   const resetSession = () => {
     setCurrentStep(1);
+    setMaxReachedStep(1);
     setSelectedTaskType('assignment');
     setSelectedProfileId('default');
-    setProfilePreferences(DEFAULT_PROFILE);
+    setHasCustomSettings(false);
     setFiles([]);
     setPages([]);
     setStudentDetails({
@@ -261,28 +438,33 @@ export function SmartAssignmentShell() {
       courseName: '',
       assignmentTitle: '',
     });
-    setSubmissionRequirements({
-      preferredPageSize: 'A4',
-      preferredOrientation: 'portrait',
-      maxOutputSizeMB: null,
-      includePageNumbers: true,
-      filenameTemplate: '{subject}_{rollNumber}_{documentType}',
-      checklist: DEFAULT_PROFILE.checklist.map((item) => ({ text: item, isChecked: false })),
-    });
+    setSubmissionRequirements(buildInitialRequirements(DEFAULT_PROFILE));
+    setDetailsFieldErrors({});
     setCompiledPdfBlob(null);
     setHealthReport(null);
     setValidationError('');
     setShowResetWarning(false);
   };
 
+  const progressPercent = Math.round((currentStep / WORKFLOW_STEPS.length) * 100);
+
   return (
     <div className={styles.wrapper}>
-      {/* Workflow Step Tracker */}
-      <nav className={styles.stepperNav} aria-label="Smart Assignment Steps">
+      {/* Desktop Horizontal 6-Step Progress Bar */}
+      <nav className={styles.desktopStepperNav} aria-label="Assignment progress">
         <ol className={styles.stepperList}>
           {WORKFLOW_STEPS.map((step) => {
             const isCompleted = step.id < currentStep;
             const isCurrent = step.id === currentStep;
+            const isReachable = canNavigateToStep({
+              targetStep: step.id,
+              currentStep,
+              maxReachedStep,
+              files,
+              activePages,
+              compiledPdfBlob,
+              isCompiling,
+            });
 
             return (
               <li
@@ -290,75 +472,66 @@ export function SmartAssignmentShell() {
                 className={`${styles.stepItem} ${isCurrent ? styles.activeItem : ''} ${
                   isCompleted ? styles.completedItem : ''
                 }`}
-                aria-current={isCurrent ? 'step' : undefined}
               >
-                <div className={styles.stepBubble}>
-                  {isCompleted ? <Icon name="check" size={14} /> : step.id}
-                </div>
-                <div className={styles.stepText}>
-                  <span className={styles.stepIndex}>Step {step.id}</span>
+                <button
+                  type="button"
+                  className={styles.stepButton}
+                  disabled={!isReachable}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  onClick={() => goToStep(step.id)}
+                >
+                  <span className={styles.stepBubble}>
+                    {isCompleted ? <Icon name="check" size={14} aria-hidden="true" /> : step.id}
+                  </span>
                   <span className={styles.stepName}>{step.name}</span>
-                </div>
+                </button>
               </li>
             );
           })}
         </ol>
       </nav>
 
-      {/* Step Header & Brief Explanation */}
-      <header className={styles.stepHeader}>
-        <div className={styles.stepHeaderTop}>
-          <span className={styles.stepBadge}>
+      {/* Mobile Compact Progress Indicator */}
+      <div className={styles.mobileProgressBox} aria-label="Assignment progress">
+        <div className={styles.mobileProgressTop}>
+          <span className={styles.mobileStepCounter}>
             Step {activeStepMeta.id} of {WORKFLOW_STEPS.length}
           </span>
-          <button
-            type="button"
-            className={styles.resetButton}
-            onClick={handleRequestReset}
-            aria-label="Start over with a clean session"
-          >
-            Start Over
-          </button>
+          <span className={styles.mobileStepLabel}>{activeStepMeta.name}</span>
         </div>
-        <h1 className={styles.stepTitle}>{activeStepMeta.name}</h1>
-        <p className={styles.stepDescription}>{activeStepMeta.description}</p>
-      </header>
-
-      {/* Error / Validation Banner */}
-      {validationError && (
-        <div className={styles.errorBanner} role="alert" aria-live="assertive">
-          <Icon name="alert-circle" size={18} />
-          <span>{validationError}</span>
+        <div className={styles.mobileProgressTrack} aria-hidden="true">
+          <div className={styles.mobileProgressFill} style={{ width: `${progressPercent}%` }} />
         </div>
-      )}
+      </div>
 
-      {/* Live Progress Announcement during Compilation */}
-      {isCompiling && (
-        <div className={styles.compilingBanner} role="status" aria-live="polite">
-          <Icon name="split" size={18} />
-          <span>{compilationStage || 'Preparing your submission PDF...'}</span>
-        </div>
-      )}
-
-      {/* Step Content Area */}
+      {/* Step Content Card */}
       <div className={styles.contentArea}>
-        {/* Step 1: Choose Document Type & Optional Profile */}
-        {currentStep === 1 && (
-          <div>
-            <SmartAssignmentProfiles
-              selectedProfileId={selectedProfileId}
-              onSelectProfile={setSelectedProfileId}
-              onProfilePreferencesApplied={(profile) => {
-                setProfilePreferences(profile);
-                if (profile.documentType) {
-                  setSelectedTaskType(profile.documentType);
-                }
-              }}
-            />
+        <header className={styles.stepHeader}>
+          <h2 className={styles.stepTitle}>{activeStepMeta.title}</h2>
+          <p className={styles.stepDescription}>{activeStepMeta.description}</p>
+        </header>
 
+        {/* Validation / Processing Banners */}
+        {validationError && (
+          <div className={styles.errorBanner} role="alert" aria-live="assertive">
+            <Icon name="alert-circle" size={18} aria-hidden="true" />
+            <span>{validationError}</span>
+          </div>
+        )}
+
+        {isCompiling && (
+          <div className={styles.compilingBanner} role="status" aria-live="polite">
+            <Icon name="split" size={18} aria-hidden="true" />
+            <span>{compilationStage || 'Preparing your PDF...'}</span>
+          </div>
+        )}
+
+        {/* Step 1: Type & Saved Profile */}
+        {currentStep === 1 && (
+          <div className={styles.stepBody}>
             <fieldset className={styles.fieldset}>
-              <legend className={styles.legend}>Select submission type</legend>
-              <div className={styles.taskTypeGrid}>
+              <legend className={styles.srOnlyLegend}>Document type</legend>
+              <div className={styles.taskTypeGrid} role="radiogroup" aria-label="Choose a document type">
                 {TASK_TYPES.map((task) => {
                   const isSelected = selectedTaskType === task.id;
 
@@ -366,18 +539,19 @@ export function SmartAssignmentShell() {
                     <button
                       key={task.id}
                       type="button"
+                      role="radio"
+                      aria-checked={isSelected}
                       className={`${styles.taskTypeCard} ${isSelected ? styles.taskTypeSelected : ''}`}
                       onClick={() => handleTaskTypeSelect(task.id)}
-                      aria-pressed={isSelected}
                     >
                       <div className={styles.taskTypeIconWrapper}>
-                        <Icon name={task.icon} size={22} />
+                        <Icon name={task.icon} size={20} aria-hidden="true" />
                       </div>
                       <div className={styles.taskTypeInfo}>
                         <span className={styles.taskTypeTitle}>{task.title}</span>
                         <span className={styles.taskTypeDesc}>{task.description}</span>
                       </div>
-                      <div className={styles.radioVisual}>
+                      <div className={styles.radioVisual} aria-hidden="true">
                         {isSelected && <span className={styles.radioDot} />}
                       </div>
                     </button>
@@ -385,118 +559,130 @@ export function SmartAssignmentShell() {
                 })}
               </div>
             </fieldset>
+
+            <div className={styles.profileDivider}>
+              <SmartAssignmentProfiles
+                selectedProfileId={selectedProfileId}
+                onSelectProfile={setSelectedProfileId}
+                onProfilePreferencesApplied={handleProfileApplied}
+                disabled={isCompiling}
+              />
+            </div>
           </div>
         )}
 
-        {/* Step 2: Add Files */}
+        {/* Step 2: Files */}
         {currentStep === 2 && (
-          <div className={styles.stepContainer}>
-            <SmartAssignmentImport
-              items={files}
-              onItemsChange={(newItems) => {
-                setFiles(newItems);
-                if (newItems.length > 0) {
-                  setValidationError('');
-                }
-              }}
-            />
-          </div>
+          <SmartAssignmentImport
+            items={files}
+            onItemsChange={handleFilesChange}
+            disabled={isCompiling}
+          />
         )}
 
-        {/* Step 3: Arrange & Prepare Pages */}
+        {/* Step 3: Pages */}
         {currentStep === 3 && (
-          <div className={styles.stepContainer}>
-            <SmartAssignmentOrganize
-              pages={pages}
-              onPagesChange={(updatedPages) => {
-                setPages(updatedPages);
-                if (updatedPages.some((p) => !p.isExcluded)) {
-                  setValidationError('');
-                }
-              }}
-            />
-          </div>
+          <SmartAssignmentOrganize
+            pages={pages}
+            onPagesChange={handlePagesChange}
+            files={files}
+            onFilesChange={handleFilesChange}
+          />
         )}
 
-        {/* Step 4: Submission Requirements */}
+        {/* Step 4: Details */}
         {currentStep === 4 && (
-          <div className={styles.stepContainer}>
-            <SmartAssignmentDetails
-              studentDetails={studentDetails}
-              onStudentDetailsChange={setStudentDetails}
-              submissionRequirements={submissionRequirements}
-              onSubmissionRequirementsChange={setSubmissionRequirements}
-              onNavigateToStep={setCurrentStep}
-            />
-          </div>
+          <SmartAssignmentDetails
+            documentType={selectedTaskType}
+            studentDetails={studentDetails}
+            onStudentDetailsChange={(nextDetails) => {
+              setStudentDetails(nextDetails);
+              setHasCustomSettings(true);
+              invalidateCompiledOutput();
+            }}
+            submissionRequirements={submissionRequirements}
+            onSubmissionRequirementsChange={(nextReqs) => {
+              setSubmissionRequirements(nextReqs);
+              setHasCustomSettings(true);
+              setDetailsFieldErrors({});
+              invalidateCompiledOutput();
+            }}
+            fieldErrors={detailsFieldErrors}
+          />
         )}
 
-        {/* Step 5: Document Checks */}
+        {/* Step 5: Check */}
         {currentStep === 5 && (
-          <div className={styles.stepContainer}>
-            <SmartAssignmentChecks
-              healthReport={healthReport}
-              onNavigateToStep={setCurrentStep}
-            />
-          </div>
+          <SmartAssignmentChecks
+            healthReport={healthReport}
+            onNavigateToStep={(step) => goToStep(step)}
+          />
         )}
 
-        {/* Step 6: Preview & Download */}
+        {/* Step 6: Download */}
         {currentStep === 6 && (
-          <div className={styles.stepContainer}>
-            <SmartAssignmentPreview
-              pdfBlob={compiledPdfBlob}
-              filename={healthReport?.checks?.find((c) => c.id === 'filename_pattern')?.measured || 'ParisarLekhan_Assignment.pdf'}
-              metrics={healthReport?.metrics}
-              onNavigateToStep={setCurrentStep}
-            />
-          </div>
+          <SmartAssignmentPreview
+            pdfBlob={compiledPdfBlob}
+            filename={
+              healthReport?.checks?.find((c) => c.id === 'filename_pattern')?.measured ||
+              'ParisarLekhan_Assignment.pdf'
+            }
+            metrics={healthReport?.metrics}
+            selectedPageSize={submissionRequirements.preferredPageSize || 'A4'}
+            warnings={healthReport?.checks || []}
+            onNavigateToStep={(step) => goToStep(step)}
+          />
         )}
       </div>
 
-      {/* Workflow Navigation Actions */}
+      {/* Consistent Navigation Footer */}
       <footer className={styles.navigationFooter}>
         <div className={styles.leftNavActions}>
           {currentStep > 1 && (
-            <Button variant="secondary" onClick={handleBack} size="md">
+            <Button type="button" variant="outline" onClick={handleBack} size="md" disabled={isCompiling}>
               &larr; Back
             </Button>
           )}
+          <button
+            type="button"
+            className={styles.startOverBtn}
+            onClick={handleRequestReset}
+            disabled={isCompiling}
+          >
+            Start over
+          </button>
         </div>
 
         <div className={styles.rightNavActions}>
-          {currentStep < WORKFLOW_STEPS.length ? (
-            <Button variant="primary" onClick={handleNext} size="md">
-              Continue &rarr;
-            </Button>
-          ) : (
-            <Button variant="primary" onClick={handleRequestReset} size="md">
-              Start New Assignment
+          {currentStep < WORKFLOW_STEPS.length && (
+            <Button type="button" variant="primary" onClick={handleNext} size="md" disabled={isCompiling}>
+              {isCompiling ? 'Preparing PDF...' : 'Continue \u2192'}
             </Button>
           )}
         </div>
       </footer>
 
-      {/* Discard Session Confirmation Modal */}
+      {/* Start Over Confirmation Modal */}
       {showResetWarning && (
-        <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+        <div className={styles.modalBackdrop} role="alertdialog" aria-modal="true" aria-labelledby="reset-modal-title">
           <div className={styles.modalCard}>
             <div className={styles.modalIcon}>
-              <Icon name="alert-circle" size={24} />
+              <Icon name="alert-circle" size={22} aria-hidden="true" />
             </div>
             <h3 id="reset-modal-title" className={styles.modalTitle}>
-              Discard Current Session?
+              Start over from Step 1?
             </h3>
             <p className={styles.modalText}>
-              Starting over will clear your selected document type and any added files. This action cannot be undone.
+              Starting over will clear your added files, page order, and details for this assignment. Your saved profiles
+              and original files on your device are kept safe.
             </p>
             <div className={styles.modalActions}>
-              <Button variant="outline" onClick={() => setShowResetWarning(false)} size="md">
-                Cancel
+              <Button type="button" variant="outline" onClick={() => setShowResetWarning(false)} size="md">
+                Keep working
               </Button>
-              <Button variant="primary" onClick={resetSession} size="md" className={styles.dangerBtn}>
-                Yes, Start Over
-              </Button>
+              <button type="button" onClick={resetSession} className={styles.dangerSolidBtn}>
+                Yes, start over
+              </button>
             </div>
           </div>
         </div>

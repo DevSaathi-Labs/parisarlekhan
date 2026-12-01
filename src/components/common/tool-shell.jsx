@@ -49,28 +49,18 @@ export function ToolShell({ tool, children }) {
       {/* Main operational region */}
       <section className={styles.workspace} aria-label={`${tool.name} Workspace`}>
         {!isAvailable ? (
-          <div className={styles.unavailableNotice} role="region" aria-label="Feature status">
+          <div className={styles.unavailableNotice} role="region" aria-label={`${tool.name} — Under development`}>
             <div className={styles.noticeIcon}>
               <Icon name="alert-circle" size={32} />
             </div>
             <div className={styles.noticeContent}>
-              <h2 className={styles.noticeTitle}>
-                {tool.status === 'in-development'
-                  ? 'Tool In Development'
-                  : 'Tool Currently Unavailable'}
-              </h2>
+              <h2 className={styles.noticeTitle}>Under development</h2>
               <p className={styles.noticeText}>
-                {tool.status === 'in-development'
-                  ? 'The client-side PDF engine for this operation is currently being implemented and verified against browser memory constraints. No dummy UI or fake processing is rendered here.'
-                  : 'This tool is safely disabled pending an independently validated, browser-native implementation.'}
+                {tool.usageGuidance || 'This tool is under development and is not available in the pilot.'}
               </p>
-              <div className={styles.guidanceBox}>
-                <strong>Planned Usage:</strong>
-                <p>{tool.usageGuidance}</p>
-              </div>
               <div className={styles.actionRow}>
                 <Button href="/tools" variant="secondary" size="md">
-                  Explore Other Tools
+                  Explore Available Tools
                 </Button>
               </div>
             </div>
@@ -88,7 +78,7 @@ export function ToolShell({ tool, children }) {
         <div className={styles.specsGrid}>
           <div className={styles.specItem}>
             <span className={styles.specLabel}>Processing Engine</span>
-            <span className={styles.specValue}>100% Client-Side Web API</span>
+            <span className={styles.specValue}>{tool.processingCapability || 'Client-Side Browser Engine'}</span>
           </div>
           <div className={styles.specItem}>
             <span className={styles.specLabel}>Accepted Input</span>
@@ -99,8 +89,8 @@ export function ToolShell({ tool, children }) {
             <span className={styles.specValue}>Zero bytes (No Uploads)</span>
           </div>
           <div className={styles.specItem}>
-            <span className={styles.specLabel}>Input Immutability</span>
-            <span className={styles.specValue}>Guaranteed (Read-only buffers)</span>
+            <span className={styles.specLabel}>Source Files</span>
+            <span className={styles.specValue}>Read-only (originals never modified)</span>
           </div>
         </div>
       </footer>

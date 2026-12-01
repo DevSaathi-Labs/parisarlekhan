@@ -149,7 +149,7 @@ export function CompressWorkspace() {
 
           {/* Technical Transparency Box */}
           <div className={styles.transparencyNotice}>
-            <strong>Technical Honesty Guarantee:</strong> ParisarLekhan checks actual input vs. output byte sizes. We never re-save files and falsely label them as compressed if no real size reduction occurs.
+            <strong>Size verification:</strong> ParisarLekhan compares exact input and output bytes. If internal streams are already optimized and no size reduction occurs, we report that directly without degrading file quality.
           </div>
 
           <div className={styles.configBox}>

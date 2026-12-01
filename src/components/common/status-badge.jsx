@@ -5,14 +5,18 @@ import styles from './status-badge.module.css';
  * @param {'available' | 'in-development' | 'unavailable'} props.status
  */
 export function StatusBadge({ status }) {
+  // Rule 1: A tool that is implemented and verified functional must not display a status badge.
+  if (status === 'available') {
+    return null;
+  }
+
   const labels = {
-    available: 'Ready',
-    'in-development': 'In Development',
-    unavailable: 'Unavailable',
+    'in-development': 'Under development',
+    unavailable: 'Under development',
   };
 
-  const currentLabel = labels[status] || status;
-  const statusClass = styles[status] || styles.unavailable;
+  const currentLabel = labels[status] || 'Under development';
+  const statusClass = styles[status] || styles['in-development'];
 
   return (
     <span className={`${styles.badge} ${statusClass}`}>

@@ -162,6 +162,53 @@ export function Icon({ name, size = 20, className = '', ariaLabel }) {
           <line x1="12" y1="16" x2="12.01" y2="16" />
         </svg>
       );
+    case 'convert':
+      return (
+        <svg {...sharedProps}>
+          <path d="M7 10v12" />
+          <path d="M17 14v-12" />
+          <path d="M3 14l4-4 4 4" />
+          <path d="M21 10l-4 4-4-4" />
+        </svg>
+      );
+    case 'menu':
+      return (
+        <svg {...sharedProps}>
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      );
+    case 'close':
+    case 'x':
+      return (
+        <svg {...sharedProps}>
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      );
+    case 'info':
+      return (
+        <svg {...sharedProps}>
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="16" x2="12" y2="12" />
+          <line x1="12" y1="8" x2="12.01" y2="8" />
+        </svg>
+      );
+    case 'file':
+      return (
+        <svg {...sharedProps}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+        </svg>
+      );
+    case 'eye':
+      return (
+        <svg {...sharedProps}>
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+          <circle cx="12" cy="3" r="3" />
+        </svg>
+      );
     default:
       return (
         <svg {...sharedProps}>
