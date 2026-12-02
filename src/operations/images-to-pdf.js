@@ -1,9 +1,9 @@
 /**
  * @fileoverview Pure browser-side Images to PDF converter.
- * Converts JPG, PNG, and WebP images into a PDF document.
- * Safely handles image aspect ratios (fit-to-page without distortion),
+ * Converts JPG, PNG, and WebP images into a cohesive PDF document.
+ * Safely handles image aspect ratios (fit-to-page without distortion, fill, or original),
  * preserves or flattens transparent backgrounds cleanly against a white canvas,
- * and handles standard page presets (A4, Letter, Fit to Image).
+ * and handles standard page presets (A4, Letter, Fit to Image) with custom margins.
  */
 
 import { PDFDocument, PageSizes } from 'pdf-lib';
@@ -24,9 +24,13 @@ export const PAGE_SIZE_PRESETS = Object.freeze({
  * flattening transparency onto a white background to avoid black background artifacts.
  *
  * @param {File} file - Image file.
+ * @param {Object} [options={}]
+ * @param {number} [options.quality=0.92] - JPEG quality (if re-encoding).
  * @returns {Promise<{ width: number, height: number, pngBytes: Uint8Array }>}
  */
-export async function processImageForPdf(file) {
+export async function processImageForPdf(file, options = {}) {
+  const { quality = 0.92 } = options;
+
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
@@ -46,7 +50,6 @@ export async function processImageForPdf(file) {
       }
 
       try {
-        // Draw onto a canvas with a white background to guarantee transparent areas don't render black
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
@@ -56,12 +59,11 @@ export async function processImageForPdf(file) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, width, height);
 
-        // Draw image (modern browser decode handles EXIF orientation automatically)
+        // Draw image
         ctx.drawImage(img, 0, 0);
 
         canvas.toBlob(
           async (blob) => {
-            // Clean canvas memory
             canvas.width = 0;
             canvas.height = 0;
 
@@ -76,7 +78,8 @@ export async function processImageForPdf(file) {
               pngBytes: new Uint8Array(arrayBuf),
             });
           },
-          'image/png'
+          'image/png',
+          quality
         );
       } catch (err) {
         reject(AppError.processing(`Failed to process image "${file.name}".`, 'ERR_IMG_PROCESS', err));
@@ -100,6 +103,7 @@ export async function processImageForPdf(file) {
  * @param {'A4' | 'Letter' | 'Fit'} [options.pageSize='A4'] - Target page size.
  * @param {'portrait' | 'landscape'} [options.orientation='portrait'] - Orientation for standard pages.
  * @param {number} [options.margin=20] - Page margin in points.
+ * @param {'contain' | 'fill' | 'original'} [options.fitMode='contain'] - Sizing behavior.
  * @param {typeof processImageForPdf} [options.imageProcessor=processImageForPdf] - Injectable processor.
  * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
  */
@@ -108,6 +112,7 @@ export async function imagesToPdf(imageFiles, options = {}) {
     pageSize = 'A4',
     orientation = 'portrait',
     margin = 20,
+    fitMode = 'contain',
     imageProcessor = processImageForPdf,
   } = options;
 
@@ -119,6 +124,7 @@ export async function imagesToPdf(imageFiles, options = {}) {
     imageCount: imageFiles.length,
     pageSize,
     orientation,
+    fitMode,
   });
 
   const pdfDoc = await PDFDocument.create();
@@ -132,7 +138,7 @@ export async function imagesToPdf(imageFiles, options = {}) {
     let pageWidth = 0;
     let pageHeight = 0;
 
-    if (pageSize === 'Fit') {
+    if (pageSize === 'Fit' || fitMode === 'original') {
       pageWidth = imgW;
       pageHeight = imgH;
     } else {
@@ -148,7 +154,7 @@ export async function imagesToPdf(imageFiles, options = {}) {
 
     const page = pdfDoc.addPage([pageWidth, pageHeight]);
 
-    if (pageSize === 'Fit') {
+    if (pageSize === 'Fit' || fitMode === 'original') {
       page.drawImage(embeddedImage, {
         x: 0,
         y: 0,
@@ -156,16 +162,26 @@ export async function imagesToPdf(imageFiles, options = {}) {
         height: imgH,
       });
     } else {
-      // Calculate aspect-ratio fit within margins
-      const availWidth = Math.max(10, pageWidth - margin * 2);
-      const availHeight = Math.max(10, pageHeight - margin * 2);
+      const m = Math.max(0, Number(margin) || 0);
+      const availWidth = Math.max(10, pageWidth - m * 2);
+      const availHeight = Math.max(10, pageHeight - m * 2);
 
-      const widthRatio = availWidth / imgW;
-      const heightRatio = availHeight / imgH;
-      const fitScale = Math.min(widthRatio, heightRatio);
+      let renderWidth = availWidth;
+      let renderHeight = availHeight;
 
-      const renderWidth = imgW * fitScale;
-      const renderHeight = imgH * fitScale;
+      if (fitMode === 'contain') {
+        const widthRatio = availWidth / imgW;
+        const heightRatio = availHeight / imgH;
+        const fitScale = Math.min(widthRatio, heightRatio);
+        renderWidth = imgW * fitScale;
+        renderHeight = imgH * fitScale;
+      } else if (fitMode === 'fill') {
+        const widthRatio = availWidth / imgW;
+        const heightRatio = availHeight / imgH;
+        const fillScale = Math.max(widthRatio, heightRatio);
+        renderWidth = imgW * fillScale;
+        renderHeight = imgH * fillScale;
+      }
 
       // Center on page
       const xPos = (pageWidth - renderWidth) / 2;

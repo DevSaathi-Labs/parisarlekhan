@@ -6,16 +6,16 @@ import { resolveFilenameTemplate, ALLOWED_TEMPLATE_VARIABLES } from '@/operation
 import styles from './smart-assignment-details-checks.module.css';
 
 /**
- * Step 4: Submission Requirements & Student Details Component.
- *
- * Configures student details, portal constraints, page formatting, and checklist items.
+ * Step 4: Submission Details Component.
+ * Configures only genuinely supported formatting, header metadata, filename pattern, and personal checklist items.
  */
 export function SmartAssignmentDetails({
+  documentType = 'assignment',
   studentDetails = {},
   onStudentDetailsChange,
   submissionRequirements = {},
   onSubmissionRequirementsChange,
-  onNavigateToStep,
+  fieldErrors = {},
 }) {
   const formId = useId();
 
@@ -44,33 +44,32 @@ export function SmartAssignmentDetails({
     }
   };
 
-  // Compute live resolved filename preview
   const resolved = resolveFilenameTemplate(
     submissionRequirements.filenameTemplate || '{subject}_{rollNumber}_{documentType}',
     {
       subject: studentDetails.courseName || '',
       rollNumber: studentDetails.studentId || '',
-      documentType: submissionRequirements.documentType || 'assignment',
+      documentType: documentType || submissionRequirements.documentType || 'assignment',
       studentName: studentDetails.studentName || '',
-    }
+    },
   );
 
   return (
     <div className={styles.sectionWrapper}>
-      {/* Student Identification Card */}
+      {/* Optional Student Header Details */}
       <section className={styles.card} aria-labelledby={`${formId}-student-info`}>
         <h2 id={`${formId}-student-info`} className={styles.cardTitle}>
-          <Icon name="overlay" size={18} />
-          <span>Student Identification &amp; Header Info</span>
+          <Icon name="overlay" size={18} aria-hidden="true" />
+          <span>Header details (optional)</span>
         </h2>
         <p className={styles.cardDescription}>
-          Optional information stamped on the top margin of your submitted document to ensure ownership.
+          If filled in, these fields are printed cleanly along the top margin of each page.
         </p>
 
         <div className={styles.gridTwo}>
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-name`} className={styles.label}>
-              Student Name
+              Student name
             </label>
             <input
               id={`${formId}-name`}
@@ -85,7 +84,7 @@ export function SmartAssignmentDetails({
 
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-id`} className={styles.label}>
-              Roll Number / Student ID
+              Roll number or ID
             </label>
             <input
               id={`${formId}-id`}
@@ -100,12 +99,12 @@ export function SmartAssignmentDetails({
 
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-course`} className={styles.label}>
-              Subject / Course Code
+              Subject or course code
             </label>
             <input
               id={`${formId}-course`}
               type="text"
-              placeholder="e.g. CS201 Data Structures"
+              placeholder="e.g. CS201"
               maxLength={80}
               className={styles.input}
               value={studentDetails.courseName || ''}
@@ -115,7 +114,7 @@ export function SmartAssignmentDetails({
 
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-title`} className={styles.label}>
-              Assignment / Experiment Title
+              Assignment or experiment title
             </label>
             <input
               id={`${formId}-title`}
@@ -130,20 +129,20 @@ export function SmartAssignmentDetails({
         </div>
       </section>
 
-      {/* Submission Format & Portal Ceilings Card */}
+      {/* Output Page Format & Size */}
       <section className={styles.card} aria-labelledby={`${formId}-portal-reqs`}>
         <h2 id={`${formId}-portal-reqs`} className={styles.cardTitle}>
-          <Icon name="page-numbers" size={18} />
-          <span>Page Format &amp; Portal Requirements</span>
+          <Icon name="page-numbers" size={18} aria-hidden="true" />
+          <span>Page size and output limits</span>
         </h2>
         <p className={styles.cardDescription}>
-          Configure export parameters and measurable university portal limits verified in Step 5.
+          Choose your preferred formatting. Your browser checks the generated PDF against these settings in the next step.
         </p>
 
         <div className={styles.gridTwo}>
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-pagesize`} className={styles.label}>
-              Standardized Page Size
+              Page size
             </label>
             <select
               id={`${formId}-pagesize`}
@@ -158,7 +157,7 @@ export function SmartAssignmentDetails({
 
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-orientation`} className={styles.label}>
-              Expected Orientation
+              Expected page orientation
             </label>
             <select
               id={`${formId}-orientation`}
@@ -166,15 +165,15 @@ export function SmartAssignmentDetails({
               value={submissionRequirements.preferredOrientation || 'portrait'}
               onChange={(e) => handleRequirementField('preferredOrientation', e.target.value)}
             >
-              <option value="portrait">Portrait (Standard Vertical)</option>
-              <option value="landscape">Landscape (Horizontal Sheets)</option>
-              <option value="any">Any / Allow Mixed Orientations</option>
+              <option value="portrait">Portrait (vertical)</option>
+              <option value="landscape">Landscape (horizontal)</option>
+              <option value="any">Allow both portrait &amp; landscape</option>
             </select>
           </div>
 
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-maxmb`} className={styles.label}>
-              Portal Max File Size (MB)
+              Maximum output file size (MB)
             </label>
             <input
               id={`${formId}-maxmb`}
@@ -182,17 +181,25 @@ export function SmartAssignmentDetails({
               step="0.1"
               min="0.5"
               max="100"
-              placeholder="e.g. 10 (Leave blank for no limit)"
-              className={styles.input}
-              value={submissionRequirements.maxOutputSizeMB || ''}
+              placeholder="Optional (e.g. 10)"
+              className={`${styles.input} ${fieldErrors.maxOutputSizeMB ? styles.inputError : ''}`}
+              value={submissionRequirements.maxOutputSizeMB ?? ''}
               onChange={(e) => handleRequirementField('maxOutputSizeMB', e.target.value)}
+              aria-invalid={Boolean(fieldErrors.maxOutputSizeMB)}
+              aria-describedby={fieldErrors.maxOutputSizeMB ? `${formId}-maxmb-error` : undefined}
             />
-            <span className={styles.fieldHint}>Step 5 will verify the compiled PDF does not exceed this size.</span>
+            {fieldErrors.maxOutputSizeMB ? (
+              <span id={`${formId}-maxmb-error`} className={styles.fieldError} role="alert">
+                {fieldErrors.maxOutputSizeMB}
+              </span>
+            ) : (
+              <span className={styles.fieldHint}>Leave blank if you do not have a portal file-size limit.</span>
+            )}
           </div>
 
           <div className={styles.fieldGroup}>
             <label htmlFor={`${formId}-pagenums`} className={styles.label}>
-              Page Numbering Overlay
+              Page numbers footer
             </label>
             <select
               id={`${formId}-pagenums`}
@@ -200,55 +207,75 @@ export function SmartAssignmentDetails({
               value={submissionRequirements.includePageNumbers !== false ? 'yes' : 'no'}
               onChange={(e) => handleRequirementField('includePageNumbers', e.target.value === 'yes')}
             >
-              <option value="yes">Include &quot;Page X of Y&quot; footer</option>
+              <option value="yes">Add &quot;Page X of Y&quot; footer</option>
               <option value="no">Do not add page numbers</option>
             </select>
           </div>
         </div>
+
+        <label className={styles.toggleRow}>
+          <input
+            type="checkbox"
+            className={styles.checkboxInput}
+            checked={Boolean(submissionRequirements.standardizePdfPages)}
+            onChange={(e) => handleRequirementField('standardizePdfPages', e.target.checked)}
+          />
+          <span className={styles.toggleText}>
+            Fit uploaded PDF pages to the selected page size ({submissionRequirements.preferredPageSize || 'A4'})
+          </span>
+        </label>
       </section>
 
-      {/* Filename Pattern Rule Card */}
+      {/* Output Filename */}
       <section className={styles.card} aria-labelledby={`${formId}-naming-rule`}>
         <h2 id={`${formId}-naming-rule`} className={styles.cardTitle}>
-          <Icon name="check" size={18} />
-          <span>Output Filename Convention</span>
+          <Icon name="check" size={18} aria-hidden="true" />
+          <span>Output filename</span>
         </h2>
         <p className={styles.cardDescription}>
-          Specify naming pattern required by your LMS submission portal (Moodle, Blackboard, Google Classroom).
+          Set a clean filename format before downloading.
         </p>
 
         <div className={styles.fieldGroup}>
           <label htmlFor={`${formId}-template`} className={styles.label}>
-            Filename Pattern Template
+            Filename pattern
           </label>
           <input
             id={`${formId}-template`}
             type="text"
             maxLength={100}
-            className={styles.input}
+            className={`${styles.input} ${fieldErrors.filenameTemplate ? styles.inputError : ''}`}
             value={submissionRequirements.filenameTemplate || '{subject}_{rollNumber}_{documentType}'}
             onChange={(e) => handleRequirementField('filenameTemplate', e.target.value)}
+            aria-invalid={Boolean(fieldErrors.filenameTemplate)}
+            aria-describedby={fieldErrors.filenameTemplate ? `${formId}-template-error` : undefined}
           />
-          <span className={styles.fieldHint}>
-            Allowed tags: {ALLOWED_TEMPLATE_VARIABLES.join(', ')}
-          </span>
+          {fieldErrors.filenameTemplate ? (
+            <span id={`${formId}-template-error`} className={styles.fieldError} role="alert">
+              {fieldErrors.filenameTemplate}
+            </span>
+          ) : (
+            <span className={styles.fieldHint}>
+              Available tags: {ALLOWED_TEMPLATE_VARIABLES.join(', ')}
+            </span>
+          )}
         </div>
 
         <div className={styles.resolvedFilenameBox}>
-          <span className={styles.resolvedFilenameLabel}>Resolved Download Filename</span>
+          <span className={styles.resolvedFilenameLabel}>Resulting filename preview</span>
           <span className={styles.resolvedFilenameValue}>{resolved.filename}</span>
         </div>
       </section>
 
-      {/* Manual Verification Checklist Card */}
+      {/* Personal Checklist */}
       {Array.isArray(submissionRequirements.checklist) && submissionRequirements.checklist.length > 0 && (
         <section className={styles.card} aria-labelledby={`${formId}-checklist`}>
           <h2 id={`${formId}-checklist`} className={styles.cardTitle}>
-            <Icon name="shield" size={18} />
-            <span>Personal Submission Checklist</span>
+            <Icon name="shield" size={18} aria-hidden="true" />
+            <span>Personal checklist</span>
           </h2>
           <p className={styles.cardDescription}>
-            Manual quality reminders configured for this submission. Check each item as you confirm it.
+            Your own reminders for this submission. Tick each item after you check it yourself.
           </p>
 
           <div className={styles.checklistList}>

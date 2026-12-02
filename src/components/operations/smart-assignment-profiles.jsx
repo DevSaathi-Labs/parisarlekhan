@@ -16,20 +16,22 @@ import {
 import styles from './smart-assignment-profiles.module.css';
 
 /**
- * Smart Assignment Submission Profile Manager.
- *
- * Allows students to load, create, duplicate, edit, and delete user-defined submission profiles.
- * Explicitly marks profiles as user-defined, not university/college-verified.
+ * Smart Assignment Saved Profile Selector & Consolidated Management Modal.
+ * Keeps Step 1 clean with a single selector + "Manage profiles" button, while supporting
+ * create, edit, duplicate, confirmed delete, and confirmed reset-all inside a dialog.
  */
 export function SmartAssignmentProfiles({
   selectedProfileId,
   onSelectProfile,
   onProfilePreferencesApplied,
+  disabled = false,
 }) {
   const [profiles, setProfiles] = useState([DEFAULT_PROFILE]);
   const [storageStatus, setStorageStatus] = useState({ isPersistent: true, error: null });
-  const [isEditing, setIsEditing] = useState(false);
+  const [isManageOpen, setIsManageOpen] = useState(false);
   const [editFormData, setEditFormData] = useState(null);
+  const [profileFormError, setProfileFormError] = useState('');
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   useEffect(() => {
@@ -40,385 +42,492 @@ export function SmartAssignmentProfiles({
 
   const activeProfile = profiles.find((p) => p.id === selectedProfileId) || profiles[0] || DEFAULT_PROFILE;
 
-  const handleSelectChange = (e) => {
-    const nextId = e.target.value;
-    onSelectProfile(nextId);
-    const chosen = profiles.find((p) => p.id === nextId);
-    if (chosen && typeof onProfilePreferencesApplied === 'function') {
-      onProfilePreferencesApplied(chosen);
+  const applyProfile = (profile) => {
+    if (!profile) return;
+    onSelectProfile(profile.id);
+    if (typeof onProfilePreferencesApplied === 'function') {
+      onProfilePreferencesApplied(profile);
     }
   };
 
-  const handleOpenCreate = () => {
-    setEditFormData({
-      id: `profile_${Date.now()}`,
-      name: 'New Custom Profile',
-      documentType: activeProfile.documentType || 'assignment',
-      pageSize: activeProfile.pageSize || 'A4',
-      maxOutputSizeMB: activeProfile.maxOutputSizeMB || '',
-      filenameTemplate: activeProfile.filenameTemplate || '{subject}_{rollNumber}_{documentType}',
-      checklist: [...(activeProfile.checklist || [])],
-    });
-    setIsEditing(true);
+  const handleSelectChange = (e) => {
+    const nextId = e.target.value;
+    const chosen = profiles.find((p) => p.id === nextId);
+    if (chosen) applyProfile(chosen);
   };
 
-  const handleOpenEdit = () => {
+  const handleOpenCreate = () => {
+    setProfileFormError('');
+    setConfirmDeleteTarget(null);
+    setShowClearConfirm(false);
     setEditFormData({
-      id: activeProfile.id,
-      name: activeProfile.name,
-      documentType: activeProfile.documentType,
-      pageSize: activeProfile.pageSize,
+      id: `profile_${Date.now()}`,
+      name: '',
+      documentType: activeProfile.documentType || 'assignment',
+      pageSize: activeProfile.pageSize || 'A4',
       maxOutputSizeMB: activeProfile.maxOutputSizeMB !== null ? activeProfile.maxOutputSizeMB : '',
-      filenameTemplate: activeProfile.filenameTemplate,
+      filenameTemplate: activeProfile.filenameTemplate || '{subject}_{rollNumber}_{documentType}',
       checklist: [...(activeProfile.checklist || [])],
+      isCreate: true,
     });
-    setIsEditing(true);
+  };
+
+  const handleOpenEdit = (profile) => {
+    setProfileFormError('');
+    setConfirmDeleteTarget(null);
+    setShowClearConfirm(false);
+    const isDefault = profile.id === 'default';
+    setEditFormData({
+      id: isDefault ? `profile_${Date.now()}` : profile.id,
+      name: isDefault ? `${profile.name} Custom` : profile.name,
+      documentType: profile.documentType || 'assignment',
+      pageSize: profile.pageSize || 'A4',
+      maxOutputSizeMB: profile.maxOutputSizeMB !== null ? profile.maxOutputSizeMB : '',
+      filenameTemplate: profile.filenameTemplate || '{subject}_{rollNumber}_{documentType}',
+      checklist: [...(profile.checklist || [])],
+      isCreate: isDefault,
+    });
   };
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
-    if (!editFormData.name.trim()) return;
+    const trimmedName = (editFormData?.name || '').trim();
+    if (!trimmedName) {
+      setProfileFormError('Please enter a profile name.');
+      return;
+    }
+
+    const parsedMaxMb =
+      editFormData.maxOutputSizeMB !== '' && editFormData.maxOutputSizeMB !== null
+        ? Number(editFormData.maxOutputSizeMB)
+        : null;
+
+    if (parsedMaxMb !== null && (Number.isNaN(parsedMaxMb) || parsedMaxMb < 0.5 || parsedMaxMb > 100)) {
+      setProfileFormError('Portal size limit must be between 0.5 MB and 100 MB (or leave blank).');
+      return;
+    }
 
     const payload = {
-      ...editFormData,
-      maxOutputSizeMB: editFormData.maxOutputSizeMB ? Number(editFormData.maxOutputSizeMB) : null,
+      id: editFormData.id,
+      name: trimmedName,
+      documentType: editFormData.documentType,
+      pageSize: editFormData.pageSize,
+      maxOutputSizeMB: parsedMaxMb,
+      filenameTemplate: editFormData.filenameTemplate,
+      checklist: editFormData.checklist,
     };
 
     const { profiles: updated, savedProfile } = upsertProfile(payload);
     setProfiles(updated);
-    setIsEditing(false);
+    setEditFormData(null);
+    setProfileFormError('');
     if (savedProfile) {
-      onSelectProfile(savedProfile.id);
-      if (typeof onProfilePreferencesApplied === 'function') {
-        onProfilePreferencesApplied(savedProfile);
-      }
+      applyProfile(savedProfile);
     }
   };
 
-  const handleDuplicate = () => {
-    const { profiles: updated, duplicatedProfile } = duplicateProfile(activeProfile.id);
+  const handleDuplicate = (profileId) => {
+    const { profiles: updated, duplicatedProfile } = duplicateProfile(profileId);
     setProfiles(updated);
     if (duplicatedProfile) {
-      onSelectProfile(duplicatedProfile.id);
-      if (typeof onProfilePreferencesApplied === 'function') {
-        onProfilePreferencesApplied(duplicatedProfile);
-      }
+      applyProfile(duplicatedProfile);
     }
   };
 
-  const handleDelete = () => {
-    if (activeProfile.id === 'default') return;
-    const { profiles: updated } = deleteProfile(activeProfile.id);
+  const handleConfirmDelete = () => {
+    if (!confirmDeleteTarget || confirmDeleteTarget.id === 'default') return;
+    const { profiles: updated } = deleteProfile(confirmDeleteTarget.id);
     setProfiles(updated);
-    const fallback = updated[0] || DEFAULT_PROFILE;
-    onSelectProfile(fallback.id);
-    if (typeof onProfilePreferencesApplied === 'function') {
-      onProfilePreferencesApplied(fallback);
+    if (activeProfile.id === confirmDeleteTarget.id) {
+      const fallback = updated[0] || DEFAULT_PROFILE;
+      applyProfile(fallback);
     }
+    setConfirmDeleteTarget(null);
   };
 
   const handleClearAll = () => {
     clearAllProfiles();
     setProfiles([DEFAULT_PROFILE]);
-    onSelectProfile('default');
+    applyProfile(DEFAULT_PROFILE);
     setShowClearConfirm(false);
-    if (typeof onProfilePreferencesApplied === 'function') {
-      onProfilePreferencesApplied(DEFAULT_PROFILE);
-    }
+    setConfirmDeleteTarget(null);
+    setEditFormData(null);
   };
+
+  const customProfilesCount = profiles.filter((p) => p.id !== 'default').length;
 
   return (
     <div className={styles.profileManagerWrapper}>
-      <div className={styles.profileManagerHeader}>
-        <div className={styles.profileHeaderTitleGroup}>
-          <div className={styles.profileManagerTitle}>
-            <span>Submission Profile</span>
-            <span className={styles.userDefinedBadge}>User-Defined Preference</span>
-          </div>
-          <span className={styles.profileManagerDesc}>
-            Load, customize, or reuse preferred page sizes, filename rules, and submission checklists.
-          </span>
-        </div>
+      <div className={styles.profileHeader}>
+        <label htmlFor="saved-profile-select" className={styles.profileTitle}>
+          Saved profile
+        </label>
+        <p className={styles.profileDesc}>
+          Reuse your preferred page size and submission settings.
+        </p>
       </div>
 
       {!storageStatus.isPersistent && storageStatus.error && (
         <div className={styles.storageWarning} role="status">
-          <Icon name="alert-circle" size={16} />
+          <Icon name="alert-circle" size={16} aria-hidden="true" />
           <span>{storageStatus.error}</span>
         </div>
       )}
 
-      <div className={styles.profileSelectorBar}>
+      <div className={styles.profileBar}>
         <select
+          id="saved-profile-select"
           className={styles.profileSelect}
           value={activeProfile.id}
           onChange={handleSelectChange}
-          aria-label="Select submission profile"
+          disabled={disabled}
         >
           {profiles.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} {p.id === 'default' ? '(Built-in Default)' : '(Custom)'}
+              {p.name} {p.id === 'default' ? '(Default)' : '(Saved by you)'}
             </option>
           ))}
         </select>
 
-        <div className={styles.profileActionButtons}>
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={handleOpenCreate}
-            title="Create a new custom profile"
-          >
-            <Icon name="check" size={14} />
-            <span>New</span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={handleOpenEdit}
-            title="Edit current profile settings"
-          >
-            <span>Edit</span>
-          </button>
-
-          <button
-            type="button"
-            className={styles.actionBtn}
-            onClick={handleDuplicate}
-            title="Duplicate current profile as a starting template"
-          >
-            <span>Copy</span>
-          </button>
-
-          {activeProfile.id !== 'default' && (
-            <button
-              type="button"
-              className={`${styles.actionBtn} ${styles.dangerActionBtn}`}
-              onClick={handleDelete}
-              title="Delete this profile"
-            >
-              <span>Delete</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className={`${styles.actionBtn} ${styles.dangerActionBtn}`}
-            onClick={() => setShowClearConfirm(true)}
-            title="Remove all saved profiles from this device"
-          >
-            <span>Clear All</span>
-          </button>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          disabled={disabled}
+          onClick={() => {
+            setEditFormData(null);
+            setConfirmDeleteTarget(null);
+            setShowClearConfirm(false);
+            setIsManageOpen(true);
+          }}
+        >
+          Manage profiles
+        </Button>
       </div>
 
-      {/* Profile Edit / Create Modal */}
-      {isEditing && editFormData && (
-        <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+      {/* Manage Profiles Dialog */}
+      {isManageOpen && (
+        <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="manage-profiles-title">
           <div className={styles.modalContent}>
             <div className={styles.modalHeader}>
-              <h3 id="modal-profile-title" className={styles.modalTitle}>
-                {editFormData.id === activeProfile.id && activeProfile.id !== 'default'
-                  ? 'Edit Profile Preferences'
-                  : 'Create Submission Profile'}
-              </h3>
+              <div>
+                <h2 id="manage-profiles-title" className={styles.modalTitle}>
+                  {editFormData
+                    ? editFormData.isCreate
+                      ? 'Create saved profile'
+                      : 'Edit saved profile'
+                    : 'Manage saved profiles'}
+                </h2>
+                {!editFormData && (
+                  <p className={styles.modalSubtitle}>
+                    Profiles are saved locally on this device as personal preferences.
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 className={styles.closeButton}
-                onClick={() => setIsEditing(false)}
-                aria-label="Close dialog"
+                onClick={() => {
+                  setIsManageOpen(false);
+                  setEditFormData(null);
+                  setConfirmDeleteTarget(null);
+                  setShowClearConfirm(false);
+                }}
+                aria-label="Close manage profiles dialog"
               >
                 &times;
               </button>
             </div>
 
-            <form onSubmit={handleSaveProfile}>
-              <div className={styles.modalBody}>
-                <div className={styles.formGroup}>
-                  <label htmlFor="prof-name" className={styles.label}>
-                    Profile Name *
-                  </label>
-                  <input
-                    id="prof-name"
-                    type="text"
-                    required
-                    maxLength={80}
-                    className={styles.input}
-                    value={editFormData.name}
-                    onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-                  />
-                  <span className={styles.fieldHint}>
-                    Example: &quot;CS201 Lab Record (A4)&quot; or &quot;Semester Final Exam&quot;
-                  </span>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label htmlFor="prof-doctype" className={styles.label}>
-                    Target Document Type
-                  </label>
-                  <select
-                    id="prof-doctype"
-                    className={styles.select}
-                    value={editFormData.documentType}
-                    onChange={(e) => setEditFormData({ ...editFormData, documentType: e.target.value })}
-                  >
-                    <option value="assignment">Assignment</option>
-                    <option value="lab-record">Lab Record</option>
-                    <option value="project-report">Project Report</option>
-                    <option value="other">Other Submission</option>
-                  </select>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label htmlFor="prof-pagesize" className={styles.label}>
-                    Target Page Size
-                  </label>
-                  <select
-                    id="prof-pagesize"
-                    className={styles.select}
-                    value={editFormData.pageSize}
-                    onChange={(e) => setEditFormData({ ...editFormData, pageSize: e.target.value })}
-                  >
-                    {SUPPORTED_PAGE_SIZES.map((sz) => (
-                      <option key={sz} value={sz}>
-                        {sz}
-                      </option>
-                    ))}
-                  </select>
-                  <span className={styles.fieldHint}>
-                    Only page dimensions natively supported by the PDF export engine.
-                  </span>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label htmlFor="prof-maxmb" className={styles.label}>
-                    Optional Portal Size Ceiling (MB)
-                  </label>
-                  <input
-                    id="prof-maxmb"
-                    type="number"
-                    step="0.1"
-                    min="0.5"
-                    max="100"
-                    placeholder="e.g. 10"
-                    className={styles.input}
-                    value={editFormData.maxOutputSizeMB}
-                    onChange={(e) => setEditFormData({ ...editFormData, maxOutputSizeMB: e.target.value })}
-                  />
-                  <span className={styles.fieldHint}>
-                    Used during pre-flight checks to warn if the compiled PDF exceeds university portal limits.
-                  </span>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label htmlFor="prof-template" className={styles.label}>
-                    Filename Pattern Template
-                  </label>
-                  <input
-                    id="prof-template"
-                    type="text"
-                    maxLength={100}
-                    className={styles.input}
-                    value={editFormData.filenameTemplate}
-                    onChange={(e) => setEditFormData({ ...editFormData, filenameTemplate: e.target.value })}
-                  />
-                  <span className={styles.fieldHint}>
-                    Supported tags: {ALLOWED_TEMPLATE_VARIABLES.join(', ')}
-                  </span>
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label className={styles.label}>Personal Submission Checklist</label>
-                  <div className={styles.checklistBuilder}>
-                    {editFormData.checklist.map((item, index) => (
-                      <div key={index} className={styles.checklistRow}>
-                        <input
-                          type="text"
-                          className={styles.input}
-                          value={item}
-                          maxLength={150}
-                          onChange={(e) => {
-                            const next = [...editFormData.checklist];
-                            next[index] = e.target.value;
-                            setEditFormData({ ...editFormData, checklist: next });
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className={styles.removeRowBtn}
-                          onClick={() => {
-                            const next = editFormData.checklist.filter((_, i) => i !== index);
-                            setEditFormData({ ...editFormData, checklist: next });
-                          }}
-                          aria-label={`Remove checklist item ${index + 1}`}
-                        >
-                          &times;
-                        </button>
-                      </div>
-                    ))}
-                    {editFormData.checklist.length < 10 && (
+            {!editFormData ? (
+              <>
+                <div className={styles.modalBody}>
+                  <div className={styles.manageTopActions}>
+                    <Button type="button" variant="primary" size="sm" onClick={handleOpenCreate}>
+                      + New profile
+                    </Button>
+                    {customProfilesCount > 0 && (
                       <button
                         type="button"
-                        className={styles.addChecklistBtn}
-                        onClick={() =>
-                          setEditFormData({
-                            ...editFormData,
-                            checklist: [...editFormData.checklist, 'Verify submission requirements'],
-                          })
-                        }
+                        className={styles.clearLinkBtn}
+                        onClick={() => {
+                          setConfirmDeleteTarget(null);
+                          setShowClearConfirm(true);
+                        }}
                       >
-                        + Add Checklist Item
+                        Clear all saved profiles
                       </button>
                     )}
                   </div>
+
+                  {/* Confirmation for deleting a single saved profile */}
+                  {confirmDeleteTarget && (
+                    <div className={styles.confirmBox} role="alertdialog" aria-label="Confirm delete profile">
+                      <p className={styles.confirmText}>
+                        Delete saved profile <strong>{confirmDeleteTarget.name}</strong>? This cannot be undone.
+                      </p>
+                      <div className={styles.confirmActions}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setConfirmDeleteTarget(null)}>
+                          Cancel
+                        </Button>
+                        <button type="button" className={styles.dangerSolidBtn} onClick={handleConfirmDelete}>
+                          Delete profile
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Confirmation for clearing all custom profiles */}
+                  {showClearConfirm && (
+                    <div className={styles.confirmBox} role="alertdialog" aria-label="Confirm clear all profiles">
+                      <p className={styles.confirmText}>
+                        Remove all {customProfilesCount} custom saved{' '}
+                        {customProfilesCount === 1 ? 'profile' : 'profiles'} and keep only the built-in default? Your
+                        assignment files are not affected.
+                      </p>
+                      <div className={styles.confirmActions}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setShowClearConfirm(false)}>
+                          Cancel
+                        </Button>
+                        <button type="button" className={styles.dangerSolidBtn} onClick={handleClearAll}>
+                          Yes, clear all
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <ul className={styles.profileList}>
+                    {profiles.map((prof) => {
+                      const isBuiltIn = prof.id === 'default';
+                      const isActive = prof.id === activeProfile.id;
+
+                      return (
+                        <li
+                          key={prof.id}
+                          className={`${styles.profileRow} ${isActive ? styles.profileRowActive : ''}`}
+                        >
+                          <div className={styles.profileRowInfo}>
+                            <div className={styles.profileRowTitleLine}>
+                              <strong className={styles.profileRowName}>{prof.name}</strong>
+                              <span className={isBuiltIn ? styles.kindTagDefault : styles.kindTagCustom}>
+                                {isBuiltIn ? 'Built-in default' : 'Saved by you'}
+                              </span>
+                            </div>
+                            <span className={styles.profileRowMeta}>
+                              {prof.pageSize || 'A4'}
+                              {prof.maxOutputSizeMB ? ` • Max ${prof.maxOutputSizeMB} MB` : ''} •{' '}
+                              {prof.checklist?.length || 0} checklist{' '}
+                              {prof.checklist?.length === 1 ? 'item' : 'items'}
+                            </span>
+                          </div>
+
+                          <div className={styles.profileRowActions}>
+                            {!isActive && (
+                              <button
+                                type="button"
+                                className={styles.rowBtnPrimary}
+                                onClick={() => applyProfile(prof)}
+                              >
+                                Use
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className={styles.rowBtn}
+                              onClick={() => handleOpenEdit(prof)}
+                            >
+                              {isBuiltIn ? 'Customize copy' : 'Edit'}
+                            </button>
+                            <button
+                              type="button"
+                              className={styles.rowBtn}
+                              onClick={() => handleDuplicate(prof.id)}
+                            >
+                              Duplicate
+                            </button>
+                            {!isBuiltIn && (
+                              <button
+                                type="button"
+                                className={styles.rowBtnDanger}
+                                onClick={() => {
+                                  setShowClearConfirm(false);
+                                  setConfirmDeleteTarget(prof);
+                                }}
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
-              </div>
 
-              <div className={styles.modalFooter}>
-                <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>
-                  Cancel
-                </Button>
-                <Button variant="primary" size="sm" type="submit">
-                  Save Profile
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div className={styles.modalFooter}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setIsManageOpen(false)}>
+                    Done
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleSaveProfile} noValidate>
+                <div className={styles.modalBody}>
+                  {profileFormError && (
+                    <div className={styles.formErrorBox} role="alert">
+                      <Icon name="alert-circle" size={16} aria-hidden="true" />
+                      <span>{profileFormError}</span>
+                    </div>
+                  )}
 
-      {/* Clear All Confirmation Modal */}
-      {showClearConfirm && (
-        <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="modal-clear-title">
-          <div className={styles.modalContent} style={{ maxWidth: 460 }}>
-            <div className={styles.modalHeader}>
-              <h3 id="modal-clear-title" className={styles.modalTitle}>
-                Clear All Saved Profiles?
-              </h3>
-              <button
-                type="button"
-                className={styles.closeButton}
-                onClick={() => setShowClearConfirm(false)}
-                aria-label="Close dialog"
-              >
-                &times;
-              </button>
-            </div>
-            <div className={styles.modalBody}>
-              <p style={{ color: '#cbd5e1', fontSize: '0.9rem', lineHeight: 1.5, margin: 0 }}>
-                This will delete all custom submission profiles stored on this device and restore standard defaults.
-                Your documents are never affected.
-              </p>
-            </div>
-            <div className={styles.modalFooter}>
-              <Button variant="outline" size="sm" onClick={() => setShowClearConfirm(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={handleClearAll} style={{ background: '#dc2626' }}>
-                Yes, Clear All
-              </Button>
-            </div>
+                  <div className={styles.formGroup}>
+                    <label htmlFor="prof-name" className={styles.label}>
+                      Profile name *
+                    </label>
+                    <input
+                      id="prof-name"
+                      type="text"
+                      maxLength={80}
+                      placeholder="e.g. CS201 Lab Record (A4)"
+                      className={styles.input}
+                      value={editFormData.name}
+                      onChange={(e) => {
+                        setProfileFormError('');
+                        setEditFormData({ ...editFormData, name: e.target.value });
+                      }}
+                    />
+                  </div>
+
+                  <div className={styles.formRow}>
+                    <div className={styles.formGroup}>
+                      <label htmlFor="prof-doctype" className={styles.label}>
+                        Document type
+                      </label>
+                      <select
+                        id="prof-doctype"
+                        className={styles.select}
+                        value={editFormData.documentType}
+                        onChange={(e) => setEditFormData({ ...editFormData, documentType: e.target.value })}
+                      >
+                        <option value="assignment">Assignment</option>
+                        <option value="lab-record">Lab record</option>
+                        <option value="project-report">Project report</option>
+                        <option value="other">Other document</option>
+                      </select>
+                    </div>
+
+                    <div className={styles.formGroup}>
+                      <label htmlFor="prof-pagesize" className={styles.label}>
+                        Page size
+                      </label>
+                      <select
+                        id="prof-pagesize"
+                        className={styles.select}
+                        value={editFormData.pageSize}
+                        onChange={(e) => setEditFormData({ ...editFormData, pageSize: e.target.value })}
+                      >
+                        {SUPPORTED_PAGE_SIZES.map((sz) => (
+                          <option key={sz} value={sz}>
+                            {sz}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className={styles.formRow}>
+                    <div className={styles.formGroup}>
+                      <label htmlFor="prof-maxmb" className={styles.label}>
+                        Max file size (MB, optional)
+                      </label>
+                      <input
+                        id="prof-maxmb"
+                        type="number"
+                        step="0.1"
+                        min="0.5"
+                        max="100"
+                        placeholder="e.g. 10"
+                        className={styles.input}
+                        value={editFormData.maxOutputSizeMB}
+                        onChange={(e) => setEditFormData({ ...editFormData, maxOutputSizeMB: e.target.value })}
+                      />
+                    </div>
+
+                    <div className={styles.formGroup}>
+                      <label htmlFor="prof-template" className={styles.label}>
+                        Filename pattern
+                      </label>
+                      <input
+                        id="prof-template"
+                        type="text"
+                        maxLength={100}
+                        className={styles.input}
+                        value={editFormData.filenameTemplate}
+                        onChange={(e) => setEditFormData({ ...editFormData, filenameTemplate: e.target.value })}
+                      />
+                      <span className={styles.fieldHint}>
+                        Tags: {ALLOWED_TEMPLATE_VARIABLES.join(', ')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.formGroup}>
+                    <label className={styles.label}>Submission checklist items</label>
+                    <div className={styles.checklistBuilder}>
+                      {editFormData.checklist.map((item, index) => (
+                        <div key={index} className={styles.checklistRow}>
+                          <input
+                            type="text"
+                            className={styles.input}
+                            value={item}
+                            maxLength={150}
+                            onChange={(e) => {
+                              const next = [...editFormData.checklist];
+                              next[index] = e.target.value;
+                              setEditFormData({ ...editFormData, checklist: next });
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className={styles.removeRowBtn}
+                            onClick={() => {
+                              const next = editFormData.checklist.filter((_, i) => i !== index);
+                              setEditFormData({ ...editFormData, checklist: next });
+                            }}
+                            aria-label={`Remove checklist item ${index + 1}`}
+                          >
+                            &times;
+                          </button>
+                        </div>
+                      ))}
+                      {editFormData.checklist.length < 10 && (
+                        <button
+                          type="button"
+                          className={styles.addChecklistBtn}
+                          onClick={() =>
+                            setEditFormData({
+                              ...editFormData,
+                              checklist: [...editFormData.checklist, 'Verify pages before downloading'],
+                            })
+                          }
+                        >
+                          + Add checklist item
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.modalFooter}>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setEditFormData(null)}>
+                    Back to list
+                  </Button>
+                  <Button variant="primary" size="sm" type="submit">
+                    Save profile
+                  </Button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

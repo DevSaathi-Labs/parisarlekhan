@@ -5,11 +5,11 @@
  * and ZIP archiving via JSZip for batch downloads.
  */
 
-import JSZip from 'jszip';
 import { getPdfjs } from '@/utils/pdf-loader.js';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
 import { sanitizeFilename } from '@/utils/download-helper.js';
+import { createBudgetedZip } from '@/utils/zip-budget.js';
 
 /**
  * Renders a specific PDF page to an image Blob.
@@ -118,7 +118,7 @@ export async function pdfToImages(pdfFile, options = {}) {
       throw AppError.validation('No valid pages selected for conversion.');
     }
 
-    const zip = new JSZip();
+    const archive = createBudgetedZip({ context: 'pdf-to-images' });
     const images = [];
     const baseName = sanitizeFilename(pdfFile.name).replace(/\.pdf$/i, '');
     const extension = format === 'jpeg' ? 'jpg' : 'png';
@@ -128,21 +128,32 @@ export async function pdfToImages(pdfFile, options = {}) {
       const pageNum = pagesToConvert[i];
       const page = await doc.getPage(pageNum);
 
-      const blob = await renderPageToImageBlob(page, {
-        format,
-        scale: boundedScale,
-        quality,
-      });
+      let blob;
+      try {
+        blob = await renderPageToImageBlob(page, {
+          format,
+          scale: boundedScale,
+          quality,
+        });
+      } finally {
+        if (page?.cleanup) {
+          try {
+            page.cleanup();
+          } catch {
+            // Safe ignore
+          }
+        }
+      }
 
       const imageName = `${baseName}_page_${pageNum}.${extension}`;
+      // Measure Blob.size directly via zip-budget without duplicating into an extra ArrayBuffer
+      archive.addEntry(imageName, blob);
+
       images.push({
         pageNumber: pageNum,
         name: imageName,
         blob,
       });
-
-      const arrayBuffer = await blob.arrayBuffer();
-      zip.file(imageName, arrayBuffer);
 
       if (typeof onProgress === 'function') {
         const current = i + 1;
@@ -152,13 +163,16 @@ export async function pdfToImages(pdfFile, options = {}) {
       }
     }
 
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    const zipBlob = await archive.generate({ type: 'blob' });
 
     return {
       images,
       zipBlob,
     };
   } catch (err) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     const msg = (err && err.message) || '';
     if (msg.includes('PASSWORD_PROTECTED') || (err && err.name === 'PasswordException')) {
       throw AppError.unsupported('Password-protected PDFs cannot be converted to images.');

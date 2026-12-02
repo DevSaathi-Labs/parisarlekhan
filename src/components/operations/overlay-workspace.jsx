@@ -246,7 +246,7 @@ export function OverlayWorkspace() {
                     onFilesChange={setImageFiles}
                     allowMultiple={false}
                     acceptedExtensions={['.png', '.jpg', '.jpeg']}
-                    description="Upload a stamp, logo, or signature image."
+                    description="Select a stamp, logo, or signature image."
                   />
                 </div>
 

@@ -6,64 +6,58 @@ import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
 import { MoonVisual } from '@/components/home/moon-visual.jsx';
 import { Starfield } from '@/components/home/starfield.jsx';
+import { EmberWaves } from '@/components/home/ember-waves.jsx';
 import styles from './page.module.css';
+
+export const metadata = {
+  title: SITE_CONFIG.name,
+};
 
 export default function HomePage() {
   const supportedTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
 
   return (
     <div className={styles.page}>
-      {/* 1. Cinematic Dark Hero Section */}
+      {/* 1. Pure White DevSaathi Labs Hero Section */}
       <section className={styles.heroSection} aria-labelledby="hero-title">
-        <Starfield />
-
+        <EmberWaves />
         <div className={styles.heroContainer}>
           <div className={styles.heroContent}>
-            {/* Editorial Eyebrow */}
-            <div className={styles.heroEyebrow}>
-              <span>STUDENT WORKSPACE</span>
+            <div className={styles.brandEyebrow}>
+              <span className={styles.energyDot} aria-hidden="true" />
+              <span>DevSaathi Labs &middot; Browser-First Document Suite</span>
             </div>
 
-            {/* Editorial Headline */}
             <h1 id="hero-title" className={styles.heroTitle}>
-              Your reliable<br />
-              partner for<br />
-              <em className={styles.editorialHighlight}>late nights</em> and<br />
-              tight deadlines.
+              <span className={styles.headlineLine}>Your reliable partner for</span>
+              <span className={styles.headlineLine}>
+                <em className={styles.editorialHighlight}>late nights</em> and{' '}
+                <span className={styles.noWrap}>tight deadlines.</span>
+              </span>
             </h1>
 
-            {/* Subtitle / Product Value Prop */}
             <p className={styles.heroSubtitle}>
-              When the clock is ticking, you don't have time for slow websites and a dozen open tabs. ParisarLekhan brings your essential document tools and Smart Assignment into one focused workspace—so you can prepare and organise documents with less friction.
+              Your documents. One focused workspace.
             </p>
 
-            {/* Primary & Secondary Call to Actions */}
             <div className={styles.heroActions}>
-              <Button href="/smart-assignment" variant="primary" size="lg" className={styles.primaryCta}>
-                Open Smart Assignment
+              <Button href="/smart-assignment" variant="primary" size="lg">
+                <span>Open Smart Assignment</span>
+                <Icon name="arrow-right" size={16} />
               </Button>
-              <Button href="#tools" variant="outline" size="lg" className={styles.secondaryCta}>
+              <Button href="/tools" variant="secondary" size="lg">
                 Explore PDF Tools
               </Button>
             </div>
+          </div>
 
-            {/* Brand Philosophy Statement & Verified Processing Information */}
-            <div className={styles.heroMotto}>
-              <span className={styles.mottoSymbol}>&#x25C8;</span>
-              <span className={styles.mottoText}>Every phase has its light.</span>
-              <span className={styles.mottoDivider}>&middot;</span>
-              <span className={styles.mottoSub}>Local document processing &middot; No document uploads</span>
+          <div className={styles.heroVisual}>
+            <div className={styles.celestialStage}>
+              <Starfield />
+              <MoonVisual />
             </div>
           </div>
-
-          {/* Detailed Moon Visual */}
-          <div className={styles.heroVisual}>
-            <MoonVisual />
-          </div>
         </div>
-
-        {/* Bottom subtle gradient taper transitioning from dark hero to clean light body */}
-        <div className={styles.heroTaper} />
       </section>
 
       {/* 2. Supported Document Tools Section */}
@@ -87,7 +81,7 @@ export default function HomePage() {
 
           <div className={styles.allToolsLinkRow}>
             <Button href="/tools" variant="outline" size="md">
-              View Tool Directory &amp; Status Specifications
+              All tools
               <Icon name="arrow-right" size={14} />
             </Button>
           </div>
@@ -95,10 +89,9 @@ export default function HomePage() {
       </section>
 
       {/* 3. Three-Step How It Works Section */}
-      <section className={styles.stepsSection} aria-labelledby="how-it-works-heading">
+      <section id="how-it-works" className={styles.stepsSection} aria-labelledby="how-it-works-heading">
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>WORKFLOW</div>
             <h2 id="how-it-works-heading" className={styles.sectionTitle}>
               Simple, transparent, in-browser process
             </h2>
@@ -140,10 +133,6 @@ export default function HomePage() {
         <div className={styles.container}>
           <div className={styles.privacyCard}>
             <div className={styles.privacyHeader}>
-              <div className={styles.privacyBadge}>
-                <Icon name="shield" size={18} />
-                <span>Zero Server Upload Architecture</span>
-              </div>
               <h2 id="privacy-heading" className={styles.privacyTitle}>
                 Your documents never leave your machine
               </h2>
@@ -159,7 +148,7 @@ export default function HomePage() {
                 </div>
                 <h3 className={styles.featureTitle}>100% In-Memory Execution</h3>
                 <p className={styles.featureText}>
-                  File reading, stream decoding, and rendering occur in WebAssembly and browser memory via HTML5 Typed Arrays.
+                  File reading, stream decoding, and rendering occur in browser memory using HTML5 Typed Arrays.
                 </p>
               </div>
 
@@ -198,7 +187,6 @@ export default function HomePage() {
       <section className={styles.useCasesSection} aria-labelledby="usecases-heading">
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>APPLICATIONS</div>
             <h2 id="usecases-heading" className={styles.sectionTitle}>
               Designed for daily academic &amp; professional utility
             </h2>
@@ -235,14 +223,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Short Brand Philosophy Section (Moon-Inspired) */}
+      {/* 6. Brand Storytelling & Philosophy Section (Saathi Terracotta Warmth) */}
       <section className={styles.philosophySection} aria-labelledby="philosophy-heading">
         <div className={styles.container}>
           <div className={styles.philosophyCard}>
-            <div className={styles.philosophyAura} />
             <div className={styles.philosophyContent}>
               <div className={styles.philosophyPill}>
-                <span>PHILOSOPHY</span>
+                <span>DevSaathi Labs &middot; with you, with your dreams</span>
               </div>
               <h2 id="philosophy-heading" className={styles.philosophyTitle}>
                 Quiet guidance through every phase.
@@ -251,7 +238,7 @@ export default function HomePage() {
                 &ldquo;The moon changes its phases, yet never disappears. It continues to reflect light through every phase.&rdquo;
               </blockquote>
               <p className={styles.philosophyText}>
-                Work is not always linear. Projects evolve, requirements shift, and documents pass through draft, review, and final release. ParisarLekhan is built to be a steady, quiet companion across each phase&mdash;resilient, dependable, and unobtrusive.
+                Work is not always linear. Projects evolve, requirements shift, and documents pass through draft, review, and final release. ParisarLekhan is built by DevSaathi Labs to be a steady companion across each phase&mdash;resilient, dependable, and unobtrusive.
               </p>
             </div>
           </div>
@@ -262,7 +249,6 @@ export default function HomePage() {
       <section id="faq" className={styles.faqSection} aria-labelledby="faq-heading">
         <div className={styles.container}>
           <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>BOUNDARIES &amp; FAQ</div>
             <h2 id="faq-heading" className={styles.sectionTitle}>
               Platform boundaries and common questions
             </h2>
@@ -316,7 +302,7 @@ export default function HomePage() {
             <div className={styles.faqItem}>
               <h3 className={styles.faqQuestion}>Which browsers and devices are supported?</h3>
               <p className={styles.faqAnswer}>
-                ParisarLekhan is designed for modern evergreen browsers with WebAssembly, Web Workers, and HTML5 Canvas support. This includes Google Chrome (v90+), Mozilla Firefox (v90+), Microsoft Edge (v90+), and Apple Safari (v15+) on desktop, tablet, and mobile devices.
+                ParisarLekhan is designed for modern browsers with Web Workers and HTML5 Canvas support. This includes Google Chrome (v90+), Mozilla Firefox (v90+), Microsoft Edge (v90+), and Apple Safari (v15+) on desktop, tablet, and mobile devices.
               </p>
             </div>
           </div>
@@ -328,17 +314,17 @@ export default function HomePage() {
         <div className={styles.container}>
           <div className={styles.ctaCard}>
             <h2 id="cta-heading" className={styles.ctaTitle}>
-              Ready to process your documents with quiet confidence?
+              Process documents locally on your device
             </h2>
             <p className={styles.ctaText}>
               No sign-up required. Select any tool to begin working immediately in your browser.
             </p>
             <div className={styles.ctaActions}>
-              <Button href="#tools" variant="primary" size="lg" className={styles.primaryCta}>
-                Open PDF Tools
+              <Button href="/tools" variant="primary" size="lg">
+                <span>Open PDF Tools</span>
                 <Icon name="arrow-right" size={16} />
               </Button>
-              <Button href="/feedback" variant="outline" size="lg" className={styles.ctaFeedbackBtn}>
+              <Button href="/feedback" variant="outline" size="lg">
                 Share Beta Feedback
               </Button>
             </div>

@@ -9,7 +9,15 @@ import styles from './pdf-preview.module.css';
 /**
  * Thumbnail canvas sub-component that renders a single PDF page lazily and cleans up upon unmount.
  */
-function PageThumbnail({ doc, pageNumber, isSelected, onClick }) {
+function PageThumbnail({
+  doc,
+  pageNumber,
+  isSelected,
+  rotation = 0,
+  badgeText,
+  renderCardFooter,
+  onClick,
+}) {
   const canvasRef = useRef(null);
   const [renderStatus, setRenderStatus] = useState('idle'); // 'idle' | 'rendering' | 'done' | 'error'
 
@@ -74,13 +82,27 @@ function PageThumbnail({ doc, pageNumber, isSelected, onClick }) {
   }, [doc, pageNumber]);
 
   return (
-    <button
-      type="button"
+    <div
       className={`${styles.thumbnailCard} ${isSelected ? styles.selectedCard : ''}`}
+      style={{ cursor: onClick ? 'pointer' : 'default' }}
       onClick={onClick}
-      aria-label={`Page ${pageNumber}${isSelected ? ', selected' : ''}`}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
+      aria-label={`Page ${pageNumber}${isSelected ? ', selected' : ''}${rotation ? `, rotated ${rotation} degrees` : ''}`}
     >
-      <div className={styles.canvasWrapper}>
+      <div
+        className={styles.canvasWrapper}
+        style={{
+          transform: rotation ? `rotate(${rotation}deg)` : undefined,
+          transition: 'transform 0.2s ease',
+        }}
+      >
         <canvas ref={canvasRef} className={styles.thumbnailCanvas} />
         {renderStatus === 'rendering' && (
           <div className={styles.thumbnailLoading}>Loading...</div>
@@ -89,8 +111,20 @@ function PageThumbnail({ doc, pageNumber, isSelected, onClick }) {
           <div className={styles.thumbnailError}>Failed to render</div>
         )}
       </div>
-      <span className={styles.thumbnailLabel}>Page {pageNumber}</span>
-    </button>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginTop: '0.25rem' }}>
+        <span className={styles.thumbnailLabel}>Page {pageNumber}</span>
+        {badgeText && (
+          <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--color-primary)' }}>
+            {badgeText}
+          </span>
+        )}
+      </div>
+      {renderCardFooter && (
+        <div style={{ marginTop: '0.25rem', width: '100%' }} onClick={(e) => e.stopPropagation()}>
+          {renderCardFooter(pageNumber)}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -101,9 +135,23 @@ function PageThumbnail({ doc, pageNumber, isSelected, onClick }) {
  * @param {Object} props
  * @param {File} props.file - Valid PDF File object.
  * @param {number} [props.selectedPage=1] - Currently active page index.
+ * @param {number[]} [props.selectedPages] - Multi-selection array.
+ * @param {Record<number, number>} [props.pageRotations] - Delta angles per page.
+ * @param {Record<number, string>} [props.pageBadges] - Custom badge text per page.
+ * @param {(pageNum: number) => React.ReactNode} [props.renderCardFooter] - Custom footer controls.
  * @param {(pageNum: number) => void} [props.onPageSelect] - Page selection callback.
+ * @param {(pageCount: number) => void} [props.onLoadSuccess] - Document loaded callback.
  */
-export function PdfPreview({ file, selectedPage = 1, onPageSelect }) {
+export function PdfPreview({
+  file,
+  selectedPage = 1,
+  selectedPages,
+  pageRotations = {},
+  pageBadges = {},
+  renderCardFooter,
+  onPageSelect,
+  onLoadSuccess,
+}) {
   const [loadingState, setLoadingState] = useState('loading'); // 'loading' | 'success' | 'error'
   const [errorMessage, setErrorMessage] = useState(null);
   const [docInstance, setDocInstance] = useState(null);
@@ -144,6 +192,7 @@ export function PdfPreview({ file, selectedPage = 1, onPageSelect }) {
         setDocInstance(inspection.doc);
         setPageCount(inspection.pageCount);
         setLoadingState('success');
+        onLoadSuccess?.(inspection.pageCount);
       } catch (err) {
         if (!isCancelled) {
           setLoadingState('error');
@@ -202,15 +251,23 @@ export function PdfPreview({ file, selectedPage = 1, onPageSelect }) {
       </div>
 
       <div className={styles.thumbnailsGrid} role="region" aria-label="PDF Page Thumbnails">
-        {pageNumbers.map((pageNum) => (
-          <PageThumbnail
-            key={pageNum}
-            doc={docInstance}
-            pageNumber={pageNum}
-            isSelected={pageNum === selectedPage}
-            onClick={() => onPageSelect?.(pageNum)}
-          />
-        ))}
+        {pageNumbers.map((pageNum) => {
+          const isSelected = Array.isArray(selectedPages)
+            ? selectedPages.includes(pageNum)
+            : pageNum === selectedPage;
+          return (
+            <PageThumbnail
+              key={pageNum}
+              doc={docInstance}
+              pageNumber={pageNum}
+              isSelected={isSelected}
+              rotation={pageRotations[pageNum] || 0}
+              badgeText={pageBadges[pageNum]}
+              renderCardFooter={renderCardFooter}
+              onClick={() => onPageSelect?.(pageNum)}
+            />
+          );
+        })}
       </div>
     </div>
   );

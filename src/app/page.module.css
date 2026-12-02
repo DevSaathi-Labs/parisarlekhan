@@ -14,73 +14,103 @@
 }
 
 /* =========================================================================
-   1. HERO SECTION (Warm Editorial Midnight Atmosphere)
+   1. HERO SECTION (Pure White & Electric Cobalt Brand Identity)
    ========================================================================= */
 .heroSection {
   position: relative;
-  background-color: var(--color-editorial-bg, #05060a);
-  color: var(--color-editorial-text, #f5f2eb);
-  padding: 5rem 1.5rem 7.5rem;
+  width: 100%;
+  background-color: var(--ds-bg);
+  color: var(--ds-text-primary);
+  min-height: calc(100vh - var(--navbar-height, 60px));
+  min-height: calc(100svh - var(--navbar-height, 60px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 0 3rem;
   overflow: hidden;
-  border-bottom: 1px solid var(--color-editorial-border, rgba(245, 242, 235, 0.09));
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--ds-border);
 }
 
 .heroContainer {
-  max-width: 1230px;
+  max-width: 1240px;
+  width: 100%;
   margin: 0 auto;
+  padding: 0 2rem;
   display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
-  gap: 3.5rem;
+  gap: 3rem;
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
 }
 
 .heroContent {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  max-width: 580px;
+  gap: 1.25rem;
+  max-width: 600px;
+  min-width: 0;
 }
 
-/* Eyebrow Label */
-.heroEyebrow {
+.brandEyebrow {
   display: inline-flex;
   align-items: center;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-editorial-accent, #dfc9a2);
-  margin-bottom: -0.25rem;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 9999px;
+  background-color: var(--ds-surface-soft);
+  border: 1px solid var(--ds-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ds-text-primary);
+  letter-spacing: 0.01em;
 }
 
-/* Editorial Headline Typography */
+.energyDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--ds-accent-energy);
+  flex-shrink: 0;
+}
+
+/* Confident Display Headline */
 .heroTitle {
   font-family: var(--font-serif);
-  font-size: clamp(2.6rem, 5.2vw, 4.125rem);
+  font-size: clamp(2.25rem, 3.6vw, 3.35rem);
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.12;
   letter-spacing: -0.025em;
-  color: var(--color-editorial-text, #f5f2eb);
+  color: var(--ds-text-primary);
   margin: 0;
-  text-wrap: balance;
+}
+
+.headlineLine {
+  display: block;
+  white-space: nowrap;
+}
+
+.noWrap {
+  white-space: nowrap;
 }
 
 .editorialHighlight {
-  color: var(--color-editorial-accent, #dfc9a2);
+  color: var(--ds-primary);
   font-style: italic;
   font-weight: inherit;
+  white-space: nowrap;
 }
 
-/* Sans-serif Body */
+/* Concise Supporting Copy */
 .heroSubtitle {
-  font-size: clamp(1rem, 1.8vw, 1.0625rem);
-  color: var(--color-editorial-muted, #8f95a3);
-  line-height: 1.68;
+  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  color: var(--ds-text-secondary);
+  line-height: 1.55;
   margin: 0;
-  max-width: 540px;
+  max-width: 460px;
 }
 
 /* Hero Action CTAs */
@@ -88,67 +118,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  margin-top: 0.5rem;
-}
-
-.primaryCta {
-  background-color: var(--color-editorial-accent, #dfc9a2) !important;
-  color: #05060a !important;
-  font-weight: 600 !important;
-  border: none !important;
-  box-shadow: 0 4px 20px rgba(223, 201, 162, 0.25);
-  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
-}
-
-.primaryCta:hover {
-  background-color: #ecd9b6 !important;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 26px rgba(223, 201, 162, 0.38);
-}
-
-.secondaryCta {
-  background-color: transparent !important;
-  color: var(--color-editorial-text, #f5f2eb) !important;
-  border: 1px solid var(--color-editorial-border, rgba(245, 242, 235, 0.16)) !important;
-  font-weight: 500 !important;
-}
-
-.secondaryCta:hover {
-  background-color: rgba(245, 242, 235, 0.07) !important;
-  border-color: rgba(245, 242, 235, 0.32) !important;
-}
-
-/* Supporting Philosophy Micro-line */
-.heroMotto {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--color-editorial-muted, #8f95a3);
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--color-editorial-border, rgba(245, 242, 235, 0.09));
-}
-
-.mottoSymbol {
-  color: var(--color-editorial-accent, #dfc9a2);
-  font-size: 0.875rem;
-}
-
-.mottoText {
-  color: var(--color-editorial-text, #f5f2eb);
-  font-style: italic;
-  font-family: var(--font-serif);
-}
-
-.mottoDivider {
-  color: var(--color-editorial-muted, #8f95a3);
-}
-
-.mottoSub {
-  color: var(--color-editorial-muted, #8f95a3);
-  font-size: 0.75rem;
+  gap: 0.875rem;
+  margin-top: 0.375rem;
 }
 
 .heroVisual {
@@ -156,17 +127,21 @@
   align-items: center;
   justify-content: center;
   position: relative;
+  min-width: 0;
 }
 
-/* Taper transition */
-.heroTaper {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  background: linear-gradient(to bottom, transparent, rgba(5, 6, 10, 0.95));
-  pointer-events: none;
+/* Restrained Astronomical Showcase Frame for WebGL Moon */
+.celestialStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  border-radius: 50%;
+  background-color: var(--ds-dark-bg);
+  border: 1px solid var(--ds-border);
+  box-shadow: 0 0 0 10px var(--ds-surface-blue), 0 18px 40px -16px rgba(0, 66, 255, 0.16);
+  overflow: hidden;
 }
 
 /* =========================================================================
@@ -187,9 +162,9 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-primary);
-  background-color: var(--color-bg-subtle);
-  border: 1px solid var(--color-border);
+  color: var(--ds-primary);
+  background-color: var(--ds-surface-blue);
+  border: 1px solid rgba(0, 66, 255, 0.16);
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm);
 }
@@ -198,7 +173,7 @@
   font-family: var(--font-serif);
   font-size: clamp(1.75rem, 3.5vw, 2.375rem);
   font-weight: 700;
-  color: var(--color-text-main);
+  color: var(--ds-text-primary);
   letter-spacing: -0.02em;
   margin: 0;
   text-wrap: balance;
@@ -206,7 +181,7 @@
 
 .sectionSubtitle {
   font-size: 1rem;
-  color: var(--color-text-muted);
+  color: var(--ds-text-secondary);
   max-width: 600px;
   line-height: 1.6;
   margin: 0;
@@ -217,7 +192,7 @@
    ========================================================================= */
 .toolsSection {
   padding: 5rem 0 3.5rem;
-  background-color: var(--color-bg-base);
+  background-color: var(--ds-surface-soft);
 }
 
 .toolsGrid {
@@ -446,88 +421,67 @@
 }
 
 /* =========================================================================
-   7. BRAND PHILOSOPHY SECTION (Moon-Inspired)
+   7. BRAND STORYTELLING & PHILOSOPHY (Saathi Terracotta Warmth)
    ========================================================================= */
 .philosophySection {
-  padding: 5rem 0;
-  background-color: var(--color-slate-900);
-  color: #f8fafc;
-  position: relative;
-  overflow: hidden;
+  padding: 4.5rem 0;
+  background-color: var(--ds-surface-soft);
+  border-top: 1px solid var(--ds-border);
+  border-bottom: 1px solid var(--ds-border);
 }
 
 .philosophyCard {
-  position: relative;
-  max-width: 800px;
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-left: 4px solid var(--ds-accent-human);
+  border-radius: var(--radius-lg);
+  max-width: 860px;
   margin: 0 auto;
-  text-align: center;
-  padding: 2rem 1.5rem;
-}
-
-.philosophyAura {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 480px;
-  height: 480px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(6, 182, 212, 0.08) 0%,
-    rgba(29, 78, 216, 0.04) 40%,
-    transparent 70%
-  );
-  filter: blur(50px);
-  pointer-events: none;
+  padding: 2.5rem 2rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .philosophyContent {
-  position: relative;
-  z-index: 2;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
+  align-items: flex-start;
+  gap: 1.125rem;
 }
 
 .philosophyPill {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--color-amber);
-  background-color: rgba(245, 158, 11, 0.08);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  padding: 0.35rem 0.75rem;
+  color: var(--ds-text-primary);
+  background-color: rgba(222, 115, 86, 0.16);
+  border: 1px solid rgba(222, 115, 86, 0.45);
+  padding: 0.3rem 0.75rem;
   border-radius: 9999px;
 }
 
 .philosophyTitle {
   font-family: var(--font-serif);
-  font-size: clamp(1.875rem, 3.5vw, 2.5rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.35rem);
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--ds-text-primary);
   letter-spacing: -0.02em;
   margin: 0;
 }
 
 .philosophyQuote {
   font-family: var(--font-serif);
-  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-size: clamp(1.125rem, 2vw, 1.35rem);
   font-style: italic;
-  color: #e2e8f0;
-  line-height: 1.6;
-  max-width: 680px;
-  margin: 0 auto;
+  color: var(--ds-text-primary);
+  line-height: 1.55;
+  margin: 0;
 }
 
 .philosophyText {
-  font-size: 0.9375rem;
-  color: #94a3b8;
-  line-height: 1.7;
-  max-width: 640px;
-  margin: 0 auto;
+  font-size: 0.95rem;
+  color: var(--ds-text-secondary);
+  line-height: 1.68;
+  max-width: 680px;
+  margin: 0;
 }
 
 /* =========================================================================
@@ -605,30 +559,29 @@
    9. FINAL CALL TO ACTION
    ========================================================================= */
 .ctaSection {
-  padding: 5rem 0 6rem;
-  background-color: var(--color-bg-surface);
-  border-top: 1px solid var(--color-border);
+  padding: 4.5rem 0 5.5rem;
+  background-color: var(--ds-bg);
+  border-top: 1px solid var(--ds-border);
 }
 
 .ctaCard {
-  background-color: var(--color-slate-900);
+  background-color: var(--ds-surface-blue);
+  border: 1px solid var(--ds-border);
   border-radius: var(--radius-lg);
-  padding: 3.5rem 2rem;
+  padding: 3rem 2rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.3);
+  gap: 1rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .ctaTitle {
   font-family: var(--font-serif);
   font-size: clamp(1.75rem, 3.5vw, 2.375rem);
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--ds-text-primary);
   letter-spacing: -0.02em;
   max-width: 650px;
   margin: 0;
@@ -636,7 +589,7 @@
 
 .ctaText {
   font-size: 1rem;
-  color: #94a3b8;
+  color: var(--ds-text-secondary);
   max-width: 500px;
   margin: 0;
 }
@@ -646,39 +599,100 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
-
-.ctaFeedbackBtn {
-  background-color: transparent !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-}
-
-.ctaFeedbackBtn:hover {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.4) !important;
+  gap: 0.875rem;
+  margin-top: 0.5rem;
 }
 
 /* =========================================================================
-   10. RESPONSIVE BREAKPOINTS
+   10. RESPONSIVE BREAKPOINTS & VIEWPORT HEIGHT TUNING
    ========================================================================= */
+
+@media (max-width: 1120px) and (min-width: 961px) {
+  .heroContainer {
+    gap: 2rem;
+    padding: 0 1.5rem;
+  }
+
+  .heroTitle {
+    font-size: clamp(1.9rem, 2.9vw, 2.6rem);
+  }
+}
+
+@media (max-height: 840px) and (min-width: 961px) {
+  .heroSection {
+    padding: 1.25rem 0 1.75rem;
+  }
+
+  .heroContainer {
+    gap: 2.25rem;
+  }
+
+  .heroContent {
+    gap: 0.95rem;
+  }
+
+  .heroTitle {
+    font-size: clamp(2rem, 3.2vw, 2.95rem);
+    line-height: 1.13;
+  }
+
+  .heroSubtitle {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .heroActions {
+    margin-top: 0.125rem;
+    gap: 0.75rem;
+  }
+}
+
+@media (max-height: 720px) and (min-width: 961px) {
+  .heroSection {
+    padding: 0.5rem 0 0.75rem;
+  }
+
+  .heroContainer {
+    gap: 1.75rem;
+  }
+
+  .heroContent {
+    gap: 0.65rem;
+    max-width: 720px;
+  }
+
+  .heroTitle {
+    font-size: clamp(1.75rem, 2.8vw, 2.45rem);
+    line-height: 1.15;
+  }
+
+  .heroSubtitle {
+    font-size: 0.875rem;
+    line-height: 1.48;
+    max-width: 450px;
+  }
+}
+
 @media (max-width: 960px) {
+  .heroSection {
+    min-height: auto;
+    padding: 2.5rem 1.25rem 3.5rem;
+  }
+
   .heroContainer {
     grid-template-columns: 1fr;
     text-align: center;
-    gap: 3rem;
+    gap: 2.5rem;
+  }
+
+  .headlineLine {
+    display: inline;
+    white-space: normal;
   }
 
   .heroContent {
     align-items: center;
     max-width: 100%;
-  }
-
-  .heroEyebrow,
-  .heroMotto {
-    justify-content: center;
   }
 
   .heroActions {
@@ -699,7 +713,12 @@
 
 @media (max-width: 640px) {
   .heroSection {
-    padding: 3rem 1rem 5rem;
+    padding: 2rem 1rem 3rem;
+  }
+
+  .celestialStage {
+    padding: 1.25rem;
+    box-shadow: 0 0 0 8px var(--ds-surface-blue);
   }
 
   .privacyCard {
@@ -721,9 +740,8 @@
     width: 100%;
   }
 
-  .primaryCta,
-  .secondaryCta {
-    width: 100% !important;
-    justify-content: center !important;
+  .heroActions > * {
+    width: 100%;
+    justify-content: center;
   }
 }

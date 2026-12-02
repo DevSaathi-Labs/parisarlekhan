@@ -11,10 +11,10 @@ export default function FeedbackPage() {
   return (
     <article className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.pill}>Controlled Private Beta</div>
-        <h1 className={styles.title}>Beta Feedback &amp; Issue Report</h1>
+        <div className={styles.pill}>Student Private Beta</div>
+        <h1 className={styles.title}>Help us make it better.</h1>
         <p className={styles.subtitle}>
-          Help us test real-world usability and reliability across student workflows. Zero document files required.
+          Your experience matters. Tell us what worked, what didn&apos;t, and what we should improve.
         </p>
       </header>
 

@@ -4,46 +4,62 @@ import { AppError, ErrorCategory } from '@/utils/error-model';
 import { sanitizeFilename } from '@/utils/download-helper';
 
 describe('Tool Registry and Routing Integrity', () => {
-  it('contains exactly 12 registered tools', () => {
-    expect(TOOLS_REGISTRY.length).toBe(12);
+  it('contains exactly 24 registered tools', () => {
+    expect(TOOLS_REGISTRY.length).toBe(24);
   });
 
-  it('ensures each tool has unique id, slug, and valid status', () => {
+  it('ensures each tool has unique id, slug, route, and valid status', () => {
     const ids = new Set();
     const slugs = new Set();
+    const routes = new Set();
     const validStatuses = ['available', 'in-development', 'unavailable'];
-    const validCategories = ['organize', 'convert', 'optimize', 'edit', 'security'];
+    const validCategories = ['pdf-tools', 'convert-to-pdf', 'convert-from-pdf'];
 
     TOOLS_REGISTRY.forEach(tool => {
       expect(tool.id).toBeDefined();
       expect(tool.slug).toBeDefined();
+      expect(tool.route).toBe(`/tools/${tool.slug}`);
       expect(ids.has(tool.id)).toBe(false);
       expect(slugs.has(tool.slug)).toBe(false);
+      expect(routes.has(tool.route)).toBe(false);
       ids.add(tool.id);
       slugs.add(tool.slug);
+      routes.add(tool.route);
 
       expect(validStatuses).toContain(tool.status);
       expect(validCategories).toContain(tool.category);
       expect(tool.acceptedTypes.length).toBeGreaterThan(0);
+      expect(tool.outputFormat).toBeDefined();
+      expect(tool.processingCapability).toBeDefined();
       expect(tool.usageGuidance.length).toBeGreaterThan(5);
     });
   });
 
-  it('verifies 11 tools are available and protect-pdf is unavailable with disclosure', () => {
+  it('verifies 20 tools are available and 4 excluded pilot tools are marked in-development', () => {
     const availableTools = TOOLS_REGISTRY.filter(t => t.status === 'available');
-    const unavailableTools = TOOLS_REGISTRY.filter(t => t.status === 'unavailable');
+    const inDevTools = TOOLS_REGISTRY.filter(t => t.status === 'in-development');
 
-    expect(availableTools.length).toBe(11);
-    expect(unavailableTools.length).toBe(1);
-    expect(unavailableTools[0].id).toBe('protect-pdf');
+    expect(availableTools.length).toBe(20);
+    expect(inDevTools.length).toBe(4);
+    const inDevIds = inDevTools.map(t => t.id);
+    expect(inDevIds).toContain('protect-pdf');
+    expect(inDevIds).toContain('word-to-pdf');
+    expect(inDevIds).toContain('powerpoint-to-pdf');
+    expect(inDevIds).toContain('excel-to-pdf');
   });
 
-  it('correctly resolves tools by slug and filters by category', () => {
-    expect(getToolBySlug('merge-pdf')?.name).toBe('Merge PDF');
-    expect(getToolBySlug('non-existent-tool')).toBeUndefined();
+  it('correctly categorizes tools across the 3 unified categories', () => {
+    const pdfTools = TOOLS_REGISTRY.filter(t => t.category === 'pdf-tools');
+    const convertToPdf = TOOLS_REGISTRY.filter(t => t.category === 'convert-to-pdf');
+    const convertFromPdf = TOOLS_REGISTRY.filter(t => t.category === 'convert-from-pdf');
 
-    const organizeTools = TOOLS_REGISTRY.filter(t => t.category === 'organize');
-    expect(organizeTools.length).toBe(4); // merge, split, organize, rotate
+    expect(pdfTools.length).toBe(13);
+    expect(convertToPdf.length).toBe(6);
+    expect(convertFromPdf.length).toBe(5);
+
+    expect(getToolBySlug('merge-pdf')?.category).toBe('pdf-tools');
+    expect(getToolBySlug('jpg-to-pdf')?.category).toBe('convert-to-pdf');
+    expect(getToolBySlug('pdf-to-word')?.category).toBe('convert-from-pdf');
   });
 });
 

@@ -4,7 +4,10 @@ import { useState, useRef, useEffect } from 'react';
 import { Icon } from '@/components/common/icon.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { getPdfjs } from '@/utils/pdf-loader.js';
+import { LIMITS } from '@/config/limits.js';
+import { validateAndBuildAssignmentFiles } from '@/components/operations/smart-assignment-import.jsx';
 import {
+  SUPPORTED_ASSIGNMENT_EXTENSIONS,
   reorderManifestPage,
   rotateManifestPage,
   toggleExcludeManifestPage,
@@ -17,7 +20,7 @@ import styles from './smart-assignment-organize.module.css';
  * Lazy Thumbnail Component for a single page in the Smart Assignment manifest.
  * Renders either a PDF page via PDF.js or an image preview with active CSS filters/rotations.
  */
-function ManifestPageThumbnail({ page, pdfDocCache }) {
+function ManifestPageThumbnail({ page, pdfDocCache, maxDim = 160 }) {
   const canvasRef = useRef(null);
   const [status, setStatus] = useState('loading');
   const [imageSrc, setImageSrc] = useState(null);
@@ -26,6 +29,7 @@ function ManifestPageThumbnail({ page, pdfDocCache }) {
     let isCancelled = false;
     let renderTask = null;
     let objectUrl = null;
+    const canvasEl = canvasRef.current;
 
     if (page.sourceType === 'image') {
       objectUrl = URL.createObjectURL(page.sourceFile);
@@ -50,16 +54,15 @@ function ManifestPageThumbnail({ page, pdfDocCache }) {
           if (isCancelled) return;
 
           const pdfPage = await doc.getPage(page.sourcePageIndex);
-          if (isCancelled || !canvasRef.current) return;
+          if (isCancelled || !canvasEl) return;
 
           const unscaledViewport = pdfPage.getViewport({ scale: 1 });
-          const scale = 140 / unscaledViewport.width;
+          const scale = maxDim / Math.max(1, unscaledViewport.width);
           const viewport = pdfPage.getViewport({ scale });
 
-          const canvas = canvasRef.current;
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          const context = canvas.getContext('2d');
+          canvasEl.width = viewport.width;
+          canvasEl.height = viewport.height;
+          const context = canvasEl.getContext('2d');
 
           renderTask = pdfPage.render({ canvasContext: context, viewport });
           await renderTask.promise;
@@ -85,14 +88,14 @@ function ManifestPageThumbnail({ page, pdfDocCache }) {
           renderTask.cancel();
         } catch {}
       }
-      if (canvasRef.current) {
-        const ctx = canvasRef.current.getContext('2d');
-        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-        canvasRef.current.width = 0;
-        canvasRef.current.height = 0;
+      if (canvasEl) {
+        const ctx = canvasEl.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        canvasEl.width = 0;
+        canvasEl.height = 0;
       }
     };
-  }, [page.sourceFile, page.sourcePageIndex, page.sourceType, pdfDocCache]);
+  }, [page.sourceFile, page.sourcePageIndex, page.sourceType, pdfDocCache, maxDim]);
 
   const rotation = page.rotationAngle || 0;
   const adj = page.imageAdjustments || {};
@@ -108,14 +111,14 @@ function ManifestPageThumbnail({ page, pdfDocCache }) {
       }}
     >
       {page.sourceType === 'pdf' ? (
-        <canvas ref={canvasRef} className={styles.canvas} />
+        <canvas ref={canvasRef} className={maxDim > 200 ? styles.previewCanvas : styles.canvas} />
       ) : (
         imageSrc && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={imageSrc}
             alt={`Page from ${page.sourceFile.name}`}
-            className={styles.imageThumb}
+            className={maxDim > 200 ? styles.previewImage : styles.imageThumb}
             style={{
               filter: `brightness(${brightness}%) contrast(${contrast}%)`,
               clipPath: `inset(${crop.top || 0}% ${crop.right || 0}% ${crop.bottom || 0}% ${crop.left || 0}%)`,
@@ -125,7 +128,51 @@ function ManifestPageThumbnail({ page, pdfDocCache }) {
       )}
 
       {status === 'loading' && <div className={styles.thumbLoading}>Loading...</div>}
-      {status === 'error' && <div className={styles.thumbError}>Preview error</div>}
+      {status === 'error' && <div className={styles.thumbError}>Preview unavailable</div>}
+    </div>
+  );
+}
+
+/**
+ * Full-page inspection modal so students can read handwritten details or check orientation clearly.
+ */
+function PagePreviewModal({ page, outputPageNumber, pdfDocCache, onRotate, onClose }) {
+  return (
+    <div className={styles.modalBackdrop} role="dialog" aria-modal="true" aria-labelledby="page-preview-title">
+      <div className={styles.previewModalCard}>
+        <div className={styles.modalHeader}>
+          <div>
+            <h3 id="page-preview-title" className={styles.modalTitle}>
+              {outputPageNumber ? `Page ${outputPageNumber}` : 'Excluded page'} &mdash; {page.sourceFile.name}
+            </h3>
+            <span className={styles.previewSubmeta}>
+              {page.sourceType === 'pdf' ? `PDF page ${page.sourcePageIndex}` : 'Image photo'} &bull; Rotation:{' '}
+              {page.rotationAngle || 0}&deg;
+            </span>
+          </div>
+          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close preview">
+            &times;
+          </button>
+        </div>
+
+        <div className={styles.previewStage}>
+          <ManifestPageThumbnail page={page} pdfDocCache={pdfDocCache} maxDim={520} />
+        </div>
+
+        <div className={styles.modalFooter}>
+          <div className={styles.footerLeft}>
+            <Button type="button" variant="outline" size="sm" onClick={() => onRotate(page.id, 'ccw')}>
+              Rotate -90&deg;
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => onRotate(page.id, 'cw')}>
+              Rotate +90&deg;
+            </Button>
+          </div>
+          <Button type="button" variant="primary" size="sm" onClick={onClose}>
+            Done
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -161,7 +208,7 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
       <div className={styles.modalCard}>
         <div className={styles.modalHeader}>
           <h3 id="adjust-title" className={styles.modalTitle}>
-            Prepare Image: {page.sourceFile.name}
+            Crop &amp; adjust: {page.sourceFile.name}
           </h3>
           <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close dialog">
             &times;
@@ -170,10 +217,11 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
 
         <div className={styles.adjustControls}>
           <div className={styles.controlGroup}>
-            <label className={styles.controlLabel}>
+            <label htmlFor="adjust-brightness" className={styles.controlLabel}>
               Brightness: <strong>{brightness}%</strong>
             </label>
             <input
+              id="adjust-brightness"
               type="range"
               min="50"
               max="150"
@@ -184,10 +232,11 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
           </div>
 
           <div className={styles.controlGroup}>
-            <label className={styles.controlLabel}>
+            <label htmlFor="adjust-contrast" className={styles.controlLabel}>
               Contrast: <strong>{contrast}%</strong>
             </label>
             <input
+              id="adjust-contrast"
               type="range"
               min="50"
               max="150"
@@ -198,11 +247,12 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
           </div>
 
           <div className={styles.cropSection}>
-            <span className={styles.controlLabel}>Edge Crop Margins (%)</span>
+            <span className={styles.controlLabel}>Edge crop trim (%)</span>
             <div className={styles.cropGrid}>
               <div>
-                <span className={styles.cropMiniLabel}>Top</span>
+                <label htmlFor="crop-top" className={styles.cropMiniLabel}>Top</label>
                 <input
+                  id="crop-top"
                   type="number"
                   min="0"
                   max="40"
@@ -212,8 +262,9 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
                 />
               </div>
               <div>
-                <span className={styles.cropMiniLabel}>Bottom</span>
+                <label htmlFor="crop-bottom" className={styles.cropMiniLabel}>Bottom</label>
                 <input
+                  id="crop-bottom"
                   type="number"
                   min="0"
                   max="40"
@@ -223,8 +274,9 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
                 />
               </div>
               <div>
-                <span className={styles.cropMiniLabel}>Left</span>
+                <label htmlFor="crop-left" className={styles.cropMiniLabel}>Left</label>
                 <input
+                  id="crop-left"
                   type="number"
                   min="0"
                   max="40"
@@ -234,8 +286,9 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
                 />
               </div>
               <div>
-                <span className={styles.cropMiniLabel}>Right</span>
+                <label htmlFor="crop-right" className={styles.cropMiniLabel}>Right</label>
                 <input
+                  id="crop-right"
                   type="number"
                   min="0"
                   max="40"
@@ -249,15 +302,15 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
         </div>
 
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onReset} size="sm">
-            Reset to Original
+          <Button type="button" variant="secondary" onClick={onReset} size="sm">
+            Reset
           </Button>
           <div className={styles.footerRight}>
-            <Button variant="outline" onClick={onClose} size="sm">
+            <Button type="button" variant="outline" onClick={onClose} size="sm">
               Cancel
             </Button>
-            <Button variant="primary" onClick={handleApply} size="sm">
-              Apply Changes
+            <Button type="button" variant="primary" onClick={handleApply} size="sm">
+              Apply
             </Button>
           </div>
         </div>
@@ -267,14 +320,27 @@ function ImageAdjustmentModal({ page, onUpdate, onClose, onReset }) {
 }
 
 /**
- * Main Smart Assignment Page Organiser Workspace.
+ * Main Smart Assignment Page Organiser Workspace (Step 3).
+ * Supports drag-and-drop reordering, keyboard-accessible move buttons, rotation,
+ * individual page preview, image crop/brightness adjustments, undoable removal, and adding files.
  */
-export function SmartAssignmentOrganize({ pages, onPagesChange }) {
-  const [activeAdjustPage, setActiveAdjustPage] = useState(null);
+export function SmartAssignmentOrganize({
+  pages,
+  onPagesChange,
+  files = [],
+  onFilesChange = null,
+}) {
+  const [selectedPageId, setSelectedPageId] = useState(null);
+  const [previewPageId, setPreviewPageId] = useState(null);
+  const [activeAdjustPageId, setActiveAdjustPageId] = useState(null);
   const [recentlyRemoved, setRecentlyRemoved] = useState(null);
+  const [confirmLastRemovePage, setConfirmLastRemovePage] = useState(null);
+  const [draggedIndex, setDraggedIndex] = useState(null);
+  const [dragOverIndex, setDragOverIndex] = useState(null);
+  const [addFileRejections, setAddFileRejections] = useState([]);
+  const addMoreInputRef = useRef(null);
   const pdfDocCacheRef = useRef(new Map());
 
-  // Cleanup PDF doc cache on unmount
   useEffect(() => {
     const cache = pdfDocCacheRef.current;
     return () => {
@@ -290,6 +356,16 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
   const activePages = pages.filter((p) => !p.isExcluded);
   const excludedPages = pages.filter((p) => p.isExcluded);
 
+  // Assign continuous 1-based output sequence numbers only to non-excluded pages
+  const outputNumberById = new Map();
+  let nextOutputNumber = 1;
+  for (const page of pages) {
+    if (!page.isExcluded) {
+      outputNumberById.set(page.id, nextOutputNumber);
+      nextOutputNumber += 1;
+    }
+  }
+
   const handleMoveUp = (index) => {
     if (index > 0) {
       onPagesChange(reorderManifestPage(pages, index, index - 1));
@@ -302,16 +378,56 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
     }
   };
 
+  const handleDragStart = (e, index) => {
+    setDraggedIndex(index);
+    e.dataTransfer.effectAllowed = 'move';
+    try {
+      e.dataTransfer.setData('text/plain', String(index));
+    } catch {}
+  };
+
+  const handleDragOver = (e, index) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== index) {
+      setDragOverIndex(index);
+    }
+  };
+
+  const handleDrop = (e, toIndex) => {
+    e.preventDefault();
+    if (draggedIndex !== null && draggedIndex !== toIndex) {
+      onPagesChange(reorderManifestPage(pages, draggedIndex, toIndex));
+    }
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+  };
+
   const handleRotate = (pageId, direction) => {
     onPagesChange(rotateManifestPage(pages, pageId, direction));
   };
 
+  const executeExcludePage = (pageToRemove) => {
+    setRecentlyRemoved(pageToRemove);
+    onPagesChange(toggleExcludeManifestPage(pages, pageToRemove.id, true));
+    setConfirmLastRemovePage(null);
+  };
+
   const handleRemove = (pageId) => {
     const pageToRemove = pages.find((p) => p.id === pageId);
-    if (pageToRemove) {
-      setRecentlyRemoved(pageToRemove);
-      onPagesChange(toggleExcludeManifestPage(pages, pageId, true));
+    if (!pageToRemove) return;
+
+    // Require explicit confirmation before excluding the final active page
+    if (activePages.length <= 1) {
+      setConfirmLastRemovePage(pageToRemove);
+      return;
     }
+
+    executeExcludePage(pageToRemove);
   };
 
   const handleUndoRemove = () => {
@@ -325,52 +441,133 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
     onPagesChange(toggleExcludeManifestPage(pages, pageId, false));
   };
 
+  const handleAddMoreFiles = async (e) => {
+    const fileList = e.target.files;
+    if (addMoreInputRef.current) {
+      addMoreInputRef.current.value = '';
+    }
+    if (!fileList || fileList.length === 0 || typeof onFilesChange !== 'function') return;
+
+    const { validItems, rejections } = await validateAndBuildAssignmentFiles(fileList, files);
+    setAddFileRejections(rejections);
+    if (validItems.length > 0) {
+      onFilesChange([...files, ...validItems]);
+    }
+  };
+
+  const activeAdjustPage = pages.find((p) => p.id === activeAdjustPageId) || null;
+  const previewPage = pages.find((p) => p.id === previewPageId) || null;
+
   return (
     <div className={styles.container}>
-      {/* Workspace Summary Bar */}
+      {/* Workspace Summary & Quick Add Bar */}
       <div className={styles.summaryBar}>
         <div className={styles.statsCol}>
-          <span className={styles.statHeading}>Output Selection:</span>
           <span className={styles.statCount}>
-            <strong>{activePages.length}</strong> {activePages.length === 1 ? 'page' : 'pages'} selected for compilation
+            <strong>{activePages.length}</strong> {activePages.length === 1 ? 'page' : 'pages'} in final document
+          </span>
+          <span className={styles.helperDrag}>
+            Drag cards to reorder on desktop, or use the Move buttons.
           </span>
         </div>
 
-        {activePages.length === 0 && (
-          <div className={styles.emptyWarning} role="alert">
-            <Icon name="alert-circle" size={16} />
-            <span>Warning: All pages are currently excluded. At least one page is required to compile your assignment.</span>
-          </div>
-        )}
-
-        {recentlyRemoved && (
-          <div className={styles.undoBar} role="status">
-            <span>Page from &quot;{recentlyRemoved.sourceFile.name}&quot; removed.</span>
-            <button type="button" className={styles.undoBtn} onClick={handleUndoRemove}>
-              Undo
-            </button>
+        {typeof onFilesChange === 'function' && files.length < LIMITS.MAX_MERGE_FILE_COUNT && (
+          <div>
+            <input
+              ref={addMoreInputRef}
+              type="file"
+              multiple
+              accept={SUPPORTED_ASSIGNMENT_EXTENSIONS.join(',')}
+              className={styles.hiddenInput}
+              onChange={handleAddMoreFiles}
+              tabIndex={-1}
+            />
+            <Button type="button" variant="outline" size="sm" onClick={() => addMoreInputRef.current?.click()}>
+              + Add more files
+            </Button>
           </div>
         )}
       </div>
 
+      {addFileRejections.length > 0 && (
+        <div className={styles.emptyWarning} role="alert">
+          <Icon name="alert-circle" size={16} aria-hidden="true" />
+          <span>
+            Skipped {addFileRejections.map((r) => `${r.name} (${r.reason})`).join('; ')}
+          </span>
+        </div>
+      )}
+
+      {activePages.length === 0 && (
+        <div className={styles.emptyWarning} role="alert">
+          <Icon name="alert-circle" size={16} aria-hidden="true" />
+          <span>No pages selected for export. Restore at least one page before continuing.</span>
+        </div>
+      )}
+
+      {recentlyRemoved && (
+        <div className={styles.undoBar} role="status">
+          <span>Removed page from &quot;{recentlyRemoved.sourceFile.name}&quot;.</span>
+          <button type="button" className={styles.undoBtn} onClick={handleUndoRemove}>
+            Undo remove
+          </button>
+        </div>
+      )}
+
+      {/* Confirmation dialog when removing the last remaining active page */}
+      {confirmLastRemovePage && (
+        <div className={styles.modalBackdrop} role="alertdialog" aria-modal="true" aria-labelledby="confirm-last-remove">
+          <div className={styles.modalCard} style={{ maxWidth: 420 }}>
+            <h3 id="confirm-last-remove" className={styles.modalTitle}>
+              Remove the last active page?
+            </h3>
+            <p className={styles.confirmCopy}>
+              Excluding this page leaves zero pages in your assignment. You will need to restore a page before moving on.
+            </p>
+            <div className={styles.modalFooter}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setConfirmLastRemovePage(null)}>
+                Keep page
+              </Button>
+              <button
+                type="button"
+                className={styles.dangerSolidBtn}
+                onClick={() => executeExcludePage(confirmLastRemovePage)}
+              >
+                Remove page
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Page Cards Grid */}
-      <div className={styles.gridContainer} role="region" aria-label="Assignment page sequence">
+      <div className={styles.gridContainer} role="region" aria-label="Assignment pages">
         {pages.map((page, index) => {
           const isFirst = index === 0;
           const isLast = index === pages.length - 1;
+          const isSelected = selectedPageId === page.id;
+          const isDragOver = dragOverIndex === index && draggedIndex !== index;
+          const outputNum = outputNumberById.get(page.id);
 
           return (
             <div
               key={page.id}
-              className={`${styles.pageCard} ${page.isExcluded ? styles.cardExcluded : ''}`}
-              aria-label={`Page ${index + 1} from ${page.sourceFile.name}${
-                page.isExcluded ? ' (Excluded)' : ''
-              }`}
+              draggable
+              onDragStart={(e) => handleDragStart(e, index)}
+              onDragOver={(e) => handleDragOver(e, index)}
+              onDrop={(e) => handleDrop(e, index)}
+              onDragEnd={handleDragEnd}
+              onClick={() => setSelectedPageId(page.id)}
+              className={`${styles.pageCard} ${page.isExcluded ? styles.cardExcluded : ''} ${
+                isSelected ? styles.cardSelected : ''
+              } ${isDragOver ? styles.cardDragOver : ''}`}
+              aria-label={`${outputNum ? `Page ${outputNum}` : 'Excluded page'} from ${page.sourceFile.name}`}
             >
-              {/* Card Header & Page Index Badge */}
               <div className={styles.cardHeader}>
                 <div className={styles.badgeGroup}>
-                  <span className={styles.indexBadge}>#{index + 1}</span>
+                  <span className={outputNum ? styles.indexBadge : styles.excludedBadge}>
+                    {outputNum ? `Page ${outputNum}` : 'Excluded'}
+                  </span>
                   <span className={styles.sourceTypeBadge}>{page.sourceType.toUpperCase()}</span>
                 </div>
                 <div className={styles.sourceInfo} title={page.sourceFile.name}>
@@ -379,72 +576,88 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
                 </div>
               </div>
 
-              {/* Thumbnail Display */}
               <div className={styles.thumbnailArea}>
                 <ManifestPageThumbnail page={page} pdfDocCache={pdfDocCacheRef.current} />
-                {page.isExcluded && <div className={styles.excludedOverlay}>Excluded from PDF</div>}
+                {page.isExcluded && <div className={styles.excludedOverlay}>Excluded from final PDF</div>}
+                <button
+                  type="button"
+                  className={styles.previewCornerBtn}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedPageId(page.id);
+                    setPreviewPageId(page.id);
+                  }}
+                  aria-label={`Preview ${outputNum ? `page ${outputNum}` : 'excluded page'}`}
+                >
+                  Preview
+                </button>
               </div>
 
-              {/* Action Toolbar */}
               <div className={styles.toolbar}>
-                {/* Accessible Reorder Controls */}
                 <div className={styles.btnGroup} role="group" aria-label="Reorder page">
                   <button
                     type="button"
                     className={styles.toolBtn}
-                    onClick={() => handleMoveUp(index)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleMoveUp(index);
+                    }}
                     disabled={isFirst}
-                    title="Move page up/earlier in sequence"
-                    aria-label={`Move page ${index + 1} up`}
+                    aria-label={`Move page ${outputNum || index + 1} earlier`}
                   >
-                    &uarr; Up
+                    &uarr; Earlier
                   </button>
                   <button
                     type="button"
                     className={styles.toolBtn}
-                    onClick={() => handleMoveDown(index)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleMoveDown(index);
+                    }}
                     disabled={isLast}
-                    title="Move page down/later in sequence"
-                    aria-label={`Move page ${index + 1} down`}
+                    aria-label={`Move page ${outputNum || index + 1} later`}
                   >
-                    &darr; Down
+                    &darr; Later
                   </button>
                 </div>
 
-                {/* Individual Rotation Controls */}
                 <div className={styles.btnGroup} role="group" aria-label="Rotate page">
                   <button
                     type="button"
                     className={styles.toolBtn}
-                    onClick={() => handleRotate(page.id, 'ccw')}
-                    title="Rotate 90 degrees counter-clockwise"
-                    aria-label={`Rotate page ${index + 1} counter-clockwise`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRotate(page.id, 'ccw');
+                    }}
+                    aria-label={`Rotate page ${outputNum || index + 1} counter-clockwise`}
                   >
                     &#8634; -90&deg;
                   </button>
                   <button
                     type="button"
                     className={styles.toolBtn}
-                    onClick={() => handleRotate(page.id, 'cw')}
-                    title="Rotate 90 degrees clockwise"
-                    aria-label={`Rotate page ${index + 1} clockwise`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRotate(page.id, 'cw');
+                    }}
+                    aria-label={`Rotate page ${outputNum || index + 1} clockwise`}
                   >
                     &#8635; +90&deg;
                   </button>
                 </div>
 
-                {/* Image Fine-Tuning or Removal */}
                 <div className={styles.actionGroup}>
                   {page.sourceType === 'image' && (
                     <button
                       type="button"
                       className={styles.adjustBtn}
-                      onClick={() => setActiveAdjustPage(page)}
-                      title="Adjust image brightness, contrast, and crop"
-                      aria-label={`Adjust image settings for page ${index + 1}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveAdjustPageId(page.id);
+                      }}
+                      aria-label={`Crop and adjust page ${outputNum || index + 1}`}
                     >
-                      <Icon name="overlay" size={14} />
-                      <span>Adjust</span>
+                      Crop / Adjust
                     </button>
                   )}
 
@@ -452,23 +665,25 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
                     <button
                       type="button"
                       className={styles.removeBtn}
-                      onClick={() => handleRemove(page.id)}
-                      title="Exclude page from output"
-                      aria-label={`Exclude page ${index + 1} from output`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRemove(page.id);
+                      }}
+                      aria-label={`Remove page ${outputNum || index + 1}`}
                     >
-                      <Icon name="alert-circle" size={14} />
-                      <span>Remove</span>
+                      Remove
                     </button>
                   ) : (
                     <button
                       type="button"
                       className={styles.restoreBtn}
-                      onClick={() => handleRestorePage(page.id)}
-                      title="Restore page to output"
-                      aria-label={`Restore page ${index + 1} to output`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRestorePage(page.id);
+                      }}
+                      aria-label={`Restore page from ${page.sourceFile.name}`}
                     >
-                      <Icon name="check" size={14} />
-                      <span>Restore</span>
+                      Restore
                     </button>
                   )}
                 </div>
@@ -478,16 +693,22 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
         })}
       </div>
 
-      {/* Excluded Pages Tray if any */}
       {excludedPages.length > 0 && (
         <div className={styles.excludedSection}>
-          <span className={styles.excludedHeading}>
-            {excludedPages.length} {excludedPages.length === 1 ? 'page' : 'pages'} excluded from compilation.
-          </span>
+          {excludedPages.length} {excludedPages.length === 1 ? 'page is' : 'pages are'} excluded and will not appear in your downloaded PDF.
         </div>
       )}
 
-      {/* Image Preparation Adjustment Modal */}
+      {previewPage && (
+        <PagePreviewModal
+          page={previewPage}
+          outputPageNumber={outputNumberById.get(previewPage.id) || null}
+          pdfDocCache={pdfDocCacheRef.current}
+          onRotate={handleRotate}
+          onClose={() => setPreviewPageId(null)}
+        />
+      )}
+
       {activeAdjustPage && (
         <ImageAdjustmentModal
           page={activeAdjustPage}
@@ -496,9 +717,9 @@ export function SmartAssignmentOrganize({ pages, onPagesChange }) {
           }}
           onReset={() => {
             onPagesChange(resetPageImageAdjustments(pages, activeAdjustPage.id));
-            setActiveAdjustPage(null);
+            setActiveAdjustPageId(null);
           }}
-          onClose={() => setActiveAdjustPage(null)}
+          onClose={() => setActiveAdjustPageId(null)}
         />
       )}
     </div>

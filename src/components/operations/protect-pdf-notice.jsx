@@ -15,10 +15,10 @@ export function ProtectPdfNotice() {
         <div className={styles.iconWrapper}>
           <Icon name="shield" size={36} />
         </div>
-        <StatusBadge status="unavailable" />
-        <h2 className={styles.title}>Feature Disabled for Your Security</h2>
+        <StatusBadge status="in-development" />
+        <h2 className={styles.title}>Password Protection Is Under development</h2>
         <p className={styles.lead}>
-          Standard-compliant PDF password protection (AES-256) is intentionally disabled to protect your privacy and document safety.
+          This tool is under development and is not available in the pilot.
         </p>
       </div>
 
@@ -59,10 +59,10 @@ export function ProtectPdfNotice() {
 
       <div className={styles.actionRow}>
         <Button href="/tools" variant="primary" size="lg">
-          Explore Ready Tools
+          Browse Available Tools
         </Button>
         <Button href="/privacy" variant="secondary" size="lg">
-          Read Our Privacy Guarantee
+          Read Privacy Policy
         </Button>
       </div>
     </div>

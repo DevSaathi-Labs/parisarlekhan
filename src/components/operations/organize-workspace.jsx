@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FileDropzone } from '@/components/common/file-dropzone.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
@@ -11,10 +11,99 @@ import { getPdfjs } from '@/utils/pdf-loader.js';
 import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './organize-workspace.module.css';
 
+/**
+ * Thumbnail canvas sub-component for Organize workspace.
+ */
+function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+    let renderTask = null;
+
+    async function renderPage() {
+      if (!doc || !canvasRef.current) return;
+
+      try {
+        const page = await doc.getPage(pageNumber);
+        if (isCancelled) return;
+
+        const unscaledViewport = page.getViewport({ scale: 1 });
+        const scale = 120 / unscaledViewport.width;
+        const viewport = page.getViewport({ scale });
+
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const context = canvas.getContext('2d');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+
+        renderTask = page.render({
+          canvasContext: context,
+          viewport,
+        });
+
+        await renderTask.promise;
+      } catch (err) {
+        // Render cancel or error
+      }
+    }
+
+    renderPage();
+
+    return () => {
+      isCancelled = true;
+      if (renderTask) {
+        try {
+          renderTask.cancel();
+        } catch {
+          // ignore
+        }
+      }
+      if (canvasRef.current) {
+        const ctx = canvasRef.current.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+        canvasRef.current.width = 0;
+        canvasRef.current.height = 0;
+      }
+    };
+  }, [doc, pageNumber]);
+
+  return (
+    <div
+      style={{
+        width: '100%',
+        minHeight: '120px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#ffffff',
+        border: '1px solid var(--color-border)',
+        borderRadius: 'var(--radius-sm)',
+        overflow: 'hidden',
+      }}
+    >
+      <canvas
+        ref={canvasRef}
+        style={{
+          maxWidth: '100%',
+          maxHeight: '120px',
+          display: 'block',
+          transform: rotation ? `rotate(${rotation}deg)` : undefined,
+          transition: 'transform 0.2s ease',
+        }}
+      />
+    </div>
+  );
+}
+
 export function OrganizeWorkspace() {
   const [files, setFiles] = useState([]);
+  const [docInstance, setDocInstance] = useState(null);
   const [pageOrder, setPageOrder] = useState([]);
-  const [history, setHistory] = useState([]);
+  const [pageRotations, setPageRotations] = useState({}); // { [origPageNum]: angle }
+  const [history, setHistory] = useState([]); // Array<{ pageOrder, pageRotations }>
+  const [draggedIdx, setDraggedIdx] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
@@ -22,10 +111,14 @@ export function OrganizeWorkspace() {
   const activeFile = files[0] || null;
 
   useEffect(() => {
-    async function loadPageNumbers() {
+    let currentDoc = null;
+
+    async function loadDocument() {
       if (!activeFile) {
         setPageOrder([]);
+        setPageRotations({});
         setHistory([]);
+        setDocInstance(null);
         return;
       }
 
@@ -34,48 +127,95 @@ export function OrganizeWorkspace() {
         const pdfjs = await getPdfjs();
         const inspection = await inspectPdfStructure(buffer, pdfjs);
         if (inspection.isValid) {
+          currentDoc = inspection.doc;
+          setDocInstance(inspection.doc);
           const initialOrder = Array.from({ length: inspection.pageCount }, (_, i) => i + 1);
           setPageOrder(initialOrder);
+          setPageRotations({});
           setHistory([]);
-          if (inspection.doc) await inspection.doc.destroy();
+        } else {
+          setError(inspection.error || 'Failed to inspect PDF structure.');
         }
-      } catch {
-        // Handled in preview
+      } catch (err) {
+        setError('Error loading PDF document.');
       }
     }
 
-    loadPageNumbers();
+    loadDocument();
+
+    return () => {
+      if (currentDoc) {
+        try {
+          currentDoc.destroy();
+        } catch {
+          // ignore
+        }
+      }
+    };
   }, [activeFile]);
 
-  const updateOrderWithHistory = (newOrder) => {
-    setHistory((prev) => [...prev, pageOrder]);
-    setPageOrder(newOrder);
+  const pushHistory = () => {
+    setHistory((prev) => [...prev, { pageOrder, pageRotations }]);
   };
 
   const handleUndo = () => {
     if (history.length === 0) return;
     const previous = history[history.length - 1];
     setHistory((prev) => prev.slice(0, prev.length - 1));
-    setPageOrder(previous);
+    setPageOrder(previous.pageOrder);
+    setPageRotations(previous.pageRotations);
   };
 
   const movePage = (index, direction) => {
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= pageOrder.length) return;
+    pushHistory();
     const updated = [...pageOrder];
     const [moved] = updated.splice(index, 1);
     updated.splice(targetIndex, 0, moved);
-    updateOrderWithHistory(updated);
+    setPageOrder(updated);
+  };
+
+  const rotatePage = (origPageNum) => {
+    pushHistory();
+    setPageRotations((prev) => {
+      const cur = prev[origPageNum] || 0;
+      return {
+        ...prev,
+        [origPageNum]: (cur + 90) % 360,
+      };
+    });
   };
 
   const deletePage = (index) => {
     if (pageOrder.length <= 1) {
-      setError('Cannot delete the last remaining page.');
+      setError('Cannot delete the last remaining page. The document must have at least one page.');
       return;
     }
     setError(null);
+    pushHistory();
     const updated = pageOrder.filter((_, idx) => idx !== index);
-    updateOrderWithHistory(updated);
+    setPageOrder(updated);
+  };
+
+  const handleDragStart = (e, index) => {
+    setDraggedIdx(index);
+    e.dataTransfer.setData('text/plain', String(index));
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+  };
+
+  const handleDrop = (e, targetIdx) => {
+    e.preventDefault();
+    if (draggedIdx === null || draggedIdx === targetIdx) return;
+    pushHistory();
+    const updated = [...pageOrder];
+    const [moved] = updated.splice(draggedIdx, 1);
+    updated.splice(targetIdx, 0, moved);
+    setPageOrder(updated);
+    setDraggedIdx(null);
   };
 
   const handleSaveOrganized = async () => {
@@ -92,7 +232,9 @@ export function OrganizeWorkspace() {
     setIsProcessing(true);
 
     try {
-      const output = await organizePdfPages(activeFile, pageOrder);
+      const output = await organizePdfPages(activeFile, pageOrder, {
+        pageRotations,
+      });
       setResult(output);
     } catch (err) {
       setError(err.userMessage || 'Failed to save organized PDF.');
@@ -112,6 +254,7 @@ export function OrganizeWorkspace() {
           setResult(null);
           setFiles([]);
           setPageOrder([]);
+          setPageRotations({});
           setHistory([]);
         }}
       />
@@ -123,14 +266,21 @@ export function OrganizeWorkspace() {
       {!activeFile ? (
         <FileDropzone
           files={files}
-          onFilesChange={setFiles}
+          onFilesChange={(newFiles) => {
+            setFiles(newFiles);
+            setPageOrder([]);
+            setPageRotations({});
+            setHistory([]);
+          }}
           allowMultiple={false}
-          description="Select a PDF document to resequence, reorder, or delete pages."
+          description="Select a PDF document to resequence, drag-and-drop reorder, rotate, or delete pages."
         />
       ) : (
         <div className={styles.activeArea}>
           <div className={styles.toolbar}>
-            <span className={styles.docTitle}>{activeFile.name} ({pageOrder.length} Pages)</span>
+            <span className={styles.docTitle}>
+              {activeFile.name} ({pageOrder.length} Pages)
+            </span>
             <div className={styles.toolActions}>
               <button
                 type="button"
@@ -139,7 +289,7 @@ export function OrganizeWorkspace() {
                 disabled={history.length === 0}
                 title="Undo last change"
               >
-                ↺ Undo
+                ↺ Undo ({history.length})
               </button>
               <button
                 type="button"
@@ -147,6 +297,7 @@ export function OrganizeWorkspace() {
                 onClick={() => {
                   setFiles([]);
                   setPageOrder([]);
+                  setPageRotations({});
                   setHistory([]);
                 }}
               >
@@ -155,17 +306,34 @@ export function OrganizeWorkspace() {
             </div>
           </div>
 
+          <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', margin: '0' }}>
+            Drag and drop page cards to resequence, use ◀ / ▶ buttons for keyboard-friendly reordering, ↻ to rotate, or ✕ to remove pages.
+          </p>
+
           <div className={styles.organizeGrid} role="region" aria-label="Organize Pages">
             {pageOrder.map((origPageNum, idx) => (
-              <div key={`${origPageNum}-${idx}`} className={styles.pageCard}>
+              <div
+                key={`${origPageNum}-${idx}`}
+                className={styles.pageCard}
+                draggable
+                onDragStart={(e) => handleDragStart(e, idx)}
+                onDragOver={handleDragOver}
+                onDrop={(e) => handleDrop(e, idx)}
+                style={{
+                  opacity: draggedIdx === idx ? 0.4 : 1,
+                  cursor: 'grab',
+                }}
+              >
                 <div className={styles.cardHeader}>
                   <span className={styles.positionBadge}>#{idx + 1}</span>
                   <span className={styles.origBadge}>Orig P.{origPageNum}</span>
                 </div>
 
-                <div className={styles.placeholderPage}>
-                  <span>Page {origPageNum}</span>
-                </div>
+                <OrganizeThumbnailCanvas
+                  doc={docInstance}
+                  pageNumber={origPageNum}
+                  rotation={pageRotations[origPageNum] || 0}
+                />
 
                 <div className={styles.cardControls}>
                   <button
@@ -174,15 +342,25 @@ export function OrganizeWorkspace() {
                     onClick={() => movePage(idx, -1)}
                     disabled={idx === 0}
                     aria-label={`Move page ${origPageNum} left`}
+                    title="Move left"
                   >
                     ◀
                   </button>
                   <button
                     type="button"
+                    className={styles.orderBtn}
+                    onClick={() => rotatePage(origPageNum)}
+                    aria-label={`Rotate page ${origPageNum} 90 degrees`}
+                    title="Rotate 90°"
+                  >
+                    ↻
+                  </button>
+                  <button
+                    type="button"
                     className={styles.deleteBtn}
                     onClick={() => deletePage(idx)}
-                    aria-label={`Delete page ${origPageNum}`}
-                    title="Delete page"
+                    aria-label={`Remove page ${origPageNum}`}
+                    title="Remove page (can be undone with Undo)"
                   >
                     ✕
                   </button>
@@ -192,6 +370,7 @@ export function OrganizeWorkspace() {
                     onClick={() => movePage(idx, 1)}
                     disabled={idx === pageOrder.length - 1}
                     aria-label={`Move page ${origPageNum} right`}
+                    title="Move right"
                   >
                     ▶
                   </button>

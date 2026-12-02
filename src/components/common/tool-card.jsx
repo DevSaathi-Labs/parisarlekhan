@@ -1,4 +1,4 @@
-import { Icon } from './icon.jsx';
+import { ToolIcon } from './tool-icon.jsx';
 import { StatusBadge } from './status-badge.jsx';
 import styles from './tool-card.module.css';
 
@@ -7,34 +7,24 @@ import styles from './tool-card.module.css';
  * @param {import('@/config/tools.js').ToolDefinition} props.tool
  */
 export function ToolCard({ tool }) {
-  const isAvailable = tool.status === 'available';
+  const isDisabled = tool.status !== 'available';
+  const ariaStatus = isDisabled ? ' (Under development)' : '';
 
   return (
     <a
       href={`/tools/${tool.slug}`}
       className={styles.card}
-      aria-label={`${tool.name} — ${tool.description}`}
+      style={{ '--tool-accent': tool.iconFg || '#1D4ED8' }}
+      aria-label={`${tool.name}${ariaStatus} — ${tool.description}`}
     >
       <div className={styles.header}>
-        <div className={styles.iconWrapper}>
-          <Icon name={tool.icon} size={22} className={styles.icon} />
-        </div>
+        <ToolIcon tool={tool} variant="card" />
         <StatusBadge status={tool.status} />
       </div>
 
       <div className={styles.content}>
         <h3 className={styles.title}>{tool.name}</h3>
         <p className={styles.description}>{tool.description}</p>
-      </div>
-
-      <div className={styles.footer}>
-        <span className={styles.meta}>
-          {tool.acceptedTypes.join(', ')}
-        </span>
-        <span className={styles.action}>
-          {isAvailable ? 'Open Tool' : 'View Details'}
-          <Icon name="arrow-right" size={14} />
-        </span>
       </div>
     </a>
   );

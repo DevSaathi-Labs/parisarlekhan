@@ -18,7 +18,7 @@ export default function PrivacyPage() {
       </header>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>1. Local Browser Processing Guarantee</h2>
+        <h2 className={styles.sectionTitle}>1. Local Browser Processing</h2>
         <p className={styles.paragraph}>
           ParisarLekhan is designed from the ground up as a client-only utility platform. When you select or drop a file into any tool on this site:
         </p>

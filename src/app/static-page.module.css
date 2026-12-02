@@ -1,6 +1,8 @@
 .container {
   max-width: 760px;
+  width: 100%;
   margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
@@ -17,8 +19,8 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--color-primary);
-  background-color: var(--color-bg-subtle);
+  color: var(--ds-primary);
+  background-color: var(--ds-surface-blue);
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm);
   margin-bottom: 0.75rem;

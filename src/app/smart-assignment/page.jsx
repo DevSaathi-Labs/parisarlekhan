@@ -20,12 +20,9 @@ export default function SmartAssignmentPage() {
         </div>
 
         <div className={styles.headerContent}>
-          <div className={styles.titleBadge}>
-            <span>STUDENT SUBMISSION BUILDER</span>
-          </div>
-          <h1 className={styles.title}>Smart Assignment Workspace</h1>
+          <h1 className={styles.title}>Prepare your assignment.</h1>
           <p className={styles.subtitle}>
-            Organize handwritten notes, scan photos, and problem set PDFs into a single, clean submission-ready PDF. All processing executes 100% locally in your browser.
+            Combine your PDFs and photos, organise pages, and check your document before downloading.
           </p>
         </div>
       </header>

@@ -1,0 +1,118 @@
+.waveStage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 75% 60% at 78% 48%,
+    var(--ds-surface-blue, #EEF3FF) 0%,
+    rgba(245, 247, 250, 0.55) 48%,
+    var(--ds-bg, #FFFFFF) 100%
+  );
+}
+
+.waveLayer {
+  position: absolute;
+  left: -6%;
+  bottom: -4%;
+  width: 112%;
+  height: 88%;
+  will-change: transform, opacity;
+}
+
+.waveSoftBlue {
+  opacity: 0.72;
+  animation: driftWaveBlue 28s ease-in-out infinite alternate;
+}
+
+.waveWarmAccent {
+  opacity: 0.65;
+  animation: driftWaveAccent 22s ease-in-out infinite alternate;
+}
+
+.moonAmbientLight {
+  position: absolute;
+  top: 10%;
+  right: 5%;
+  width: min(560px, 50vw);
+  height: min(560px, 50vw);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(0, 66, 255, 0.08) 0%,
+    rgba(222, 115, 86, 0.04) 45%,
+    rgba(255, 255, 255, 0) 74%
+  );
+  filter: blur(44px);
+  will-change: transform, opacity;
+  animation: shiftAmbientGlow 18s ease-in-out infinite alternate;
+}
+
+.paused .waveSoftBlue,
+.paused .waveWarmAccent,
+.paused .moonAmbientLight {
+  animation-play-state: paused;
+}
+
+@keyframes driftWaveBlue {
+  0% {
+    transform: translate3d(-1.5%, 1%, 0) scale(1);
+    opacity: 0.66;
+  }
+  100% {
+    transform: translate3d(2%, -1%, 0) scale(1.02);
+    opacity: 0.8;
+  }
+}
+
+@keyframes driftWaveAccent {
+  0% {
+    transform: translate3d(1.5%, 1%, 0) scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-2%, -1.2%, 0) scale(1.03);
+    opacity: 0.74;
+  }
+}
+
+@keyframes shiftAmbientGlow {
+  0% {
+    transform: translate3d(-10px, 8px, 0) scale(0.98);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate3d(12px, -10px, 0) scale(1.03);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .waveSoftBlue {
+    opacity: 0.5;
+  }
+
+  .waveWarmAccent {
+    opacity: 0.45;
+  }
+
+  .moonAmbientLight {
+    top: auto;
+    bottom: 4%;
+    right: 50%;
+    width: 320px;
+    height: 320px;
+    transform: translateX(50%);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waveSoftBlue,
+  .waveWarmAccent,
+  .moonAmbientLight {
+    animation: none;
+    transform: none;
+  }
+}

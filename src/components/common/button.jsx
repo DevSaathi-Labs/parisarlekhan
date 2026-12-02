@@ -2,7 +2,7 @@ import styles from './button.module.css';
 
 /**
  * @param {Object} props
- * @param {'primary' | 'secondary' | 'outline' | 'subtle'} [props.variant='primary']
+ * @param {'primary' | 'secondary' | 'outline' | 'accent' | 'subtle'} [props.variant='primary']
  * @param {'sm' | 'md' | 'lg'} [props.size='md']
  * @param {boolean} [props.disabled=false]
  * @param {string} [props.href] - If supplied, renders as an anchor link.

@@ -1,28 +1,74 @@
-/* Core CSS Reset & Theme Tokens */
+/* Core CSS Reset & Official DevSaathi Labs Design Token System */
 :root {
-  --color-bg-base: #f8fafc;
-  --color-bg-surface: #ffffff;
-  --color-bg-subtle: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-border-hover: #cbd5e1;
+  /* OFFICIAL BRAND PALETTE */
+  --ds-brand-blue: #0042FF;
+  --ds-brand-white: #FFFFFF;
+  --ds-brand-black: #000000;
+  --ds-brand-orange: #FA500F;
+  --ds-brand-terracotta: #DE7356;
 
-  --color-text-main: #0f172a;
-  --color-text-muted: #475569;
-  --color-text-subtle: #64748b;
+  /* PRIMARY SURFACES */
+  --ds-bg: #FFFFFF;
+  --ds-surface: #FFFFFF;
+  --ds-surface-soft: #F5F7FA;
+  --ds-surface-blue: #EEF3FF;
 
-  --color-primary: #0284c7;
-  --color-primary-hover: #0369a1;
-  --color-primary-contrast: #ffffff;
+  /* TYPOGRAPHY */
+  --ds-text-primary: #000000;
+  --ds-text-secondary: #667085;
+  --ds-text-inverse: #FFFFFF;
 
-  --color-accent: #0f766e;
-  --color-accent-subtle: #ccfbf1;
+  /* BORDERS */
+  --ds-border: #D0D5DD;
+  --ds-control-outline: #7A8699;
 
-  --color-success: #15803d;
-  --color-success-bg: #f0fdf4;
-  --color-error: #b91c1c;
-  --color-error-bg: #fef2f2;
+  /* PRIMARY ACTIONS */
+  --ds-primary: #0042FF;
+  --ds-primary-hover: #0036D6;
+  --ds-primary-active: #002DB8;
+  --ds-primary-text: #FFFFFF;
 
-  --radius-sm: 4px;
+  /* BRAND ACCENTS */
+  --ds-accent-energy: #FA500F;
+  --ds-accent-human: #DE7356;
+
+  /* INTERACTIVE STATES */
+  --ds-link: #0042FF;
+  --ds-focus-ring: #0042FF;
+
+  /* SUPPORTING DARK THEME TOKENS */
+  --ds-dark-bg: #0B1020;
+  --ds-dark-surface: #111827;
+  --ds-dark-raised: #1B2639;
+  --ds-dark-text: #F8FAFC;
+  --ds-dark-muted: #AAB4C8;
+  --ds-dark-primary: #315EFF;
+
+  /* SEMANTIC ALIASES CONSUMED ACROSS WORKSPACES & PAGES */
+  --color-bg-base: var(--ds-bg);
+  --color-bg-surface: var(--ds-surface);
+  --color-bg-subtle: var(--ds-surface-soft);
+  --color-border: var(--ds-border);
+  --color-border-hover: var(--ds-control-outline);
+
+  --color-text-main: var(--ds-text-primary);
+  --color-text-muted: var(--ds-text-secondary);
+  --color-text-subtle: var(--ds-text-secondary);
+
+  --color-primary: var(--ds-primary);
+  --color-primary-hover: var(--ds-primary-hover);
+  --color-primary-active: var(--ds-primary-active);
+  --color-primary-contrast: var(--ds-primary-text);
+
+  --color-accent: var(--ds-primary);
+  --color-accent-subtle: var(--ds-surface-blue);
+
+  --color-success: #15803D;
+  --color-success-bg: #F0FDF4;
+  --color-error: #B91C1C;
+  --color-error-bg: #FEF2F2;
+
+  --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
 
@@ -30,26 +76,19 @@
   --font-serif: "Cormorant Garamond", "Georgia", "Cambria", "Times New Roman", Times, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Moon & Night Sky Tokens */
-  --color-slate-900: #0f172a;
-  --color-slate-800: #1e293b;
-  --color-slate-700: #334155;
-  --color-cobalt: #1d4ed8;
-  --color-cyan: #06b6d4;
-  --color-cyan-hover: #0891b2;
-  --color-cyan-fg: #0f172a;
-  --color-amber: #f59e0b;
+  --color-slate-900: var(--ds-brand-black);
+  --color-slate-800: var(--ds-dark-surface);
+  --color-slate-700: var(--ds-control-outline);
+  --color-cobalt: var(--ds-brand-blue);
+  --color-cyan: var(--ds-primary);
+  --color-cyan-hover: var(--ds-primary-hover);
+  --color-cyan-fg: var(--ds-primary-text);
+  --color-amber: var(--ds-accent-energy);
 
-  /* Warm Editorial Hero Tokens */
-  --color-editorial-bg: #05060a;
-  --color-editorial-bg-alt: #0b0e18;
-  --color-editorial-text: #f5f2eb;
-  --color-editorial-muted: #8f95a3;
-  --color-editorial-accent: #dfc9a2;
-  --color-editorial-border: rgba(245, 242, 235, 0.09);
+  --navbar-height: 60px;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
 }
 
 *, *::before, *::after {
@@ -61,12 +100,13 @@
 html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
+  background-color: var(--ds-bg);
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: var(--color-bg-base);
-  color: var(--color-text-main);
+  background-color: var(--ds-bg);
+  color: var(--ds-text-primary);
   line-height: 1.5;
   min-height: 100vh;
   display: flex;

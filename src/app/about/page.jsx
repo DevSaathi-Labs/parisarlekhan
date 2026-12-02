@@ -23,7 +23,7 @@ export default function AboutPage() {
           Most online PDF converters transmit your sensitive documents, financial reports, or personal IDs to remote application servers for processing. Even when services claim to delete files immediately, your confidential data is exposed to network transfer, third-party hosting, and remote storage disks.
         </p>
         <p className={styles.paragraph}>
-          ParisarLekhan uses modern client-side standards—HTML5 File API, WebAssembly, and native browser canvas engines—to execute operations directly in your browser. Your documents never leave your device.
+          ParisarLekhan uses standard client-side technologies—the HTML5 File API and browser canvas engines—to execute operations directly in your browser. Your documents never leave your device.
         </p>
       </section>
 
@@ -51,7 +51,7 @@ export default function AboutPage() {
           <div className={styles.principleCard}>
             <h3 className={styles.cardTitle}>Honest Capabilities</h3>
             <p className={styles.cardText}>
-              We present accurate limitations: compression checks verify actual byte savings, and unavailable tools remain disabled.
+              We present accurate limitations: compression checks verify actual byte savings, and tools under development remain disabled.
             </p>
           </div>
         </div>

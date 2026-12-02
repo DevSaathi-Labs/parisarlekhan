@@ -1,21 +1,25 @@
 /**
- * @fileoverview Pure browser-side PDF Organize operation (reorder & delete pages).
+ * @fileoverview Pure browser-side PDF Organize operation (reorder, rotate, & delete pages).
  * Accepts an ordered list of 1-based page numbers from the original document
- * and produces a new PDF matching the new sequence.
+ * and optional per-page rotation angles, producing a new PDF matching the layout.
  */
 
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, degrees } from 'pdf-lib';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
 
 /**
- * Organizes a PDF document by reordering and/or deleting pages.
+ * Organizes a PDF document by reordering, rotating, and/or deleting pages.
  *
  * @param {File} file - Original source PDF.
  * @param {number[]} newPageOrder - Array of 1-based page numbers representing the new layout.
+ * @param {Object} [options={}]
+ * @param {Record<number, number>} [options.pageRotations] - Map of 1-based page numbers to additional rotation angles in degrees.
  * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
  */
-export async function organizePdfPages(file, newPageOrder) {
+export async function organizePdfPages(file, newPageOrder, options = {}) {
+  const { pageRotations = null } = options;
+
   if (!file) throw AppError.validation('Source PDF file is required.');
 
   if (!Array.isArray(newPageOrder) || newPageOrder.length === 0) {
@@ -24,6 +28,7 @@ export async function organizePdfPages(file, newPageOrder) {
 
   logger.debug('organize', 'Starting page reorganization', {
     targetPageCount: newPageOrder.length,
+    hasRotations: Boolean(pageRotations),
   });
 
   const buffer = await file.arrayBuffer();
@@ -54,7 +59,20 @@ export async function organizePdfPages(file, newPageOrder) {
   try {
     newDoc = await PDFDocument.create();
     const copiedPages = await newDoc.copyPages(sourceDoc, zeroBasedIndices);
-    for (const page of copiedPages) {
+
+    for (let i = 0; i < copiedPages.length; i++) {
+      const page = copiedPages[i];
+      const originalPageNum = newPageOrder[i];
+
+      if (pageRotations && typeof pageRotations[originalPageNum] === 'number') {
+        const delta = pageRotations[originalPageNum];
+        if (delta !== 0) {
+          const currentAngle = page.getRotation().angle;
+          const newAngle = ((currentAngle + delta) % 360 + 360) % 360;
+          page.setRotation(degrees(newAngle));
+        }
+      }
+
       newDoc.addPage(page);
     }
   } catch (err) {

@@ -14,15 +14,15 @@ describe('Smart Assignment Usability, Plain Language & Recovery Guardrails', () 
       });
     });
 
-    it('uses plain non-technical titles for all 6 workflow steps', () => {
+    it('uses plain non-technical labels and titles for all 6 workflow steps', () => {
       const stepNames = WORKFLOW_STEPS.map((s) => s.name);
       expect(stepNames).toEqual([
-        'Document Type',
-        'Add Files',
-        'Arrange Pages',
-        'Submission Details',
-        'Document Checks',
-        'Preview & Download',
+        'Type',
+        'Files',
+        'Pages',
+        'Details',
+        'Check',
+        'Download',
       ]);
     });
 

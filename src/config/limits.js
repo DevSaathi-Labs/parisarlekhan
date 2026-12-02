@@ -7,11 +7,15 @@
  * hardware guarantees, and must be fine-tuned through multi-device testing (especially on lower-end mobile devices).
  */
 
+export const MAX_ZIP_INPUT_BYTES = 100 * 1024 * 1024;
+
 export const LIMITS = Object.freeze({
   /** Maximum size for a single file: 50 MB */
   MAX_FILE_SIZE_BYTES: 50 * 1024 * 1024,
   /** Maximum combined input per batch operation: 100 MB */
   MAX_TOTAL_BATCH_BYTES: 100 * 1024 * 1024,
+  /** Maximum cumulative uncompressed input bytes permitted across a single JSZip archive */
+  MAX_ZIP_INPUT_BYTES,
   /** Maximum pages per PDF document */
   MAX_PAGE_COUNT: 300,
   /** Maximum heavy processing jobs running concurrently in the browser tab */

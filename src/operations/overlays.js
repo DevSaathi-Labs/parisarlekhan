@@ -1,11 +1,11 @@
 /**
- * @fileoverview Pure browser-side PDF overlay operations using pdf-lib:
- * - Text overlay (new text content placed on designated pages)
- * - Image overlay (PNG/JPEG placed with proportional scaling)
- * - Page numbers (formatted numbering with start offset, custom placement, and excluded pages)
- * - Watermark (semi-transparent text or image with angle rotation)
+ * @fileoverview Pure browser-side PDF overlay and annotation operations using pdf-lib:
+ * - Text overlay & multiple annotations (stamps, labels, headers)
+ * - Image overlay (PNG/JPEG placed with proportional scaling and rotation)
+ * - Page numbers (formatted numbering with start offset, margin adjustment, prefix/suffix, position, and page ranges)
+ * - Watermark (semi-transparent text or image with angle rotation and placement)
  *
- * IMPORTANT:
+ * IMPORTANT & DISCLOSED LIMITATION:
  * These operations strictly append new content on top of existing pages without mutating
  * or rasterizing underlying page content or claiming to edit embedded original text.
  */
@@ -16,7 +16,7 @@ import { logger } from '@/utils/logger.js';
 import { processImageForPdf } from '@/operations/images-to-pdf.js';
 
 /**
- * Standard standard RGB colors for overlay annotations.
+ * Standard RGB colors for overlay annotations.
  */
 export const OVERLAY_COLORS = Object.freeze({
   black: rgb(0, 0, 0),
@@ -64,6 +64,7 @@ export function hexToRgb(hex) {
  * @param {number} [options.yPercent=50] - Vertical position percentage (0 = bottom, 100 = top).
  * @param {'left' | 'center' | 'right'} [options.alignment='center']
  * @param {number[]} [options.pageNumbers] - 1-based page numbers (omitted means all pages).
+ * @param {number} [options.rotation=0] - Rotation angle in degrees.
  * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
  */
 export async function addTextOverlay(pdfFile, options = {}) {
@@ -76,6 +77,7 @@ export async function addTextOverlay(pdfFile, options = {}) {
     yPercent = 50,
     alignment = 'center',
     pageNumbers,
+    rotation = 0,
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
@@ -103,23 +105,19 @@ export async function addTextOverlay(pdfFile, options = {}) {
     const page = pages[pageNum - 1];
     const { width, height } = page.getSize();
 
-    // Calculate base position from percentage
     let x = (width * Math.max(0, Math.min(100, xPercent))) / 100;
     let y = (height * Math.max(0, Math.min(100, yPercent))) / 100;
 
-    // Adjust for horizontal alignment
     if (alignment === 'center') {
       x -= textWidth / 2;
     } else if (alignment === 'right') {
       x -= textWidth;
     }
 
-    // Adjust for vertical baseline so anchor is centered/predictable
     y -= textHeight / 2;
 
-    // Prevent text from clipping silently outside boundaries
-    x = Math.max(10, Math.min(width - textWidth - 10, x));
-    y = Math.max(10, Math.min(height - textHeight - 10, y));
+    x = Math.max(5, Math.min(width - textWidth - 5, x));
+    y = Math.max(5, Math.min(height - textHeight - 5, y));
 
     page.drawText(cleanText, {
       x,
@@ -128,6 +126,7 @@ export async function addTextOverlay(pdfFile, options = {}) {
       font,
       color,
       opacity: Math.max(0.05, Math.min(1.0, opacity)),
+      rotate: degrees(Number(rotation) || 0),
     });
   }
 
@@ -151,7 +150,9 @@ export async function addTextOverlay(pdfFile, options = {}) {
  * @param {number} [options.opacity=1.0] - Opacity (0.1 to 1.0).
  * @param {number} [options.xPercent=50] - Horizontal center percentage.
  * @param {number} [options.yPercent=50] - Vertical center percentage.
+ * @param {number} [options.rotation=0] - Rotation angle in degrees.
  * @param {number[]} [options.pageNumbers] - Target 1-based page numbers.
+ * @param {Function} [options.imageProcessor=processImageForPdf]
  * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
  */
 export async function addImageOverlay(pdfFile, imageFile, options = {}) {
@@ -160,7 +161,9 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
     opacity = 1.0,
     xPercent = 50,
     yPercent = 50,
+    rotation = 0,
     pageNumbers,
+    imageProcessor = processImageForPdf,
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
@@ -169,8 +172,7 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
   const buffer = await pdfFile.arrayBuffer();
   const pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: false });
 
-  // Process image with transparency flattening
-  const { width: imgW, height: imgH, pngBytes } = await processImageForPdf(imageFile);
+  const { width: imgW, height: imgH, pngBytes } = await imageProcessor(imageFile);
   const embeddedImage = await pdfDoc.embedPng(pngBytes);
 
   const pages = pdfDoc.getPages();
@@ -184,7 +186,6 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
     const page = pages[pageNum - 1];
     const { width: pageW, height: pageH } = page.getSize();
 
-    // Scale proportionally relative to page width
     const targetWidth = pageW * Math.max(0.05, Math.min(0.9, scale));
     const aspectRatio = imgH / imgW;
     const targetHeight = targetWidth * aspectRatio;
@@ -201,6 +202,7 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
       width: targetWidth,
       height: targetHeight,
       opacity: Math.max(0.05, Math.min(1.0, opacity)),
+      rotate: degrees(Number(rotation) || 0),
     });
   }
 
@@ -215,14 +217,121 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
 }
 
 /**
- * Adds sequential page numbers to PDF documents.
+ * Applies multiple mixed annotations (text labels, stamps, images) to designated PDF pages.
+ *
+ * @param {File} pdfFile - Source PDF.
+ * @param {Array<Object>} annotations - List of annotation objects.
+ * @param {Object} [options={}]
+ * @param {Function} [options.imageProcessor=processImageForPdf]
+ * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
+ */
+export async function applyMultipleAnnotationsToPdf(pdfFile, annotations, options = {}) {
+  const { imageProcessor = processImageForPdf } = options;
+
+  if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (!Array.isArray(annotations) || annotations.length === 0) {
+    throw AppError.validation('At least one annotation is required.');
+  }
+
+  const buffer = await pdfFile.arrayBuffer();
+  const pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: false });
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+  const pages = pdfDoc.getPages();
+  const totalPages = pages.length;
+
+  for (const ann of annotations) {
+    const {
+      type = 'text',
+      text = '',
+      imageFile = null,
+      fontSize = 16,
+      colorHex = '#000000',
+      opacity = 1.0,
+      xPercent = 50,
+      yPercent = 50,
+      scale = 0.25,
+      rotation = 0,
+      pageNumbers = null,
+    } = ann;
+
+    const targetPages = Array.isArray(pageNumbers) && pageNumbers.length > 0
+      ? pageNumbers.filter((p) => p >= 1 && p <= totalPages)
+      : Array.from({ length: totalPages }, (_, i) => i + 1);
+
+    if (type === 'image' && imageFile) {
+      const { width: imgW, height: imgH, pngBytes } = await imageProcessor(imageFile);
+      const embeddedImage = await pdfDoc.embedPng(pngBytes);
+
+      for (const pageNum of targetPages) {
+        const page = pages[pageNum - 1];
+        const { width: pageW, height: pageH } = page.getSize();
+        const targetWidth = pageW * Math.max(0.05, Math.min(0.9, scale));
+        const targetHeight = targetWidth * (imgH / imgW);
+
+        const x = (pageW * Math.max(0, Math.min(100, xPercent))) / 100 - targetWidth / 2;
+        const y = (pageH * Math.max(0, Math.min(100, yPercent))) / 100 - targetHeight / 2;
+
+        page.drawImage(embeddedImage, {
+          x,
+          y,
+          width: targetWidth,
+          height: targetHeight,
+          opacity: Math.max(0.05, Math.min(1.0, opacity)),
+          rotate: degrees(Number(rotation) || 0),
+        });
+      }
+    } else if (type === 'text' && text && text.trim()) {
+      const cleanText = text.trim();
+      const textWidth = font.widthOfTextAtSize(cleanText, fontSize);
+      const textHeight = font.heightAtSize(fontSize);
+      const color = hexToRgb(colorHex);
+
+      for (const pageNum of targetPages) {
+        const page = pages[pageNum - 1];
+        const { width: pageW, height: pageH } = page.getSize();
+
+        const x = (pageW * Math.max(0, Math.min(100, xPercent))) / 100 - textWidth / 2;
+        const y = (pageH * Math.max(0, Math.min(100, yPercent))) / 100 - textHeight / 2;
+
+        page.drawText(cleanText, {
+          x,
+          y,
+          size: fontSize,
+          font,
+          color,
+          opacity: Math.max(0.05, Math.min(1.0, opacity)),
+          rotate: degrees(Number(rotation) || 0),
+        });
+      }
+    }
+  }
+
+  const outputBytes = await pdfDoc.save();
+  const outputBlob = new Blob([outputBytes], { type: 'application/pdf' });
+
+  return {
+    blob: outputBlob,
+    pageCount: totalPages,
+    sizeBytes: outputBlob.size,
+  };
+}
+
+/**
+ * Adds sequential page numbers to PDF documents with configurable starting offset,
+ * margins, positions, prefixes/suffixes, and page selection.
  *
  * @param {File} pdfFile - Source PDF.
  * @param {Object} options
  * @param {'bottom-center' | 'bottom-right' | 'bottom-left' | 'top-center' | 'top-right' | 'top-left'} [options.position='bottom-center']
  * @param {number} [options.startNumber=1] - Initial number count.
+ * @param {number} [options.numberingOffset=0] - Numerical offset added to numbering sequence.
  * @param {'number' | 'page-n' | 'n-of-total'} [options.format='number'] - Formatting template.
+ * @param {string} [options.prefix=''] - Optional prefix (e.g. "Doc A - ").
+ * @param {string} [options.suffix=''] - Optional suffix (e.g. " [Final]").
  * @param {number[]} [options.excludePages=[]] - 1-based page numbers to skip.
+ * @param {number[]} [options.pageNumbers] - 1-based page numbers to apply numbers to (if provided, overrides excludePages).
+ * @param {number} [options.margin=24] - Margin in points from page edges.
  * @param {number} [options.fontSize=10]
  * @param {string} [options.colorHex='#475569']
  * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
@@ -231,8 +340,13 @@ export async function addPageNumbers(pdfFile, options = {}) {
   const {
     position = 'bottom-center',
     startNumber = 1,
+    numberingOffset = 0,
     format = 'number',
+    prefix = '',
+    suffix = '',
     excludePages = [],
+    pageNumbers,
+    margin = 24,
     fontSize = 10,
     colorHex = '#475569',
   } = options;
@@ -246,51 +360,62 @@ export async function addPageNumbers(pdfFile, options = {}) {
 
   const pages = pdfDoc.getPages();
   const totalPages = pages.length;
-  const excludedSet = new Set(excludePages);
 
-  // Count active pages to calculate total when using 'n-of-total'
-  const activeCount = pages.filter((_, idx) => !excludedSet.has(idx + 1)).length;
+  const targetPageSet = new Set(
+    Array.isArray(pageNumbers) && pageNumbers.length > 0
+      ? pageNumbers.filter((p) => p >= 1 && p <= totalPages)
+      : Array.from({ length: totalPages }, (_, i) => i + 1).filter((p) => !excludePages.includes(p))
+  );
 
-  let currentNum = startNumber;
+  const activeCount = targetPageSet.size;
+  let currentCountIndex = 0;
 
   for (let i = 0; i < totalPages; i++) {
     const pageNum = i + 1;
-    if (excludedSet.has(pageNum)) {
+    if (!targetPageSet.has(pageNum)) {
       continue;
     }
+
+    const calculatedNum = Number(startNumber) + currentCountIndex + Number(numberingOffset);
+    currentCountIndex++;
 
     const page = pages[i];
     const { width, height } = page.getSize();
 
-    let label = `${currentNum}`;
+    let coreText = `${calculatedNum}`;
     if (format === 'page-n') {
-      label = `Page ${currentNum}`;
+      coreText = `Page ${calculatedNum}`;
     } else if (format === 'n-of-total') {
-      label = `Page ${currentNum} of ${activeCount}`;
+      coreText = `Page ${calculatedNum} of ${activeCount}`;
     }
 
+    const label = `${prefix}${coreText}${suffix}`;
     const textWidth = font.widthOfTextAtSize(label, fontSize);
-    const margin = 24;
+    const textHeight = font.heightAtSize(fontSize);
+    const m = Math.max(8, Math.min(72, Number(margin)));
 
     let x = (width - textWidth) / 2;
-    let y = margin;
+    let y = m;
 
     if (position === 'bottom-left') {
-      x = margin;
-      y = margin;
+      x = m;
+      y = m;
     } else if (position === 'bottom-right') {
-      x = width - textWidth - margin;
-      y = margin;
+      x = width - textWidth - m;
+      y = m;
     } else if (position === 'top-center') {
       x = (width - textWidth) / 2;
-      y = height - margin - fontSize;
+      y = height - m - textHeight;
     } else if (position === 'top-left') {
-      x = margin;
-      y = height - margin - fontSize;
+      x = m;
+      y = height - m - textHeight;
     } else if (position === 'top-right') {
-      x = width - textWidth - margin;
-      y = height - margin - fontSize;
+      x = width - textWidth - m;
+      y = height - m - textHeight;
     }
+
+    x = Math.max(m, Math.min(width - textWidth - m, x));
+    y = Math.max(m, Math.min(height - textHeight - m, y));
 
     page.drawText(label, {
       x,
@@ -299,8 +424,6 @@ export async function addPageNumbers(pdfFile, options = {}) {
       font,
       color,
     });
-
-    currentNum++;
   }
 
   const outputBytes = await pdfDoc.save();
@@ -314,37 +437,40 @@ export async function addPageNumbers(pdfFile, options = {}) {
 }
 
 /**
- * Applies a diagonal or centered watermark across designated pages.
+ * Applies a diagonal, centered, or custom watermark (Text or Image) across designated pages.
  *
  * @param {File} pdfFile - Source PDF.
  * @param {Object} options
- * @param {string} options.watermarkText - Watermark string.
+ * @param {'text' | 'image'} [options.type='text'] - Watermark type.
+ * @param {string} [options.watermarkText] - Watermark string (for type='text').
+ * @param {File} [options.watermarkImage] - Image file (for type='image').
  * @param {number} [options.fontSize=48] - Font size.
- * @param {number} [options.rotationDegrees=45] - Angle in degrees (e.g. 45 or 0).
+ * @param {number} [options.rotationDegrees=45] - Angle in degrees (e.g. 45, 0, 90).
  * @param {number} [options.opacity=0.25] - Subtle transparency.
  * @param {string} [options.colorHex='#64748b']
+ * @param {'center' | 'top' | 'bottom'} [options.position='center']
  * @param {number[]} [options.pageNumbers]
+ * @param {Function} [options.imageProcessor=processImageForPdf]
  * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
  */
 export async function addWatermark(pdfFile, options = {}) {
   const {
+    type = 'text',
     watermarkText,
+    watermarkImage,
     fontSize = 48,
     rotationDegrees = 45,
     opacity = 0.25,
     colorHex = '#64748b',
+    position = 'center',
     pageNumbers,
+    imageProcessor = processImageForPdf,
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
-  if (!watermarkText || typeof watermarkText !== 'string' || !watermarkText.trim()) {
-    throw AppError.validation('Please enter watermark text.');
-  }
 
   const buffer = await pdfFile.arrayBuffer();
   const pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: false });
-  const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const color = hexToRgb(colorHex);
 
   const pages = pdfDoc.getPages();
   const totalPages = pages.length;
@@ -353,27 +479,77 @@ export async function addWatermark(pdfFile, options = {}) {
     ? pageNumbers.filter((p) => p >= 1 && p <= totalPages)
     : Array.from({ length: totalPages }, (_, i) => i + 1);
 
-  const cleanText = watermarkText.trim();
-  const textWidth = font.widthOfTextAtSize(cleanText, fontSize);
-  const textHeight = font.heightAtSize(fontSize);
+  const cleanOpacity = Math.max(0.05, Math.min(1.0, Number(opacity)));
+  const rotAngle = Number(rotationDegrees) || 0;
 
-  for (const pageNum of targetPages) {
-    const page = pages[pageNum - 1];
-    const { width, height } = page.getSize();
+  if (type === 'image' || watermarkImage) {
+    if (!watermarkImage) {
+      throw AppError.validation('Watermark image file is required.');
+    }
 
-    // Center watermark on page
-    const centerX = width / 2;
-    const centerY = height / 2;
+    const { width: imgW, height: imgH, pngBytes } = await imageProcessor(watermarkImage);
+    const embeddedImage = await pdfDoc.embedPng(pngBytes);
 
-    page.drawText(cleanText, {
-      x: centerX - textWidth / 2,
-      y: centerY - textHeight / 2,
-      size: fontSize,
-      font,
-      color,
-      opacity: Math.max(0.05, Math.min(0.8, opacity)),
-      rotate: degrees(rotationDegrees),
-    });
+    for (const pageNum of targetPages) {
+      const page = pages[pageNum - 1];
+      const { width, height } = page.getSize();
+
+      const scale = 0.45;
+      const targetW = width * scale;
+      const targetH = targetW * (imgH / imgW);
+
+      let centerX = width / 2;
+      let centerY = height / 2;
+
+      if (position === 'top') {
+        centerY = height * 0.75;
+      } else if (position === 'bottom') {
+        centerY = height * 0.25;
+      }
+
+      page.drawImage(embeddedImage, {
+        x: centerX - targetW / 2,
+        y: centerY - targetH / 2,
+        width: targetW,
+        height: targetH,
+        opacity: cleanOpacity,
+        rotate: degrees(rotAngle),
+      });
+    }
+  } else {
+    if (!watermarkText || typeof watermarkText !== 'string' || !watermarkText.trim()) {
+      throw AppError.validation('Please enter watermark text.');
+    }
+
+    const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const color = hexToRgb(colorHex);
+    const cleanText = watermarkText.trim();
+    const textWidth = font.widthOfTextAtSize(cleanText, fontSize);
+    const textHeight = font.heightAtSize(fontSize);
+
+    for (const pageNum of targetPages) {
+      const page = pages[pageNum - 1];
+      const { width, height } = page.getSize();
+
+      let centerX = width / 2;
+      let centerY = height / 2;
+
+      if (position === 'top') {
+        centerY = height * 0.75;
+      } else if (position === 'bottom') {
+        centerY = height * 0.25;
+      }
+
+      page.drawText(cleanText, {
+        x: centerX - textWidth / 2,
+        y: centerY - textHeight / 2,
+        size: fontSize,
+        font,
+        color,
+        opacity: cleanOpacity,
+        rotate: degrees(rotAngle),
+      });
+    }
   }
 
   const outputBytes = await pdfDoc.save();
