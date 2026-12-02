@@ -58,8 +58,8 @@
 
 .cropOverlay {
   position: absolute;
-  border: 2px dashed #0284c7;
-  background-color: rgba(2, 132, 199, 0.15);
+  border: 2px dashed var(--ds-primary);
+  background-color: rgba(0, 66, 255, 0.14);
   box-sizing: border-box;
   cursor: move;
 }
@@ -68,8 +68,8 @@
   position: absolute;
   width: 10px;
   height: 10px;
-  background: #ffffff;
-  border: 2px solid #0284c7;
+  background: var(--ds-surface);
+  border: 2px solid var(--ds-primary);
   border-radius: 2px;
 }
 

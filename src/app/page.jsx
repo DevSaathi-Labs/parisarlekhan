@@ -6,6 +6,7 @@ import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
 import { MoonVisual } from '@/components/home/moon-visual.jsx';
 import { Starfield } from '@/components/home/starfield.jsx';
+import { EmberWaves } from '@/components/home/ember-waves.jsx';
 import styles from './page.module.css';
 
 export const metadata = {
@@ -17,45 +18,46 @@ export default function HomePage() {
 
   return (
     <div className={styles.page}>
-      {/* 1. Cinematic Dark Hero Section */}
+      {/* 1. Pure White DevSaathi Labs Hero Section */}
       <section className={styles.heroSection} aria-labelledby="hero-title">
-        <Starfield />
-
+        <EmberWaves />
         <div className={styles.heroContainer}>
           <div className={styles.heroContent}>
-            {/* Editorial Headline */}
+            <div className={styles.brandEyebrow}>
+              <span className={styles.energyDot} aria-hidden="true" />
+              <span>DevSaathi Labs &middot; Browser-First Document Suite</span>
+            </div>
+
             <h1 id="hero-title" className={styles.heroTitle}>
               <span className={styles.headlineLine}>Your reliable partner for</span>
               <span className={styles.headlineLine}>
-                <em className={styles.editorialHighlight}>late nights</em> and <span className={styles.noWrap}>tight deadlines.</span>
+                <em className={styles.editorialHighlight}>late nights</em> and{' '}
+                <span className={styles.noWrap}>tight deadlines.</span>
               </span>
             </h1>
 
-            {/* Subtitle / Product Value Prop */}
             <p className={styles.heroSubtitle}>
-              When the clock is ticking, you don't have time for slow websites and a dozen open tabs. ParisarLekhan brings your essential document tools and Smart Assignment into one focused workspace—so you can prepare and organise documents with less friction.
+              Your documents. One focused workspace.
             </p>
 
-            {/* Primary & Secondary Call to Actions */}
             <div className={styles.heroActions}>
-              <Button href="/smart-assignment" variant="primary" size="lg" className={styles.primaryCta}>
-                Open Smart Assignment
+              <Button href="/smart-assignment" variant="primary" size="lg">
+                <span>Open Smart Assignment</span>
                 <Icon name="arrow-right" size={16} />
               </Button>
-              <Button href="#tools" variant="outline" size="lg" className={styles.secondaryCta}>
+              <Button href="/tools" variant="secondary" size="lg">
                 Explore PDF Tools
               </Button>
             </div>
           </div>
 
-          {/* Detailed Moon Visual */}
           <div className={styles.heroVisual}>
-            <MoonVisual />
+            <div className={styles.celestialStage}>
+              <Starfield />
+              <MoonVisual />
+            </div>
           </div>
         </div>
-
-        {/* Bottom subtle gradient taper transitioning from dark hero to clean light body */}
-        <div className={styles.heroTaper} />
       </section>
 
       {/* 2. Supported Document Tools Section */}
@@ -221,14 +223,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Short Brand Philosophy Section (Moon-Inspired) */}
+      {/* 6. Brand Storytelling & Philosophy Section (Saathi Terracotta Warmth) */}
       <section className={styles.philosophySection} aria-labelledby="philosophy-heading">
         <div className={styles.container}>
           <div className={styles.philosophyCard}>
-            <div className={styles.philosophyAura} />
             <div className={styles.philosophyContent}>
               <div className={styles.philosophyPill}>
-                <span>PHILOSOPHY</span>
+                <span>DevSaathi Labs &middot; with you, with your dreams</span>
               </div>
               <h2 id="philosophy-heading" className={styles.philosophyTitle}>
                 Quiet guidance through every phase.
@@ -237,7 +238,7 @@ export default function HomePage() {
                 &ldquo;The moon changes its phases, yet never disappears. It continues to reflect light through every phase.&rdquo;
               </blockquote>
               <p className={styles.philosophyText}>
-                Work is not always linear. Projects evolve, requirements shift, and documents pass through draft, review, and final release. ParisarLekhan is built to be a steady, quiet companion across each phase&mdash;resilient, dependable, and unobtrusive.
+                Work is not always linear. Projects evolve, requirements shift, and documents pass through draft, review, and final release. ParisarLekhan is built by DevSaathi Labs to be a steady companion across each phase&mdash;resilient, dependable, and unobtrusive.
               </p>
             </div>
           </div>
@@ -319,11 +320,11 @@ export default function HomePage() {
               No sign-up required. Select any tool to begin working immediately in your browser.
             </p>
             <div className={styles.ctaActions}>
-              <Button href="#tools" variant="primary" size="lg" className={styles.primaryCta}>
-                Open PDF Tools
+              <Button href="/tools" variant="primary" size="lg">
+                <span>Open PDF Tools</span>
                 <Icon name="arrow-right" size={16} />
               </Button>
-              <Button href="/feedback" variant="outline" size="lg" className={styles.ctaFeedbackBtn}>
+              <Button href="/feedback" variant="outline" size="lg">
                 Share Beta Feedback
               </Button>
             </div>

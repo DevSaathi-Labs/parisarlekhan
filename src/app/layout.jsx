@@ -77,7 +77,7 @@ export default function RootLayout({ children }) {
           </div>
 
           <div className={styles.footerBottom}>
-            <p>&copy; 2026 ParisarLekhan. Developed by DevSaathi Labs.</p>
+            <p>&copy; 2026 ParisarLekhan &middot; DevSaathi Labs &mdash; with you, with your dreams.</p>
           </div>
         </footer>
       </body>

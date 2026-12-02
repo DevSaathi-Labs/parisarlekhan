@@ -1,10 +1,10 @@
 .header {
-  background-color: var(--color-bg-surface);
-  border-bottom: 1px solid var(--color-border);
+  background-color: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
   position: sticky;
   top: 0;
   z-index: 50;
-  height: var(--navbar-height, 58px);
+  height: var(--navbar-height, 60px);
   width: 100%;
 }
 
@@ -29,16 +29,16 @@
   align-items: center;
   gap: 0.625rem;
   text-decoration: none;
-  color: var(--color-text-main);
+  color: var(--ds-text-primary);
   transition: opacity 0.15s ease;
 }
 
 .brandLink:hover {
-  opacity: 0.9;
+  opacity: 0.85;
 }
 
 .brandLink:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--ds-focus-ring);
   outline-offset: 4px;
   border-radius: var(--radius-sm);
 }
@@ -56,6 +56,7 @@
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--ds-text-primary);
 }
 
 /* Desktop Navigation */
@@ -76,7 +77,7 @@
 .navLink {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-text-muted);
+  color: var(--ds-text-secondary);
   text-decoration: none;
   transition: color 0.15s ease;
   padding: 0.375rem 0;
@@ -84,17 +85,17 @@
 }
 
 .navLink:hover {
-  color: var(--color-text-main);
+  color: var(--ds-text-primary);
 }
 
 .navLink:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--ds-focus-ring);
   outline-offset: 4px;
   border-radius: var(--radius-sm);
 }
 
 .navLinkActive {
-  color: var(--color-text-main);
+  color: var(--ds-primary);
   font-weight: 600;
 }
 
@@ -105,7 +106,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background-color: var(--color-primary);
+  background-color: var(--ds-primary);
   border-radius: 2px;
 }
 
@@ -114,9 +115,11 @@
   display: none;
   align-items: center;
   justify-content: center;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-main);
+  min-width: 40px;
+  min-height: 40px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text-primary);
   padding: 0.4rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -124,16 +127,16 @@
 }
 
 .mobileMenuToggle:hover {
-  background-color: var(--color-bg-subtle);
-  border-color: var(--color-border-hover);
+  background-color: var(--ds-surface-soft);
+  border-color: var(--ds-control-outline);
 }
 
 .mobileMenuToggle:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--ds-focus-ring);
   outline-offset: 2px;
 }
 
-/* Mobile Drawer / Dropdown */
+/* Mobile Drawer */
 .mobileMenu {
   display: none;
 }
@@ -153,9 +156,9 @@
     top: 100%;
     left: 0;
     right: 0;
-    background-color: var(--color-bg-surface);
-    border-bottom: 1px solid var(--color-border);
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    background-color: var(--ds-surface);
+    border-bottom: 1px solid var(--ds-border);
+    box-shadow: var(--shadow-md);
     padding: 0.75rem 1rem 1rem;
     z-index: 49;
     animation: slideDown 0.15s ease-out;
@@ -172,28 +175,29 @@
 
   .mobileNavLink {
     display: block;
-    padding: 0.75rem 1rem;
+    min-height: 44px;
+    padding: 0.6875rem 1rem;
     font-size: 0.9375rem;
     font-weight: 500;
-    color: var(--color-text-muted);
+    color: var(--ds-text-secondary);
     text-decoration: none;
     border-radius: var(--radius-sm);
     transition: background-color 0.15s ease, color 0.15s ease;
   }
 
   .mobileNavLink:hover {
-    background-color: var(--color-bg-subtle);
-    color: var(--color-text-main);
+    background-color: var(--ds-surface-soft);
+    color: var(--ds-text-primary);
   }
 
   .mobileNavLink:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--ds-focus-ring);
     outline-offset: 2px;
   }
 
   .mobileNavLinkActive {
-    background-color: var(--color-bg-subtle);
-    color: var(--color-text-main);
+    background-color: var(--ds-surface-blue);
+    color: var(--ds-primary);
     font-weight: 600;
   }
 }

@@ -10,29 +10,29 @@
   position: absolute;
   top: -15%;
   left: 2%;
-  width: 550px;
-  height: 550px;
+  width: 520px;
+  height: 520px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(11, 14, 24, 0.5) 0%,
-    rgba(5, 6, 10, 0) 70%
+    rgba(20, 20, 20, 0.55) 0%,
+    rgba(7, 7, 7, 0) 70%
   );
   filter: blur(60px);
 }
 
 .ambientNebulaRight {
   position: absolute;
-  top: 10%;
-  right: -5%;
-  width: 650px;
-  height: 650px;
+  top: 8%;
+  right: -4%;
+  width: 600px;
+  height: 600px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(223, 201, 162, 0.04) 0%,
-    rgba(11, 14, 24, 0.35) 45%,
-    rgba(5, 6, 10, 0) 75%
+    rgba(0, 66, 255, 0.08) 0%,
+    rgba(11, 16, 32, 0.35) 45%,
+    rgba(11, 16, 32, 0) 75%
   );
   filter: blur(80px);
 }
@@ -45,25 +45,25 @@
 }
 
 .starFixed {
-  fill: #f5f2eb;
-  opacity: 0.30;
+  fill: #f5f5f4;
+  opacity: 0.28;
 }
 
 .starDim {
-  fill: #8f95a3;
-  opacity: 0.20;
+  fill: #71717a;
+  opacity: 0.22;
 }
 
-/* Subtle cool-white twinkle */
+/* Subtle warm-white twinkle */
 .starTwinkle1 {
-  fill: #f5f2eb;
-  opacity: 0.55;
+  fill: #f5f5f4;
+  opacity: 0.50;
   animation: pulse 6s ease-in-out infinite alternate;
 }
 
-/* Subtle warm-gold twinkle */
+/* Subtle pale-blue twinkle */
 .starTwinkle2 {
-  fill: #dfc9a2;
+  fill: #eef3ff;
   opacity: 0.50;
   animation: pulse 8s ease-in-out infinite 2s alternate;
 }

@@ -1,4 +1,4 @@
-import { Icon } from './icon.jsx';
+import { ToolIcon } from './tool-icon.jsx';
 import { StatusBadge } from './status-badge.jsx';
 import styles from './tool-card.module.css';
 
@@ -8,18 +8,17 @@ import styles from './tool-card.module.css';
  */
 export function ToolCard({ tool }) {
   const isDisabled = tool.status !== 'available';
-  const ariaStatus = isDisabled ? ' (Under development — disabled for pilot)' : '';
+  const ariaStatus = isDisabled ? ' (Under development)' : '';
 
   return (
     <a
       href={`/tools/${tool.slug}`}
       className={styles.card}
+      style={{ '--tool-accent': tool.iconFg || '#1D4ED8' }}
       aria-label={`${tool.name}${ariaStatus} — ${tool.description}`}
     >
       <div className={styles.header}>
-        <div className={styles.iconWrapper}>
-          <Icon name={tool.icon} size={22} className={styles.icon} />
-        </div>
+        <ToolIcon tool={tool} variant="card" />
         <StatusBadge status={tool.status} />
       </div>
 

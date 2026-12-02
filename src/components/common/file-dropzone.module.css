@@ -28,8 +28,8 @@
 }
 
 .dragOver {
-  border-color: var(--color-primary);
-  background-color: rgba(2, 132, 199, 0.05);
+  border-color: var(--ds-primary);
+  background-color: var(--ds-surface-blue);
 }
 
 .disabled {

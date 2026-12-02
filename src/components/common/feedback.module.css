@@ -116,13 +116,14 @@
   border-radius: 9999px;
   font-size: 0.75rem;
   font-weight: 700;
-  background-color: rgba(6, 182, 212, 0.14);
-  color: var(--color-slate-900);
+  background-color: var(--ds-surface-blue);
+  color: var(--ds-primary);
 }
 
 .choiceBadgeIssue {
-  background-color: rgba(29, 78, 216, 0.1);
-  color: var(--color-cobalt);
+  background-color: var(--ds-surface-soft);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text-primary);
 }
 
 .choiceTitle {
@@ -471,8 +472,9 @@
 }
 
 .ratingChipSelected {
-  background-color: rgba(6, 182, 212, 0.14);
-  border-color: var(--color-cyan-hover);
+  background-color: var(--ds-surface-blue);
+  border-color: var(--ds-primary);
+  color: var(--ds-primary);
   font-weight: 600;
 }
 
@@ -578,8 +580,8 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.65rem 1.25rem;
-  background-color: var(--color-cyan);
-  color: var(--color-cyan-fg);
+  background-color: var(--ds-primary);
+  color: var(--ds-primary-text);
   border-radius: 0.5rem;
   font-size: 0.9375rem;
   font-weight: 700;
@@ -587,8 +589,8 @@
 }
 
 .mailtoPrimary:hover {
-  background-color: var(--color-cyan-hover);
-  color: #ffffff;
+  background-color: var(--ds-primary-hover);
+  color: var(--ds-primary-text);
 }
 
 .mailtoPrimary:focus-visible,

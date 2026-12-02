@@ -12,7 +12,7 @@
 }
 
 .cameraSection {
-  background-color: #0f172a;
+  background-color: var(--ds-dark-bg);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
   display: flex;

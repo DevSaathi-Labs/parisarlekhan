@@ -1,6 +1,7 @@
 import { StatusBadge } from '@/components/common/status-badge.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
+import { ToolIcon } from '@/components/common/tool-icon.jsx';
 import styles from './tool-shell.module.css';
 
 /**
@@ -24,9 +25,7 @@ export function ToolShell({ tool, children }) {
 
         <div className={styles.titleRow}>
           <div className={styles.titleGroup}>
-            <div className={styles.iconWrapper}>
-              <Icon name={tool.icon} size={28} className={styles.icon} />
-            </div>
+            <ToolIcon tool={tool} variant="header" />
             <div>
               <h1 className={styles.title}>{tool.name}</h1>
               <p className={styles.description}>{tool.description}</p>

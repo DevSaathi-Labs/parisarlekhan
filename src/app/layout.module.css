@@ -94,11 +94,11 @@
 }
 
 .footerLink:hover {
-  color: var(--color-text-main);
+  color: var(--ds-link);
 }
 
 .footerLink:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--ds-focus-ring);
   outline-offset: 2px;
 }
 

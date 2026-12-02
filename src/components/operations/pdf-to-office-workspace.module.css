@@ -9,22 +9,22 @@
   display: flex;
   gap: 1rem;
   align-items: flex-start;
-  background-color: var(--color-surface-sunken, #f9fafb);
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-left: 4px solid var(--color-primary, #6366f1);
+  background-color: var(--ds-surface-soft);
+  border: 1px solid var(--ds-border);
+  border-left: 4px solid var(--ds-primary);
   border-radius: 8px;
   padding: 1rem 1.25rem;
 }
 
 .disclaimerContent {
   font-size: 0.875rem;
-  color: var(--color-text-secondary, #4b5563);
+  color: var(--ds-text-secondary);
   line-height: 1.5;
 }
 
 .disclaimerTitle {
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--ds-text-primary);
   margin-bottom: 0.25rem;
 }
 
@@ -41,8 +41,8 @@
 }
 
 .card {
-  background: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #e5e7eb);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
   border-radius: 12px;
   padding: 1.5rem;
   display: flex;
@@ -53,7 +53,7 @@
 .cardTitle {
   font-size: 1.125rem;
   font-weight: 600;
-  color: var(--color-text-primary, #111827);
+  color: var(--ds-text-primary);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -62,19 +62,19 @@
 .previewContainer {
   max-height: 400px;
   overflow-y: auto;
-  border: 1px solid var(--color-border, #e5e7eb);
+  border: 1px solid var(--ds-border);
   border-radius: 8px;
-  background: var(--color-surface-sunken, #f9fafb);
+  background: var(--ds-surface-soft);
   padding: 1rem;
 }
 
 .previewPage {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
   border-radius: 6px;
   padding: 1rem;
   margin-bottom: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 .previewPage:last-child {
@@ -85,29 +85,29 @@
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
-  color: var(--color-text-muted, #9ca3af);
+  color: var(--ds-text-secondary);
   margin-bottom: 0.75rem;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--ds-border);
   padding-bottom: 0.25rem;
 }
 
 .previewHeading {
   font-size: 1.1rem;
   font-weight: 700;
-  color: #1f2937;
+  color: var(--ds-text-primary);
   margin: 0.5rem 0;
 }
 
 .previewParagraph {
   font-size: 0.875rem;
-  color: #374151;
+  color: var(--ds-text-primary);
   line-height: 1.5;
   margin: 0.4rem 0;
 }
 
 .previewList {
   font-size: 0.875rem;
-  color: #374151;
+  color: var(--ds-text-primary);
   padding-left: 1.25rem;
   margin: 0.4rem 0;
 }
@@ -120,13 +120,13 @@
 }
 
 .previewTable td, .previewTable th {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--ds-border);
   padding: 0.4rem 0.6rem;
   text-align: left;
 }
 
 .previewTable th {
-  background-color: #f3f4f6;
+  background-color: var(--ds-surface-soft);
   font-weight: 600;
 }
 
