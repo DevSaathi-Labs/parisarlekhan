@@ -18,7 +18,7 @@ export const COMPANY_PRODUCTS = Object.freeze([
     imageAlt: 'ParisarLekhan browser-first PDF tools directory',
     secondaryImage: '/images/products/smart-assignment.png',
     secondaryImageAlt: 'ParisarLekhan Smart Assignment workflow',
-    url: 'https://parisarlekhan.vercel.app/',
+    url: '/tools',
     status: 'live',
     statusLabel: 'LIVE',
     ctaLabel: 'Explore ParisarLekhan',
