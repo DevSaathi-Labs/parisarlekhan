@@ -17,8 +17,8 @@ export function ToolIcon({ tool, variant = 'card' }) {
     <div
       className={`${styles.container} ${isHeader ? styles.variantHeader : styles.variantCard}`}
       style={{
-        color: tool.iconFg || '#1D4ED8',
-        backgroundColor: tool.iconBg || '#EFF6FF',
+        color: tool.iconFg || '#0042FF',
+        backgroundColor: tool.iconBg || '#EEF3FF',
       }}
       data-icon-category={tool.iconCategory || 'file-operations'}
       aria-hidden="true"

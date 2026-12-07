@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from './icon.jsx';
+import { ThemeSwitcher } from '@/components/ui/theme-switcher.jsx';
 import { SITE_CONFIG } from '@/config/site.js';
 import styles from './navbar.module.css';
 
 /**
- * Exactly four approved navigation items.
+ * Product navigation items for ParisarLekhan sub-routes.
  */
-const NAV_ITEMS = Object.freeze([
+const PRODUCT_NAV_ITEMS = Object.freeze([
   { label: 'Home', href: '/' },
   { label: 'Smart Assignment', href: '/smart-assignment' },
   { label: 'Tools', href: '/tools' },
@@ -19,14 +20,6 @@ const NAV_ITEMS = Object.freeze([
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname() || '/';
-
-  // Helper to determine if a route is active
-  const isItemActive = (href) => {
-    if (href === '/') {
-      return pathname === '/';
-    }
-    return pathname.startsWith(href);
-  };
 
   // Close mobile drawer when route changes
   useEffect(() => {
@@ -45,27 +38,41 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
+  // On "/", ResponsiveHeroBanner renders the dedicated DevSaathi Labs header.
+  if (pathname === '/') {
+    return null;
+  }
+
+  const brandName = SITE_CONFIG.name;
+
+  const isItemActive = (href) => {
+    if (href === '/') {
+      return pathname === '/';
+    }
+    return pathname.startsWith(href);
+  };
+
   return (
     <header className={styles.header}>
       <div className={styles.headerContainer}>
         {/* Brand Identity */}
         <div className={styles.brand}>
-          <a href="/" className={styles.brandLink} aria-label={`${SITE_CONFIG.name} Home`}>
+          <a href="/" className={styles.brandLink} aria-label={`${brandName} Home`}>
             <img
               src="/logo.png"
-              alt="ParisarLekhan logo"
+              alt={`${brandName} logo`}
               width={32}
               height={32}
               className={styles.brandLogo}
             />
-            <span className={styles.brandName}>{SITE_CONFIG.name}</span>
+            <span className={styles.brandName}>{brandName}</span>
           </a>
         </div>
 
-        {/* Desktop Navigation - Exactly 4 items */}
+        {/* Desktop Navigation */}
         <nav className={styles.desktopNav} aria-label="Main Navigation">
           <ul className={styles.navList}>
-            {NAV_ITEMS.map((item) => {
+            {PRODUCT_NAV_ITEMS.map((item) => {
               const active = isItemActive(item.href);
               return (
                 <li key={item.href}>
@@ -80,21 +87,25 @@ export function Navbar() {
               );
             })}
           </ul>
+          <ThemeSwitcher />
         </nav>
 
-        {/* Mobile Navigation Toggle */}
-        <button
-          type="button"
-          className={styles.mobileMenuToggle}
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-expanded={isOpen}
-          aria-controls="mobile-navigation"
-          aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        >
-          <Icon name={isOpen ? 'close' : 'menu'} size={22} />
-        </button>
+        {/* Mobile Controls */}
+        <div className={styles.mobileControls}>
+          <ThemeSwitcher />
+          <button
+            type="button"
+            className={styles.mobileMenuToggle}
+            onClick={() => setIsOpen((prev) => !prev)}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
+            aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          >
+            <Icon name={isOpen ? 'close' : 'menu'} size={22} />
+          </button>
+        </div>
 
-        {/* Mobile Dropdown Menu - Exactly 4 items */}
+        {/* Mobile Dropdown Menu */}
         {isOpen && (
           <nav
             id="mobile-navigation"
@@ -102,7 +113,7 @@ export function Navbar() {
             aria-label="Mobile Navigation"
           >
             <ul className={styles.mobileNavList}>
-              {NAV_ITEMS.map((item) => {
+              {PRODUCT_NAV_ITEMS.map((item) => {
                 const active = isItemActive(item.href);
                 return (
                   <li key={item.href}>

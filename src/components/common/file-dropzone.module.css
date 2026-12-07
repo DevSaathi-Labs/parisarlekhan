@@ -48,7 +48,7 @@
 }
 
 .uploadIcon {
-  color: var(--color-primary);
+  color: var(--ds-accent-ink);
   margin-bottom: 0.875rem;
 }
 
@@ -68,7 +68,7 @@
 .browseButton {
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-primary);
+  color: var(--ds-accent-ink);
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   padding: 0.4375rem 0.875rem;
@@ -78,7 +78,7 @@
 
 .errorContainer {
   background-color: var(--color-error-bg);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--color-error-border);
   border-radius: var(--radius-md);
   padding: 1rem;
 }
@@ -106,7 +106,7 @@
 
 .errorItem {
   font-size: 0.8125rem;
-  color: #7f1d1d;
+  color: var(--color-error-text);
   line-height: 1.4;
 }
 

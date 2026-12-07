@@ -1,332 +1,109 @@
 import { SITE_CONFIG } from '@/config/site.js';
-import { LIMITS } from '@/config/limits.js';
-import { TOOLS_REGISTRY } from '@/config/tools.js';
-import { ToolCard } from '@/components/common/tool-card.jsx';
-import { Button } from '@/components/common/button.jsx';
-import { Icon } from '@/components/common/icon.jsx';
-import { MoonVisual } from '@/components/home/moon-visual.jsx';
-import { Starfield } from '@/components/home/starfield.jsx';
-import { EmberWaves } from '@/components/home/ember-waves.jsx';
+import { COMPANY_PRODUCTS } from '@/config/products.js';
+import { ResponsiveHeroBanner } from '@/components/ui/responsive-hero-banner.jsx';
+import { ProductCard } from '@/components/home/product-card.jsx';
+import { AudienceSection } from '@/components/home/audience-section.jsx';
 import styles from './page.module.css';
 
 export const metadata = {
-  title: SITE_CONFIG.name,
+  title: {
+    absolute: 'DevSaathi Labs — with you, with your dreams.',
+  },
+  description:
+    'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
 };
 
 export default function HomePage() {
-  const supportedTools = TOOLS_REGISTRY.filter((tool) => tool.status === 'available');
+  const availableProducts = COMPANY_PRODUCTS.filter(
+    (item) => item.status === 'live' || item.status === 'available',
+  );
+  const isSingleProduct = availableProducts.length === 1;
+  const hasAdditionalProducts = availableProducts.length > 1;
 
   return (
     <div className={styles.page}>
-      {/* 1. Pure White DevSaathi Labs Hero Section */}
-      <section className={styles.heroSection} aria-labelledby="hero-title">
-        <EmberWaves />
-        <div className={styles.heroContainer}>
-          <div className={styles.heroContent}>
-            <div className={styles.brandEyebrow}>
-              <span className={styles.energyDot} aria-hidden="true" />
-              <span>DevSaathi Labs &middot; Browser-First Document Suite</span>
-            </div>
+      {/* SECTION 1-4 — Header & Hero Banner */}
+      <ResponsiveHeroBanner />
 
-            <h1 id="hero-title" className={styles.heroTitle}>
-              <span className={styles.headlineLine}>Your reliable partner for</span>
-              <span className={styles.headlineLine}>
-                <em className={styles.editorialHighlight}>late nights</em> and{' '}
-                <span className={styles.noWrap}>tight deadlines.</span>
-              </span>
-            </h1>
-
-            <p className={styles.heroSubtitle}>
-              Your documents. One focused workspace.
-            </p>
-
-            <div className={styles.heroActions}>
-              <Button href="/smart-assignment" variant="primary" size="lg">
-                <span>Open Smart Assignment</span>
-                <Icon name="arrow-right" size={16} />
-              </Button>
-              <Button href="/tools" variant="secondary" size="lg">
-                Explore PDF Tools
-              </Button>
-            </div>
-          </div>
-
-          <div className={styles.heroVisual}>
-            <div className={styles.celestialStage}>
-              <Starfield />
-              <MoonVisual />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Supported Document Tools Section */}
-      <section id="tools" className={styles.toolsSection} aria-labelledby="tools-heading">
+      {/* SECTION 5 — Product Discovery */}
+      <section id="products" className={styles.productsSection} aria-labelledby="products-heading">
         <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <div className={styles.sectionPill}>WORKSPACE UTILITIES</div>
-            <h2 id="tools-heading" className={styles.sectionTitle}>
-              Document tools engineered for reliability
+          <header className={styles.sectionHeader}>
+            <span className={styles.sectionIndex}>OUR PRODUCTS</span>
+            <h2 id="products-heading" className={styles.sectionTitle}>
+              Tools that make everyday work simpler.
             </h2>
-            <p className={styles.sectionSubtitle}>
-              Single-purpose PDF utilities that execute directly inside your browser memory. No queues, no subscriptions, and zero file transfers.
+            <p className={styles.sectionCopy}>
+              Practical digital products built for students and professionals.
             </p>
-          </div>
+          </header>
 
-          <div className={styles.toolsGrid}>
-            {supportedTools.map((tool) => (
-              <ToolCard key={tool.id} tool={tool} />
+          <div
+            className={
+              isSingleProduct ? styles.productCatalogFeatured : styles.productCatalogGrid
+            }
+          >
+            {availableProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                variant={isSingleProduct ? 'featured' : 'grid'}
+              />
             ))}
           </div>
 
-          <div className={styles.allToolsLinkRow}>
-            <Button href="/tools" variant="outline" size="md">
-              All tools
-              <Icon name="arrow-right" size={14} />
-            </Button>
-          </div>
+          {/* Future Product Collection */}
+          {!hasAdditionalProducts && (
+            <div className={styles.futureCollection}>
+              <h3 className={styles.futureHeading}>ParisarLekhan is just the first.</h3>
+              <p className={styles.futureText}>
+                More independent digital tools are in development.
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 3. Three-Step How It Works Section */}
-      <section id="how-it-works" className={styles.stepsSection} aria-labelledby="how-it-works-heading">
+      {/* SECTION 7 — Audience */}
+      <AudienceSection />
+
+      {/* SECTION 8 — About & Company Philosophy */}
+      <section id="about" className={styles.aboutSection} aria-labelledby="about-heading">
         <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <h2 id="how-it-works-heading" className={styles.sectionTitle}>
-              Simple, transparent, in-browser process
+          <div className={styles.aboutInner}>
+            <span className={styles.aboutEyebrow}>ABOUT</span>
+            <h2 id="about-heading" className={styles.aboutHeadline}>
+              Technology should serve people.
             </h2>
-            <p className={styles.sectionSubtitle}>
-              Three intentional steps from selection to finished output.
+            <p className={styles.aboutBody}>
+              Useful software removes unnecessary complexity, saves time, and lets you focus on what matters.
             </p>
-          </div>
-
-          <div className={styles.stepsGrid}>
-            <div className={styles.stepCard}>
-              <div className={styles.stepNumber}>01</div>
-              <h3 className={styles.stepTitle}>Select or Drop Files</h3>
-              <p className={styles.stepText}>
-                Choose documents or drag them directly into the tool dropzone. Files are validated locally for signatures, corrupt streams, and size limits.
-              </p>
-            </div>
-
-            <div className={styles.stepCard}>
-              <div className={styles.stepNumber}>02</div>
-              <h3 className={styles.stepTitle}>Configure &amp; Preview</h3>
-              <p className={styles.stepText}>
-                Set page ranges, rotate angles, adjust overlay text, or arrange document sequence. Visual thumbnails preview your changes before applying.
-              </p>
-            </div>
-
-            <div className={styles.stepCard}>
-              <div className={styles.stepNumber}>03</div>
-              <h3 className={styles.stepTitle}>Process &amp; Save</h3>
-              <p className={styles.stepText}>
-                The client engine compiles your output in browser RAM. Verify before/after metrics and download your finished document immediately.
-              </p>
+            <div className={styles.aboutSignatureRow}>
+              <span className={styles.aboutAccentRule} aria-hidden="true" />
+              <span className={styles.aboutSignature}>with you, with your dreams.</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 4. Privacy & Document-Handling Architecture */}
-      <section className={styles.privacySection} aria-labelledby="privacy-heading">
+      {/* SECTION 9 — Compact Contact Band */}
+      <section id="contact" className={styles.contactSection} aria-labelledby="contact-heading">
         <div className={styles.container}>
-          <div className={styles.privacyCard}>
-            <div className={styles.privacyHeader}>
-              <h2 id="privacy-heading" className={styles.privacyTitle}>
-                Your documents never leave your machine
+          <div className={styles.contactBar}>
+            <div className={styles.contactCopyCol}>
+              <span className={styles.sectionIndex}>CONTACT</span>
+              <h2 id="contact-heading" className={styles.contactHeading}>
+                Have a problem worth solving?
               </h2>
-              <p className={styles.privacyDesc}>
-                Most web-based PDF converters upload your confidential agreements, academic records, and identification documents to remote cloud servers. ParisarLekhan works differently.
-              </p>
             </div>
 
-            <div className={styles.privacyGrid}>
-              <div className={styles.privacyFeature}>
-                <div className={styles.featureIcon}>
-                  <Icon name="lock" size={20} />
-                </div>
-                <h3 className={styles.featureTitle}>100% In-Memory Execution</h3>
-                <p className={styles.featureText}>
-                  File reading, stream decoding, and rendering occur in browser memory using HTML5 Typed Arrays.
-                </p>
-              </div>
-
-              <div className={styles.privacyFeature}>
-                <div className={styles.featureIcon}>
-                  <Icon name="shield" size={20} />
-                </div>
-                <h3 className={styles.featureTitle}>Zero Network Transmission</h3>
-                <p className={styles.featureText}>
-                  Your documents, filenames, and contents generate zero outgoing HTTP requests. Network isolation is verified in our test suites.
-                </p>
-              </div>
-
-              <div className={styles.privacyFeature}>
-                <div className={styles.featureIcon}>
-                  <Icon name="check" size={20} />
-                </div>
-                <h3 className={styles.featureTitle}>Immediate Memory Disposal</h3>
-                <p className={styles.featureText}>
-                  Object URLs are revoked upon download, and canvas buffers are cleared immediately when tabs or tools close.
-                </p>
-              </div>
-            </div>
-
-            <div className={styles.privacyFooter}>
-              <span>Want complete details?</span>
-              <a href="/privacy" className={styles.privacyLink}>
-                Read our full Privacy Policy &amp; Hosting Disclosures &rarr;
+            <div className={styles.contactActions}>
+              <a href="/contact" className={styles.contactPrimaryBtn}>
+                <span>Contact DevSaathi Labs &rarr;</span>
               </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Practical Use Cases Section */}
-      <section className={styles.useCasesSection} aria-labelledby="usecases-heading">
-        <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <h2 id="usecases-heading" className={styles.sectionTitle}>
-              Designed for daily academic &amp; professional utility
-            </h2>
-            <p className={styles.sectionSubtitle}>
-              Focused tools for situations where privacy, simplicity, and speed are essential.
-            </p>
-          </div>
-
-          <div className={styles.useCasesGrid}>
-            <div className={styles.useCaseCard}>
-              <div className={styles.useCaseTag}>Students &amp; Researchers</div>
-              <h3 className={styles.useCaseTitle}>Thesis, Coursework &amp; Lecture Notes</h3>
-              <p className={styles.useCaseText}>
-                Combine scanned handwritten assignments into organized PDFs, extract specific journal reference pages, and number project submissions cleanly.
-              </p>
-            </div>
-
-            <div className={styles.useCaseCard}>
-              <div className={styles.useCaseTag}>Professionals &amp; Freelancers</div>
-              <h3 className={styles.useCaseTitle}>Invoices, Proposals &amp; Reports</h3>
-              <p className={styles.useCaseText}>
-                Resize documents to standard A4 or Letter sizes, convert image receipts into unified PDF packets, and apply confidential status stamps.
-              </p>
-            </div>
-
-            <div className={styles.useCaseCard}>
-              <div className={styles.useCaseTag}>Privacy-Sensitive Work</div>
-              <h3 className={styles.useCaseTitle}>Financial &amp; Legal Records</h3>
-              <p className={styles.useCaseText}>
-                Organize bank statements, tax forms, and legal agreements without risking third-party data scraping or cloud storage exposures.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Brand Storytelling & Philosophy Section (Saathi Terracotta Warmth) */}
-      <section className={styles.philosophySection} aria-labelledby="philosophy-heading">
-        <div className={styles.container}>
-          <div className={styles.philosophyCard}>
-            <div className={styles.philosophyContent}>
-              <div className={styles.philosophyPill}>
-                <span>DevSaathi Labs &middot; with you, with your dreams</span>
-              </div>
-              <h2 id="philosophy-heading" className={styles.philosophyTitle}>
-                Quiet guidance through every phase.
-              </h2>
-              <blockquote className={styles.philosophyQuote}>
-                &ldquo;The moon changes its phases, yet never disappears. It continues to reflect light through every phase.&rdquo;
-              </blockquote>
-              <p className={styles.philosophyText}>
-                Work is not always linear. Projects evolve, requirements shift, and documents pass through draft, review, and final release. ParisarLekhan is built by DevSaathi Labs to be a steady companion across each phase&mdash;resilient, dependable, and unobtrusive.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Operational Limits Transparency & FAQ Section */}
-      <section id="faq" className={styles.faqSection} aria-labelledby="faq-heading">
-        <div className={styles.container}>
-          <div className={styles.sectionHeader}>
-            <h2 id="faq-heading" className={styles.sectionTitle}>
-              Platform boundaries and common questions
-            </h2>
-            <p className={styles.sectionSubtitle}>
-              Honest specifications on browser memory limits, encryption standards, and format handling.
-            </p>
-          </div>
-
-          {/* Limits Metrics */}
-          <div className={styles.limitsStats}>
-            <div className={styles.statBox}>
-              <span className={styles.statNum}>{Math.round(LIMITS.MAX_FILE_SIZE_BYTES / (1024 * 1024))} MB</span>
-              <span className={styles.statLabel}>Single File Limit</span>
-            </div>
-            <div className={styles.statBox}>
-              <span className={styles.statNum}>{LIMITS.MAX_PAGE_COUNT}</span>
-              <span className={styles.statLabel}>Max Document Pages</span>
-            </div>
-            <div className={styles.statBox}>
-              <span className={styles.statNum}>{LIMITS.MAX_MERGE_FILE_COUNT}</span>
-              <span className={styles.statLabel}>Batch Merge Limit</span>
-            </div>
-            <div className={styles.statBox}>
-              <span className={styles.statNum}>100%</span>
-              <span className={styles.statLabel}>In-Browser Memory</span>
-            </div>
-          </div>
-
-          <div className={styles.faqList}>
-            <div className={styles.faqItem}>
-              <h3 className={styles.faqQuestion}>Why are password-protected PDFs rejected?</h3>
-              <p className={styles.faqAnswer}>
-                ParisarLekhan operates 100% inside your web browser. Standard ISO 32000-1 AES-256 encryption requires native cryptographic subsystems that cannot yet be reliably or safely executed in pure JavaScript without potential security flaws or heavy unverified binaries. We refuse to upload your password or document to an external cloud server to unlock it.
-              </p>
-            </div>
-
-            <div className={styles.faqItem}>
-              <h3 className={styles.faqQuestion}>Why did my compressed PDF not shrink in file size?</h3>
-              <p className={styles.faqAnswer}>
-                Unlike web tools that silently rasterize your vector pages into low-resolution pictures or fake their compression metrics, ParisarLekhan compares exact before-and-after bytes. In structural mode, if your document already uses optimized streams, resaving it cannot safely reduce it further. We honestly disclose when no savings are achieved rather than corrupting your file.
-              </p>
-            </div>
-
-            <div className={styles.faqItem}>
-              <h3 className={styles.faqQuestion}>What happens if my document exceeds 50 MB or 300 pages?</h3>
-              <p className={styles.faqAnswer}>
-                To prevent your browser tab from crashing due to memory limits, documents exceeding 50 MB or 300 pages are stopped at file intake. If you have a large book or research thesis, we recommend splitting it into chapters or using the Split PDF tool on smaller batches.
-              </p>
-            </div>
-
-            <div className={styles.faqItem}>
-              <h3 className={styles.faqQuestion}>Which browsers and devices are supported?</h3>
-              <p className={styles.faqAnswer}>
-                ParisarLekhan is designed for modern browsers with Web Workers and HTML5 Canvas support. This includes Google Chrome (v90+), Mozilla Firefox (v90+), Microsoft Edge (v90+), and Apple Safari (v15+) on desktop, tablet, and mobile devices.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Final Call to Action */}
-      <section className={styles.ctaSection} aria-labelledby="cta-heading">
-        <div className={styles.container}>
-          <div className={styles.ctaCard}>
-            <h2 id="cta-heading" className={styles.ctaTitle}>
-              Process documents locally on your device
-            </h2>
-            <p className={styles.ctaText}>
-              No sign-up required. Select any tool to begin working immediately in your browser.
-            </p>
-            <div className={styles.ctaActions}>
-              <Button href="/tools" variant="primary" size="lg">
-                <span>Open PDF Tools</span>
-                <Icon name="arrow-right" size={16} />
-              </Button>
-              <Button href="/feedback" variant="outline" size="lg">
-                Share Beta Feedback
-              </Button>
+              <a href={`mailto:${SITE_CONFIG.supportEmail}`} className={styles.contactEmail}>
+                {SITE_CONFIG.supportEmail}
+              </a>
             </div>
           </div>
         </div>

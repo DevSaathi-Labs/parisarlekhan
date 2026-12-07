@@ -14,7 +14,7 @@ export function ToolCard({ tool }) {
     <a
       href={`/tools/${tool.slug}`}
       className={styles.card}
-      style={{ '--tool-accent': tool.iconFg || '#1D4ED8' }}
+      style={{ '--tool-accent': tool.iconFg || '#0042FF' }}
       aria-label={`${tool.name}${ariaStatus} — ${tool.description}`}
     >
       <div className={styles.header}>

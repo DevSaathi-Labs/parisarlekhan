@@ -82,7 +82,7 @@
 
 .selectedCard {
   border-color: var(--color-primary);
-  background-color: rgba(2, 132, 199, 0.05);
+  background-color: rgba(0, 66, 255, 0.05);
 }
 
 .canvasWrapper {

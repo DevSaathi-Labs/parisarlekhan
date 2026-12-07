@@ -1,0 +1,89 @@
+.radiogroup {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9999px;
+  background-color: var(--ds-black);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  flex-shrink: 0;
+  isolation: isolate;
+}
+
+.activeIndicator {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.36s cubic-bezier(0.34, 1.45, 0.64, 1),
+    background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.optionBtn {
+  position: relative;
+  z-index: 1;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.52);
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.optionBtn:hover {
+  color: var(--ds-white);
+}
+
+.optionBtn:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
+}
+
+.optionActive,
+.optionActive:hover {
+  color: var(--ds-white);
+}
+
+/* Light Mode styling matching clean Light surface palette */
+:global(html[data-theme='light']) .radiogroup {
+  background-color: var(--ds-white);
+  border-color: var(--ds-border);
+}
+
+:global(html[data-theme='light']) .activeIndicator {
+  background-color: var(--ds-light-surface);
+  border-color: var(--ds-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+:global(html[data-theme='light']) .optionBtn {
+  color: var(--ds-text-secondary);
+}
+
+:global(html[data-theme='light']) .optionBtn:hover {
+  color: var(--ds-black);
+}
+
+:global(html[data-theme='light']) .optionActive,
+:global(html[data-theme='light']) .optionActive:hover {
+  color: var(--ds-black);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activeIndicator,
+  .optionBtn {
+    transition: none;
+  }
+}

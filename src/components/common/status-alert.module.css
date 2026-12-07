@@ -35,17 +35,17 @@
 
 .error {
   background-color: var(--color-error-bg);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error-text);
 }
 .error .iconWrap {
   color: var(--color-error);
 }
 
 .warning {
-  background-color: #fefce8;
-  border: 1px solid #fef08a;
-  color: #854d0e;
+  background-color: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
 }
 .warning .iconWrap {
   color: #ca8a04;
@@ -57,5 +57,5 @@
   color: var(--color-text-main);
 }
 .info .iconWrap {
-  color: var(--color-primary);
+  color: var(--ds-accent-ink);
 }

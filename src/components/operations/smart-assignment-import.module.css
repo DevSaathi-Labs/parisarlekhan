@@ -24,7 +24,7 @@
 
 .dropzone:hover {
   border-color: var(--color-cobalt);
-  background-color: rgba(29, 78, 216, 0.03);
+  background-color: rgba(0, 66, 255, 0.04);
 }
 
 .dropzone:focus-visible {
@@ -34,7 +34,7 @@
 
 .dragOver {
   border-color: var(--color-cobalt);
-  background-color: rgba(29, 78, 216, 0.06);
+  background-color: rgba(0, 66, 255, 0.06);
   border-style: solid;
 }
 
@@ -184,7 +184,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-  background-color: rgba(29, 78, 216, 0.1);
+  background-color: rgba(0, 66, 255, 0.1);
   color: var(--color-cobalt);
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
