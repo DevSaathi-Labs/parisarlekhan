@@ -8,7 +8,7 @@ export const FOOTER_COLUMNS = [
     title: 'Products',
     links: [
       { label: 'All Products', href: '/#products' },
-      { label: 'ParisarLekhan', href: 'https://parisarlekhan.vercel.app/' },
+      { label: 'ParisarLekhan', href: '/tools' },
     ],
   },
   {

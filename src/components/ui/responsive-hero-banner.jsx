@@ -194,7 +194,7 @@ export function ResponsiveHeroBanner() {
                 <Icon name="arrow-up-right" size={16} />
               </span>
             </a>
-            <a href="https://parisarlekhan.vercel.app/" className={styles.secondaryBtn}>
+            <a href="/tools" className={styles.secondaryBtn}>
               <span>Meet ParisarLekhan</span>
               <span className={styles.secondaryIcon} aria-hidden="true">
                 <Icon name="chevrons-right" size={16} />

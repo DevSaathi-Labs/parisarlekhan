@@ -180,7 +180,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(parisar.category).toBe('Document productivity');
     expect(parisar.logo).toBe('/logo.png');
     expect(parisar.image).toBe('/images/products/tools-directory.png');
-    expect(parisar.url).toBe('https://parisarlekhan.vercel.app/');
+    expect(parisar.url).toBe('/tools');
     expect(parisar.status).toBe('live');
     expect(parisar.statusLabel).toBe('LIVE');
 
@@ -231,7 +231,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(heroHtml).toContain('Explore our products');
     expect(heroHtml).toContain('href="#products"');
     expect(heroHtml).toContain('Meet ParisarLekhan');
-    expect(heroHtml).toContain('href="https://parisarlekhan.vercel.app/"');
+    expect(heroHtml).toContain('href="/tools"');
 
     expect(heroHtml).toContain('<svg');
     expect(heroHtml).not.toContain('Tool 01');
@@ -306,9 +306,10 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).toContain('Contact DevSaathi Labs');
     expect(html).toContain('feedback.devsaathilabs@gmail.com');
 
-    // Strict same-tab navigation & zero subtool links on "/"
+    // Strict same-tab navigation & zero individual subtool links dumped on "/"
+    expect(html).toContain('href="/tools"');
     expect(html).not.toContain('target="_blank"');
-    expect(html).not.toContain('href="/tools');
+    expect(html).not.toContain('href="/tools/');
     expect(html).not.toContain('href="/smart-assignment');
     expect(html).not.toContain('<canvas');
 
@@ -371,12 +372,12 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(siteFooterHtml).toContain('/#about');
     expect(siteFooterHtml).toContain('/about');
     expect(siteFooterHtml).toContain('/#contact');
-    expect(siteFooterHtml).toContain('https://parisarlekhan.vercel.app/');
+    expect(siteFooterHtml).toContain('href="/tools"');
     expect(siteFooterHtml).toContain('/feedback');
     expect(siteFooterHtml).toContain('/privacy');
     expect(siteFooterHtml).toContain('/terms');
     expect(siteFooterHtml).not.toContain('href="#"');
-    expect(siteFooterHtml).not.toContain('href="/tools"');
+    expect(siteFooterHtml).not.toContain('href="/tools/');
     expect(siteFooterHtml).not.toContain('target="_blank"');
 
     // Pure halftone physics & helper invariants
