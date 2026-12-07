@@ -20,7 +20,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--ds-primary);
+  color: var(--ds-accent-ink);
   background-color: var(--ds-surface-blue);
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm);
@@ -29,8 +29,8 @@
 
 .title {
   font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   color: var(--color-text-main);
   margin-bottom: 0.5rem;
 }
@@ -147,7 +147,7 @@
   background: none;
   border: none;
   font-size: 0.8125rem;
-  color: var(--color-primary);
+  color: var(--ds-accent-ink);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -201,7 +201,7 @@
 }
 
 .resetButton:hover {
-  background-color: #e2e8f0;
+  background-color: var(--ds-border);
 }
 
 @media (max-width: 640px) {

@@ -1,6 +1,7 @@
 import './globals.css';
 import { SITE_CONFIG } from '@/config/site.js';
 import { Navbar } from '@/components/common/navbar.jsx';
+import { SiteFooter } from '@/components/common/site-footer.jsx';
 import styles from './layout.module.css';
 
 export const metadata = {
@@ -12,33 +13,40 @@ export const metadata = {
   description: SITE_CONFIG.description,
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
-      { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
-      { url: '/favicon.png', type: 'image/png' },
+      { url: '/favicon.ico?v=2', sizes: 'any' },
+      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
+      { url: '/favicon-32x32.png?v=2', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-16x16.png?v=2', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon.png?v=2', type: 'image/png' },
     ],
-    shortcut: '/favicon.ico',
-    apple: '/apple-touch-icon.png',
+    shortcut: '/favicon.ico?v=2',
+    apple: '/apple-touch-icon.png?v=2',
   },
   openGraph: {
-    title: SITE_CONFIG.name,
-    description: SITE_CONFIG.description,
+    title: 'DevSaathi Labs — with you, with your dreams.',
+    description:
+      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
     url: SITE_CONFIG.canonicalUrl,
-    siteName: SITE_CONFIG.name,
+    siteName: 'DevSaathi Labs',
     locale: 'en_US',
     type: 'website',
   },
   twitter: {
     card: 'summary',
-    title: SITE_CONFIG.name,
-    description: SITE_CONFIG.description,
+    title: 'DevSaathi Labs — with you, with your dreams.',
+    description:
+      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var k='devsaathi-theme';var m=localStorage.getItem(k)||'dark';if(m!=='dark'&&m!=='light'&&m!=='system'){m='dark';}var r=m==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m;document.documentElement.setAttribute('data-theme',r);document.documentElement.setAttribute('data-theme-mode',m);}catch(e){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-theme-mode','dark');}})();`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" data-theme-mode="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className={styles.body}>
         <Navbar />
 
@@ -46,40 +54,7 @@ export default function RootLayout({ children }) {
           {children}
         </main>
 
-        <footer className={styles.footer}>
-          <div className={styles.footerContainer}>
-            <div className={styles.footerBrandCol}>
-              <span className={styles.footerBrandTitle}>{SITE_CONFIG.name}</span>
-              <p className={styles.footerTagline}>{SITE_CONFIG.description}</p>
-            </div>
-
-            <div className={styles.footerLinksGrid}>
-              <div className={styles.footerCol}>
-                <span className={styles.footerColTitle}>Navigation</span>
-                <ul className={styles.footerLinkList}>
-                  <li><a href="/" className={styles.footerLink}>Home</a></li>
-                  <li><a href="/tools" className={styles.footerLink}>All Tools</a></li>
-                  <li><a href="/about" className={styles.footerLink}>About Us</a></li>
-                  <li><a href="/#how-it-works" className={styles.footerLink}>User Guide</a></li>
-                </ul>
-              </div>
-
-              <div className={styles.footerCol}>
-                <span className={styles.footerColTitle}>Trust &amp; Legal</span>
-                <ul className={styles.footerLinkList}>
-                  <li><a href="/privacy" className={styles.footerLink}>Privacy Policy</a></li>
-                  <li><a href="/terms" className={styles.footerLink}>Terms of Service</a></li>
-                  <li><a href="/feedback" className={styles.footerLink}>Beta Feedback</a></li>
-                  <li><a href="/contact" className={styles.footerLink}>Contact</a></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.footerBottom}>
-            <p>&copy; 2026 ParisarLekhan &middot; DevSaathi Labs &mdash; with you, with your dreams.</p>
-          </div>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

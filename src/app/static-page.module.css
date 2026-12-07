@@ -19,7 +19,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--ds-primary);
+  color: var(--ds-accent-ink);
   background-color: var(--ds-surface-blue);
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-sm);
@@ -28,8 +28,8 @@
 
 .title {
   font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
   color: var(--color-text-main);
   margin-bottom: 0.75rem;
 }
@@ -48,9 +48,9 @@
 
 .sectionTitle {
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-main);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .paragraph {
@@ -71,12 +71,13 @@
 }
 
 .inlineLink {
-  color: var(--color-primary);
+  color: var(--ds-accent-ink);
   text-decoration: underline;
+  overflow-wrap: anywhere;
 }
 
 .inlineLink:hover {
-  color: var(--color-primary-hover);
+  color: var(--ds-link);
 }
 
 .principlesGrid {
@@ -115,6 +116,7 @@
 
 .contactDetails {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   margin: 1.25rem 0;
@@ -132,7 +134,7 @@
 .contactCode {
   font-family: var(--font-mono);
   font-size: 0.875rem;
-  color: var(--color-primary);
+  color: var(--ds-accent-ink);
 }
 
 .contactNote {

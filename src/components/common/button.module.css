@@ -52,14 +52,14 @@
 
 .secondary {
   background-color: var(--ds-surface);
-  color: var(--ds-primary);
-  border-color: var(--ds-primary);
+  color: var(--ds-accent-ink);
+  border-color: var(--ds-accent-ink);
 }
 
 .secondary:hover:not(:disabled) {
   background-color: var(--ds-surface-blue);
-  border-color: var(--ds-primary-hover);
-  color: var(--ds-primary-hover);
+  border-color: var(--ds-accent-ink);
+  color: var(--ds-accent-ink);
 }
 
 .outline {
@@ -80,7 +80,7 @@
 }
 
 .accent:hover:not(:disabled) {
-  background-color: #e3460b;
+  filter: brightness(0.92);
 }
 
 .subtle {

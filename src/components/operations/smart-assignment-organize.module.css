@@ -99,14 +99,14 @@
 }
 
 .cardSelected {
-  border-color: var(--color-cobalt);
-  background-color: rgba(29, 78, 216, 0.03);
+  border-color: var(--ds-cobalt-blue);
+  background-color: rgba(0, 66, 255, 0.04);
 }
 
 .cardDragOver {
-  border-color: var(--color-cyan-hover);
+  border-color: var(--ds-cobalt-blue);
   border-style: dashed;
-  background-color: rgba(6, 182, 212, 0.06);
+  background-color: rgba(0, 66, 255, 0.08);
 }
 
 .cardExcluded {
@@ -133,8 +133,8 @@
 .indexBadge {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-cobalt);
-  background-color: rgba(29, 78, 216, 0.1);
+  color: var(--ds-cobalt-blue);
+  background-color: rgba(0, 66, 255, 0.1);
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
 }
@@ -323,8 +323,8 @@
 }
 
 .adjustBtn:hover {
-  border-color: var(--color-cobalt);
-  background-color: rgba(29, 78, 216, 0.04);
+  border-color: var(--ds-cobalt-blue);
+  background-color: rgba(0, 66, 255, 0.05);
 }
 
 .removeBtn {
@@ -356,7 +356,7 @@
 .modalBackdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.55);
+  background-color: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -374,7 +374,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
 }
 
 .modalCard {

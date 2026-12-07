@@ -1,6 +1,14 @@
 /* Core CSS Reset & Official DevSaathi Labs Design Token System */
 :root {
-  /* OFFICIAL BRAND PALETTE */
+  /* AUTHORITATIVE DEVSATHI LABS BRAND PALETTE (FINAL) */
+  --ds-cobalt-blue: #0042FF;
+  --ds-white: #FFFFFF;
+  --ds-black: #000000;
+  --ds-momentum-orange: #FA500F;
+  --ds-saathi-terracotta: #DE7356;
+  --ds-light-surface: #F5F7FA;
+
+  /* OFFICIAL BRAND TOKEN ALIASES */
   --ds-brand-blue: #0042FF;
   --ds-brand-white: #FFFFFF;
   --ds-brand-black: #000000;
@@ -8,33 +16,38 @@
   --ds-brand-terracotta: #DE7356;
 
   /* PRIMARY SURFACES */
-  --ds-bg: #FFFFFF;
-  --ds-surface: #FFFFFF;
-  --ds-surface-soft: #F5F7FA;
+  --ds-bg: var(--ds-white);
+  --ds-surface: var(--ds-white);
+  --ds-surface-soft: var(--ds-light-surface);
   --ds-surface-blue: #EEF3FF;
+  --ds-dark-surface: var(--ds-black);
 
   /* TYPOGRAPHY */
-  --ds-text-primary: #000000;
+  --ds-text-primary: var(--ds-black);
   --ds-text-secondary: #667085;
-  --ds-text-inverse: #FFFFFF;
+  --ds-text-inverse: var(--ds-white);
 
   /* BORDERS */
   --ds-border: #D0D5DD;
+  --ds-border-subtle: rgba(0, 0, 0, 0.08);
   --ds-control-outline: #7A8699;
 
   /* PRIMARY ACTIONS */
-  --ds-primary: #0042FF;
+  --ds-primary: var(--ds-cobalt-blue);
   --ds-primary-hover: #0036D6;
   --ds-primary-active: #002DB8;
-  --ds-primary-text: #FFFFFF;
+  --ds-primary-text: var(--ds-white);
+  --ds-primary-subtle: rgba(0, 66, 255, 0.08);
 
   /* BRAND ACCENTS */
-  --ds-accent-energy: #FA500F;
-  --ds-accent-human: #DE7356;
+  --ds-accent-energy: var(--ds-momentum-orange);
+  --ds-accent-human: var(--ds-saathi-terracotta);
 
   /* INTERACTIVE STATES */
-  --ds-link: #0042FF;
-  --ds-focus-ring: #0042FF;
+  --ds-link: var(--ds-cobalt-blue);
+  --ds-accent-ink: var(--ds-cobalt-blue);
+  --ds-eyebrow-warm: var(--ds-cobalt-blue);
+  --ds-focus-ring: var(--ds-cobalt-blue);
 
   /* SUPPORTING DARK THEME TOKENS */
   --ds-dark-bg: #0B1020;
@@ -67,14 +80,19 @@
   --color-success-bg: #F0FDF4;
   --color-error: #B91C1C;
   --color-error-bg: #FEF2F2;
+  --color-error-border: #FECACA;
+  --color-error-text: #7F1D1D;
+  --color-warning-bg: #FEFCE8;
+  --color-warning-border: #FEF08A;
+  --color-warning-text: #854D0E;
 
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
 
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Cormorant Garamond", "Georgia", "Cambria", "Times New Roman", Times, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, Menlo, Monaco, monospace;
 
   --color-slate-900: var(--ds-brand-black);
   --color-slate-800: var(--ds-dark-surface);
@@ -89,6 +107,46 @@
 
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  color-scheme: light;
+}
+
+/* Dark theme tokens (default appearance matching landing page obsidian & cobalt palette) */
+html[data-theme='dark'] {
+  --ds-bg: var(--ds-black);
+  --ds-surface: #0A0D14;
+  --ds-surface-soft: #06080D;
+  --ds-surface-blue: rgba(0, 66, 255, 0.16);
+  --ds-text-primary: var(--ds-white);
+  --ds-text-secondary: #AAB4C8;
+  --ds-text-inverse: var(--ds-black);
+  --ds-border: rgba(255, 255, 255, 0.14);
+  --ds-border-subtle: rgba(255, 255, 255, 0.08);
+  --ds-control-outline: rgba(255, 255, 255, 0.28);
+  --ds-primary-subtle: rgba(0, 66, 255, 0.22);
+  --ds-link: #6B92FF;
+  --ds-accent-ink: #6B92FF;
+  --ds-eyebrow-warm: var(--ds-brand-terracotta);
+  --ds-focus-ring: #6B92FF;
+
+  --color-slate-900: var(--ds-white);
+  --color-slate-800: #0A0D14;
+  --color-slate-700: #AAB4C8;
+  --color-cobalt: #6B92FF;
+  --color-accent: #6B92FF;
+
+  --color-success: #4ADE80;
+  --color-success-bg: rgba(21, 128, 61, 0.22);
+  --color-error: #FCA5A5;
+  --color-error-bg: rgba(185, 28, 28, 0.24);
+  --color-error-border: rgba(248, 113, 113, 0.35);
+  --color-error-text: #FECACA;
+  --color-warning-bg: rgba(202, 138, 4, 0.2);
+  --color-warning-border: rgba(250, 204, 21, 0.35);
+  --color-warning-text: #FDE68A;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
 }
 
 *, *::before, *::after {
@@ -101,6 +159,7 @@ html {
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   background-color: var(--ds-bg);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -108,6 +167,10 @@ body {
   background-color: var(--ds-bg);
   color: var(--ds-text-primary);
   line-height: 1.5;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
   display: flex;
   flex-direction: column;

@@ -57,6 +57,15 @@ export const SUPPORTED_ICON_NAMES = Object.freeze([
   'info',
   'file',
   'eye',
+  'graduation-cap',
+  'briefcase-business',
+  'sun',
+  'moon',
+  'moon-star',
+  'monitor',
+  'arrow-up-right',
+  'chevrons-right',
+  'chevrons-down',
 ]);
 
 /**
@@ -461,6 +470,80 @@ export function Icon({ name, size = 20, className = '', ariaLabel }) {
         <svg {...sharedProps}>
           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
           <circle cx="12" cy="12" r="3" />
+        </svg>
+      );
+    case 'graduation-cap':
+      return (
+        <svg {...sharedProps}>
+          <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" />
+          <path d="M22 10v6" />
+          <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />
+        </svg>
+      );
+    case 'briefcase-business':
+      return (
+        <svg {...sharedProps}>
+          <path d="M12 12h.01" />
+          <path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+          <path d="M22 13a18.15 18.15 0 0 1-20 0" />
+          <rect width="20" height="14" x="2" y="6" rx="2" />
+        </svg>
+      );
+    case 'sun':
+      return (
+        <svg {...sharedProps}>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+      );
+    case 'moon':
+      return (
+        <svg {...sharedProps}>
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      );
+    case 'moon-star':
+      return (
+        <svg {...sharedProps}>
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9" />
+          <path d="M20 3v4" />
+          <path d="M22 5h-4" />
+        </svg>
+      );
+    case 'monitor':
+      return (
+        <svg {...sharedProps}>
+          <rect width="20" height="14" x="2" y="3" rx="2" />
+          <line x1="8" x2="16" y1="21" y2="21" />
+          <line x1="12" x2="12" y1="17" y2="21" />
+        </svg>
+      );
+    case 'arrow-up-right':
+      return (
+        <svg {...sharedProps}>
+          <path d="M7 17 17 7" />
+          <path d="M7 7h10v10" />
+        </svg>
+      );
+    case 'chevrons-right':
+      return (
+        <svg {...sharedProps}>
+          <path d="m6 17 5-5-5-5" />
+          <path d="m13 17 5-5-5-5" />
+        </svg>
+      );
+    case 'chevrons-down':
+      return (
+        <svg {...sharedProps}>
+          <path d="m7 6 5 5 5-5" />
+          <path d="m7 13 5 5 5-5" />
         </svg>
       );
     default:

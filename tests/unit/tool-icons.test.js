@@ -12,7 +12,6 @@ import { Icon, SUPPORTED_ICON_NAMES } from '@/components/common/icon.jsx';
 import { ToolIcon } from '@/components/common/tool-icon.jsx';
 import { ToolCard } from '@/components/common/tool-card.jsx';
 import { ToolShell } from '@/components/common/tool-shell.jsx';
-import HomePage from '@/app/page.jsx';
 import ToolsDirectoryPage from '@/app/tools/page.jsx';
 
 function hexToRgb(hex) {
@@ -121,13 +120,12 @@ describe('Research-Informed Tool Icon Design System', () => {
     expect(wordToPdf).not.toBe(pdfToWord);
   });
 
-  it('renders identical format-tinted icons across ToolCard, ToolShell header, HomePage, and ToolsDirectoryPage', () => {
-    const homeHtml = renderToStaticMarkup(React.createElement(HomePage));
+  it('renders identical format-tinted icons across ToolCard, ToolShell header, and ToolsDirectoryPage', () => {
     const toolsHtml = renderToStaticMarkup(React.createElement(ToolsDirectoryPage));
 
-    expect(homeHtml).toContain('data-icon-category="word"');
-    expect(homeHtml).toContain('data-icon-category="excel"');
-    expect(homeHtml).toContain('data-icon-category="powerpoint"');
+    expect(toolsHtml).toContain('data-icon-category="word"');
+    expect(toolsHtml).toContain('data-icon-category="excel"');
+    expect(toolsHtml).toContain('data-icon-category="powerpoint"');
     expect(toolsHtml).toContain('data-icon-category="security"');
 
     // Verify all 24 cards & detail shells render cleanly with status independence

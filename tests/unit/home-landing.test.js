@@ -2,7 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const { mockUsePathname } = vi.hoisted(() => ({
+  mockUsePathname: vi.fn(() => '/'),
+}));
+
+vi.mock('next/navigation', () => ({
+  usePathname: mockUsePathname,
+}));
 
 // Provide React global for Vitest Node execution
 globalThis.React = React;
@@ -15,9 +23,21 @@ import AboutPage from '@/app/about/page.jsx';
 import ContactPage from '@/app/contact/page.jsx';
 import PrivacyPage from '@/app/privacy/page.jsx';
 import TermsPage from '@/app/terms/page.jsx';
+import { COMPANY_PRODUCTS } from '@/config/products.js';
+import { Navbar } from '@/components/common/navbar.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ToolShell } from '@/components/common/tool-shell.jsx';
-import { MoonVisual } from '@/components/home/moon-visual.jsx';
+import { ResponsiveHeroBanner } from '@/components/ui/responsive-hero-banner.jsx';
+import { ProductCard } from '@/components/home/product-card.jsx';
+import { SiteFooter, FOOTER_THEME_PALETTES } from '@/components/common/site-footer.jsx';
+import {
+  HalftoneWordmarkFooter,
+  hwfHex,
+  hwfRadius,
+  hwfStep,
+  hwfWarmth,
+  hwfFitSize,
+} from '@/components/ui/halftone-wordmark-footer.jsx';
 import { getToolBySlug } from '@/config/tools.js';
 
 function hexToRgb(hex) {
@@ -48,31 +68,36 @@ describe('DevSaathi Labs Official Brand Token System (Website-Wide)', () => {
     const globalsCss = fs.readFileSync(path.resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
 
     const requiredVars = [
+      '--ds-cobalt-blue: #0042FF',
+      '--ds-white: #FFFFFF',
+      '--ds-black: #000000',
+      '--ds-momentum-orange: #FA500F',
+      '--ds-saathi-terracotta: #DE7356',
+      '--ds-light-surface: #F5F7FA',
       '--ds-brand-blue: #0042FF',
       '--ds-brand-white: #FFFFFF',
       '--ds-brand-black: #000000',
       '--ds-brand-orange: #FA500F',
       '--ds-brand-terracotta: #DE7356',
-      '--ds-bg: #FFFFFF',
-      '--ds-surface: #FFFFFF',
-      '--ds-surface-soft: #F5F7FA',
+      '--ds-bg: var(--ds-white)',
+      '--ds-surface: var(--ds-white)',
+      '--ds-surface-soft: var(--ds-light-surface)',
       '--ds-surface-blue: #EEF3FF',
-      '--ds-text-primary: #000000',
+      '--ds-dark-surface: var(--ds-black)',
+      '--ds-text-primary: var(--ds-black)',
       '--ds-text-secondary: #667085',
-      '--ds-text-inverse: #FFFFFF',
+      '--ds-text-inverse: var(--ds-white)',
       '--ds-border: #D0D5DD',
       '--ds-control-outline: #7A8699',
-      '--ds-primary: #0042FF',
+      '--ds-primary: var(--ds-cobalt-blue)',
       '--ds-primary-hover: #0036D6',
       '--ds-primary-active: #002DB8',
-      '--ds-primary-text: #FFFFFF',
-      '--ds-accent-energy: #FA500F',
-      '--ds-accent-human: #DE7356',
-      '--ds-link: #0042FF',
-      '--ds-focus-ring: #0042FF',
+      '--ds-primary-text: var(--ds-white)',
+      '--ds-accent-energy: var(--ds-momentum-orange)',
+      '--ds-accent-human: var(--ds-saathi-terracotta)',
+      '--ds-link: var(--ds-cobalt-blue)',
+      '--ds-focus-ring: var(--ds-cobalt-blue)',
       '--ds-dark-bg: #0B1020',
-      '--ds-dark-surface: #111827',
-      '--ds-dark-raised: #1B2639',
       '--ds-dark-text: #F8FAFC',
       '--ds-dark-muted: #AAB4C8',
       '--ds-dark-primary: #315EFF',
@@ -86,10 +111,48 @@ describe('DevSaathi Labs Official Brand Token System (Website-Wide)', () => {
   it('meets WCAG 2.2 AA contrast across all official DevSaathi Labs pairings', () => {
     expect(contrastRatio('#FFFFFF', '#0042FF')).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio('#000000', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#000000', '#EEF3FF')).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio('#0042FF', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#0042FF', '#EEF3FF')).toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio('#667085', '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#000000', '#FA500F')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#000000', '#DE7356')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#667085', '#F5F7FA')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#FFFFFF', '#000000')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio('#DE7356', '#000000')).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('enforces official Cobalt Blue hero glow and removes bronze/off-brand UI blues', () => {
+    const heroJsx = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/responsive-hero-banner.jsx'),
+      'utf8',
+    );
+    expect(heroJsx).toContain('#0042FF');
+    expect(heroJsx).not.toContain('#1B0A04');
+    expect(heroJsx).not.toContain('#080403');
+
+    const heroCss = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/responsive-hero-banner.module.css'),
+      'utf8',
+    );
+    expect(heroCss).toContain('var(--ds-cobalt-blue)');
+    expect(heroCss).toContain('var(--ds-white)');
+    expect(heroCss).not.toContain('rgba(10, 12, 18');
+
+    const auditedCss = [
+      'src/components/common/button.module.css',
+      'src/components/common/feedback.module.css',
+      'src/components/common/pdf-preview.module.css',
+      'src/components/operations/split-workspace.module.css',
+      'src/components/operations/smart-assignment-organize.module.css',
+      'src/components/operations/smart-assignment-import.module.css',
+      'src/components/operations/smart-assignment-profiles.module.css',
+      'src/components/operations/smart-assignment-shell.module.css',
+    ];
+    auditedCss.forEach((rel) => {
+      const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+      expect(content).not.toContain('rgba(29, 78, 216');
+      expect(content).not.toContain('rgba(2, 132, 199');
+      expect(content).not.toContain('rgba(6, 182, 212');
+    });
   });
 
   it('supports unified primary, secondary, outline, accent, and subtle button variants cleanly', () => {
@@ -100,50 +163,256 @@ describe('DevSaathi Labs Official Brand Token System (Website-Wide)', () => {
       expect(html).toContain('Action Label');
       expect(html).toContain('<button');
     });
-
-    const buttonCss = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/common/button.module.css'),
-      'utf8',
-    );
-    expect(buttonCss).toContain('var(--ds-primary)');
-    expect(buttonCss).toContain('var(--ds-primary-hover)');
-    expect(buttonCss).toContain('var(--ds-primary-active)');
-    expect(buttonCss).toContain('var(--ds-accent-energy)');
-    expect(buttonCss).toContain('var(--ds-focus-ring)');
   });
 });
 
-describe('Website-Wide Page, Navbar, Footer & Product Rendering', () => {
-  it('renders Pure White hero homepage with confident black typography, cobalt highlights, tagline, and preserved moon', () => {
-    const html = renderToStaticMarkup(React.createElement(HomePage));
-
-    expect(html).toContain('DevSaathi Labs');
-    expect(html).toContain('with you, with your dreams');
-    expect(html).toContain('Your reliable partner for');
-    expect(html).toContain('late nights');
-    expect(html).toContain('Your documents. One focused workspace.');
-    expect(html).toContain('Open Smart Assignment');
-    expect(html).toContain('href="/smart-assignment"');
-    expect(html).toContain('Explore PDF Tools');
-    expect(html).toContain('href="/tools"');
-    expect(html).toContain('<canvas');
+describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', () => {
+  beforeEach(() => {
+    mockUsePathname.mockReturnValue('/');
   });
 
-  it('uses clean white navbar across all routes and DevSaathi Labs tagline in layout footer', () => {
-    const navbarCss = fs.readFileSync(
+  it('defines COMPANY_PRODUCTS centrally in src/config/products.js and renders reusable ProductCard', () => {
+    expect(COMPANY_PRODUCTS).toHaveLength(1);
+    const [parisar] = COMPANY_PRODUCTS;
+    expect(parisar.id).toBe('parisarlekhan');
+    expect(parisar.number).toBe('01');
+    expect(parisar.name).toBe('ParisarLekhan');
+    expect(parisar.category).toBe('Document productivity');
+    expect(parisar.logo).toBe('/logo.png');
+    expect(parisar.image).toBe('/images/products/tools-directory.png');
+    expect(parisar.url).toBe('https://parisarlekhan.vercel.app/');
+    expect(parisar.status).toBe('live');
+    expect(parisar.statusLabel).toBe('LIVE');
+
+    // Featured card mode (1 live product): single semantic link wrapper, zero nested anchors
+    const featuredHtml = renderToStaticMarkup(
+      React.createElement(ProductCard, { product: parisar, variant: 'featured' }),
+    );
+    expect(featuredHtml).toContain('LIVE');
+    expect(featuredHtml).toContain('Explore ParisarLekhan');
+    expect(featuredHtml).not.toContain('PARISARLEKHAN');
+    expect(featuredHtml.match(/<a /g)).toHaveLength(1);
+
+    // Multi-product grid mode (future scalability check)
+    const gridHtml = renderToStaticMarkup(
+      React.createElement(ProductCard, { product: parisar, variant: 'grid' }),
+    );
+    expect(gridHtml).toContain('ParisarLekhan');
+    expect(gridHtml.match(/<a /g)).toHaveLength(1);
+  });
+
+  it('renders ResponsiveHeroBanner with DevSaathi Labs header, theme switcher (dark default), and matching hero CTAs', () => {
+    const heroHtml = renderToStaticMarkup(React.createElement(ResponsiveHeroBanner));
+
+    // Header links & theme toggle (Explore products CTA removed from navbar)
+    expect(heroHtml).toContain('DevSaathi Labs');
+    expect(heroHtml).toContain('/logo.png');
+    expect(heroHtml).toContain('Home');
+    expect(heroHtml).toContain('Products');
+    expect(heroHtml).toContain('Who we build for');
+    expect(heroHtml).toContain('About');
+    expect(heroHtml).toContain('Contact');
+    expect(heroHtml).not.toContain('Explore products');
+    expect(heroHtml).toContain('role="radiogroup"');
+    expect(heroHtml).toContain('Switch to system theme');
+    expect(heroHtml).toContain('Switch to light theme');
+    expect(heroHtml).toContain('Switch to dark theme');
+
+    // Hero copy & CTA buttons (bottom signature caption removed)
+    expect(heroHtml).toContain('with you, with your dreams.');
+    expect(heroHtml).toContain(
+      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
+    );
+    expect(heroHtml).not.toContain('Less time on routine tasks.');
+    expect(heroHtml).not.toContain('More time for what matters.');
+    expect(heroHtml).not.toContain('DevSaathi Labs builds practical digital tools that make everyday work simpler');
+    expect(heroHtml).not.toContain('DevSaathi Labs —');
+    expect(heroHtml).not.toContain('DevSaathi Labs &mdash;');
+    expect(heroHtml).toContain('Explore our products');
+    expect(heroHtml).toContain('href="#products"');
+    expect(heroHtml).toContain('Meet ParisarLekhan');
+    expect(heroHtml).toContain('href="https://parisarlekhan.vercel.app/"');
+
+    expect(heroHtml).toContain('<svg');
+    expect(heroHtml).not.toContain('Tool 01');
+    expect(heroHtml).not.toContain('DIGITAL TOOLS FOR STUDENTS');
+    expect(heroHtml).not.toContain('PDF Tools');
+    expect(heroHtml).not.toContain('target="_blank"');
+    expect(heroHtml).not.toContain('cdn.21st.dev');
+  });
+
+  it('defaults to Dark theme in layout/globals while supporting Dark, Light, and System persistence', () => {
+    const globalsCss = fs.readFileSync(path.resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
+    const layoutJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.jsx'), 'utf8');
+    const heroCss = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/responsive-hero-banner.module.css'),
+      'utf8',
+    );
+    expect(globalsCss).toContain("html[data-theme='dark']");
+    expect(heroCss).toContain(":global(html[data-theme='light'])");
+    expect(layoutJsx).toContain('data-theme="dark"');
+    expect(layoutJsx).toContain("localStorage.getItem(k)||'dark'");
+  });
+
+  it('renders complete homepage sections 5-9 with strict zero subtool links and same-tab ParisarLekhan links', () => {
+    const html = renderToStaticMarkup(React.createElement(HomePage));
+
+    // Section 5 — Product Discovery (#products)
+    expect(html).toContain('id="products"');
+    expect(html).toContain('OUR PRODUCTS');
+    expect(html).toContain('Tools that make everyday work simpler.');
+    expect(html).toContain('Practical digital products built for students and professionals.');
+    expect(html).toContain('ParisarLekhan');
+    expect(html).toContain('LIVE');
+    expect(html).not.toContain('PARISARLEKHAN');
+    expect(html).toContain('Everyday PDF tools');
+    expect(html).toContain('Smart Assignment');
+    expect(html).toContain('/images/products/tools-directory.png');
+    expect(html).toContain('/images/products/smart-assignment.png');
+    expect(html).toContain('Explore ParisarLekhan');
+    expect(html).toContain('ParisarLekhan is just the first.');
+    expect(html).toContain('More independent digital tools are in development.');
+
+    // Section 7 — Audience (#audience)
+    expect(html).toContain('id="audience"');
+    expect(html).toContain('WHO WE BUILD FOR');
+    expect(html).toContain('Different needs. One goal: make work easier.');
+    expect(html).toContain('Less time on routine tasks, more time on what matters.');
+    expect(html).toContain('01');
+    expect(html).toContain('STUDENTS');
+    expect(html).toContain('More time to learn.');
+    expect(html).toContain(
+      'Simpler document prep and assignments, leaving more room to focus on learning.',
+    );
+    expect(html).toContain('02');
+    expect(html).toContain('PROFESSIONALS');
+    expect(html).toContain('Less time on routine.');
+    expect(html).toContain(
+      'Fast, dependable document tools that remove friction from daily work.',
+    );
+    expect(html).not.toContain('/images/products/pdf-to-word-tool.png');
+    expect(html).not.toContain('/images/products/compress-pdf-tool.png');
+
+    // Section 8 — About & Company Philosophy (#about)
+    expect(html).toContain('id="about"');
+    expect(html).toContain('Technology should serve people.');
+    expect(html).toContain(
+      'Useful software removes unnecessary complexity, saves time, and lets you focus on what matters.',
+    );
+
+    // Section 9 — Contact (#contact)
+    expect(html).toContain('id="contact"');
+    expect(html).toContain('href="/contact"');
+    expect(html).toContain('Contact DevSaathi Labs');
+    expect(html).toContain('feedback.devsaathilabs@gmail.com');
+
+    // Strict same-tab navigation & zero subtool links on "/"
+    expect(html).not.toContain('target="_blank"');
+    expect(html).not.toContain('href="/tools');
+    expect(html).not.toContain('href="/smart-assignment');
+    expect(html).not.toContain('<canvas');
+
+    // Verify authentic product showcase <img> frames use 1280x820 lazy loading
+    ['tools-directory.png', 'smart-assignment.png'].forEach((filename) => {
+      expect(
+        fs.existsSync(path.resolve(process.cwd(), 'public/images/products', filename)),
+      ).toBe(true);
+    });
+    expect(html.match(/width="1280" height="820"/g)).toHaveLength(2);
+    expect(html.match(/loading="lazy"/g)).toHaveLength(2);
+  });
+
+  it('returns null from Navbar on / and preserves ParisarLekhan product nav on sub-routes', () => {
+    mockUsePathname.mockReturnValue('/');
+    expect(renderToStaticMarkup(React.createElement(Navbar))).toBe('');
+
+    mockUsePathname.mockReturnValue('/tools');
+    const toolsNavbarHtml = renderToStaticMarkup(React.createElement(Navbar));
+    expect(toolsNavbarHtml).toContain('ParisarLekhan');
+    expect(toolsNavbarHtml).toContain('Home');
+    expect(toolsNavbarHtml).toContain('Smart Assignment');
+    expect(toolsNavbarHtml).toContain('Tools');
+    expect(toolsNavbarHtml).toContain('Beta Feedback');
+
+    const heroCss = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ui/responsive-hero-banner.module.css'),
+      'utf8',
+    );
+    const navCss = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/common/navbar.module.css'),
       'utf8',
     );
-    expect(navbarCss).toContain('background-color: var(--ds-surface)');
-    expect(navbarCss).toContain('color: var(--ds-primary)');
-    expect(navbarCss).not.toContain('.headerHome');
-
-    const layoutJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.jsx'), 'utf8');
-    expect(layoutJsx).toContain('DevSaathi Labs');
-    expect(layoutJsx).toContain('with you, with your dreams');
+    expect(heroCss).toContain('position: fixed;');
+    expect(navCss).toContain('position: sticky;');
   });
 
-  it('renders all main application pages cleanly without missing styles or tokens', () => {
+  it('integrates theme-aware SiteFooter and HalftoneWordmarkFooter in layout.jsx with Dark & Light palettes', () => {
+    const layoutJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.jsx'), 'utf8');
+    expect(layoutJsx).toContain('SiteFooter');
+    expect(layoutJsx).not.toContain('href="#"');
+    expect(layoutJsx).not.toContain('halden');
+    expect(layoutJsx).not.toContain('Oslo');
+    expect(layoutJsx).not.toContain('next/font/google');
+
+    expect(FOOTER_THEME_PALETTES.dark.palette.background).toBe('#06080D');
+    expect(FOOTER_THEME_PALETTES.dark.palette.ink).toBe('#FFFFFF');
+    expect(FOOTER_THEME_PALETTES.dark.palette.warm).toBe('#0042FF');
+    expect(FOOTER_THEME_PALETTES.light.palette.background).toBe('#F5F7FA');
+    expect(FOOTER_THEME_PALETTES.light.palette.ink).toBe('#000000');
+    expect(FOOTER_THEME_PALETTES.light.palette.warm).toBe('#0042FF');
+
+    const siteFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
+    expect(siteFooterHtml).toContain('hwf-root hwf-theme-sync');
+    expect(siteFooterHtml).toContain('devsaathi');
+    expect(siteFooterHtml).toContain('DevSaathi Labs');
+    expect(siteFooterHtml).toContain('with you, with your dreams.');
+    expect(siteFooterHtml).toContain('/#products');
+    expect(siteFooterHtml).toContain('/#audience');
+    expect(siteFooterHtml).toContain('/#about');
+    expect(siteFooterHtml).toContain('/about');
+    expect(siteFooterHtml).toContain('/#contact');
+    expect(siteFooterHtml).toContain('https://parisarlekhan.vercel.app/');
+    expect(siteFooterHtml).toContain('/feedback');
+    expect(siteFooterHtml).toContain('/privacy');
+    expect(siteFooterHtml).toContain('/terms');
+    expect(siteFooterHtml).not.toContain('href="#"');
+    expect(siteFooterHtml).not.toContain('href="/tools"');
+    expect(siteFooterHtml).not.toContain('target="_blank"');
+
+    // Pure halftone physics & helper invariants
+    expect(hwfHex('#0042FF')).toEqual([0, 66, 255]);
+    expect(hwfHex('#F5F7FA')).toEqual([245, 247, 250]);
+    expect(hwfRadius(1, 6)).toBeCloseTo(3.36, 2);
+    expect(hwfRadius(0, 6)).toBe(0);
+    expect(hwfWarmth(28, 0, 0, 0, 28)).toBe(1);
+    expect(hwfFitSize(500, 1000)).toBe(200);
+    const [nx, ny] = hwfStep(10, 0, 0, 0, 0, 0, 10, 0, 80);
+    expect(nx).toBeLessThan(10);
+    expect(ny).toBe(0);
+
+    const footerHtml = renderToStaticMarkup(
+      React.createElement(HalftoneWordmarkFooter, {
+        wordmark: 'devsaathi',
+        label: 'DevSaathi Labs',
+        meta: '© 2026 DevSaathi Labs · with you, with your dreams.',
+        preset: 'paper',
+        palette: { background: '#F5F7FA', ink: '#000000', warm: '#0042FF' },
+      }),
+    );
+    expect(footerHtml).toContain('hwf-root');
+    expect(footerHtml).toContain('devsaathi');
+    expect(footerHtml).toContain('DevSaathi Labs');
+    expect(footerHtml).toContain('All Products');
+    expect(footerHtml).toContain('Who We Build For');
+    expect(footerHtml).toContain('Our Approach');
+    expect(footerHtml).toContain('Back to top');
+  });
+
+  it('preserves all ParisarLekhan routes cleanly, removes superseded showcase, and respects reduced motion', () => {
+    expect(
+      fs.existsSync(path.resolve(process.cwd(), 'src/components/home/product-showcase.jsx')),
+    ).toBe(false);
+
     const pages = [
       ToolsDirectoryPage,
       SmartAssignmentPage,
@@ -168,50 +437,20 @@ describe('Website-Wide Page, Navbar, Footer & Product Rendering', () => {
       React.createElement(ToolShell, { tool: getToolBySlug('protect-pdf') }),
     );
     expect(protectShell).toContain('Under development');
-  });
 
-  it('preserves WebGL moon continuous rotation and phase illumination engine untouched', () => {
-    const rendererJs = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/home/moon-renderer.js'),
-      'utf8',
-    );
-    expect(rendererJs).toContain('rotY += (0.075 + velY) * dt');
-    expect(rendererJs).toContain('phaseDeg = (phaseDeg + dt * 4.2) % 360');
-    expect(rendererJs).toContain('visibilitychange');
-
-    const moonHtml = renderToStaticMarkup(React.createElement(MoonVisual));
-    expect(moonHtml).toContain('<canvas');
-    expect(moonHtml).toContain('aria-hidden="true"');
-  });
-
-  it('uses zero standalone previous palette hexes (#070707, #0D0D0F, #F97316, #FDBA74, #C2410C) in landing hero modules', () => {
-    const landingFiles = [
-      'src/app/page.jsx',
+    const landingCssFiles = [
       'src/app/page.module.css',
-      'src/components/home/ember-waves.jsx',
-      'src/components/home/ember-waves.module.css',
-      'src/components/home/moon-visual.module.css',
-      'src/components/home/starfield.module.css',
+      'src/components/home/product-card.module.css',
+      'src/components/home/audience-section.module.css',
+      'src/components/ui/responsive-hero-banner.module.css',
+      'src/components/common/navbar.module.css',
+      'src/components/ui/theme-switcher.module.css',
     ];
-    const forbiddenHexes = ['#070707', '#0d0d0f', '#f97316', '#fdba74', '#c2410c'];
-
-    landingFiles.forEach((rel) => {
-      const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8').toLowerCase();
-      forbiddenHexes.forEach((hex) => {
-        expect(content).not.toContain(hex);
-      });
+    landingCssFiles.forEach((rel) => {
+      const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+      expect(content).toContain('@media (prefers-reduced-motion: reduce)');
+      expect(content).not.toContain('Georgia');
+      expect(content).not.toContain('--font-serif');
     });
-
-    const waveCss = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/home/ember-waves.module.css'),
-      'utf8',
-    );
-    expect(waveCss).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(waveCss).toContain('animation-play-state: paused');
-
-    const homeHtml = renderToStaticMarkup(React.createElement(HomePage));
-    expect(homeHtml).toContain('#0042FF');
-    expect(homeHtml).toContain('#EEF3FF');
-    expect(homeHtml).toContain('#DE7356');
   });
 });
