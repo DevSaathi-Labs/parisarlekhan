@@ -276,37 +276,52 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     // Section 7 — Audience (#audience)
     expect(html).toContain('id="audience"');
     expect(html).toContain('WHO WE BUILD FOR');
-    expect(html).toContain('Different needs. One goal: make work easier.');
-    expect(html).toContain('Less time on routine tasks, more time on what matters.');
-    expect(html).toContain('01');
-    expect(html).toContain('STUDENTS');
-    expect(html).toContain('More time to learn.');
+    expect(html).toContain('Our aim is to save your time!');
     expect(html).toContain(
-      'Simpler document prep and assignments, leaving more room to focus on learning.',
+      'Practical tools for students and professionals, built around the tasks they do every day.',
     );
-    expect(html).toContain('02');
-    expect(html).toContain('PROFESSIONALS');
-    expect(html).toContain('Less time on routine.');
+    expect(html).toContain('FOR STUDENTS');
+    expect(html).toContain('More room to learn.');
     expect(html).toContain(
-      'Fast, dependable document tools that remove friction from daily work.',
+      'Spend less time preparing documents and assignments, and more time learning.',
     );
+    expect(html).toContain('FOR PROFESSIONALS');
+    expect(html).toContain('Simpler everyday work.');
+    expect(html).toContain(
+      'Handle routine document tasks with less effort and keep your focus on the work ahead.',
+    );
+    expect(html).not.toContain('graduation-cap');
+    expect(html).not.toContain('briefcase-business');
     expect(html).not.toContain('/images/products/pdf-to-word-tool.png');
     expect(html).not.toContain('/images/products/compress-pdf-tool.png');
 
     // Section 8 — About & Company Philosophy (#about)
     expect(html).toContain('id="about"');
+    expect(html).toContain('ABOUT DEVSAATHI LABS');
     expect(html).toContain('Technology should serve people.');
     expect(html).toContain(
-      'Useful software removes unnecessary complexity, saves time, and lets you focus on what matters.',
+      'We build practical digital tools for students and professionals. Each product starts with an everyday task worth making easier. Our goal is simple: reduce unnecessary effort, save time, and make room for what matters.',
     );
+    expect(html).toContain('with you, with your dreams.');
 
     // Section 9 — Contact (#contact)
     expect(html).toContain('id="contact"');
+    expect(html).toContain('Write directly to us.');
+    expect(html).toContain('Do you want tool for your problem/questions or feedback?');
+    expect(html).toContain(
+      'We&#x27;d like to hear from you. Write directly to the DevSaathi Labs team.',
+    );
     expect(html).toContain('href="/contact"');
-    expect(html).toContain('Contact DevSaathi Labs');
+    expect(html).toContain('href="mailto:feedback.devsaathilabs@gmail.com"');
     expect(html).toContain('feedback.devsaathilabs@gmail.com');
+    const pageCss = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/app/page.module.css'),
+      'utf8',
+    );
+    expect(pageCss).toContain('prefers-reduced-motion: reduce');
+    expect(pageCss).not.toContain('.contactBar');
 
-    // Strict same-tab navigation & zero individual subtool links dumped on "/"
+    // Strict same-tab navigation to /tools & zero individual subtool links dumped on "/"
     expect(html).toContain('href="/tools"');
     expect(html).not.toContain('target="_blank"');
     expect(html).not.toContain('href="/tools/');
@@ -428,6 +443,19 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
       const html = renderToStaticMarkup(React.createElement(PageComponent));
       expect(html.length).toBeGreaterThan(200);
     });
+
+    const privacyHtml = renderToStaticMarkup(React.createElement(PrivacyPage));
+    expect(privacyHtml).toContain('Privacy &amp; Data Transparency');
+    expect(privacyHtml).toContain('1. How Your Documents Are Processed');
+    expect(privacyHtml).toContain('2. Information We May Collect');
+    expect(privacyHtml).toContain('3. Cookies and Browser Storage');
+    expect(privacyHtml).toContain('4. Third-Party Services');
+    expect(privacyHtml).toContain('5. Your Privacy and File Safety');
+    expect(privacyHtml).toContain('6. Changes to This Policy');
+    expect(privacyHtml).toContain('7. Contact Us');
+    expect(privacyHtml).toContain('href="mailto:feedback.devsaathilabs@gmail.com"');
+    expect(privacyHtml).toContain('ParisarLekhan is developed by DevSaathi Labs.');
+    expect(privacyHtml).toContain('with you, with your dreams.');
 
     const mergeShell = renderToStaticMarkup(
       React.createElement(ToolShell, { tool: getToolBySlug('merge-pdf') }),
