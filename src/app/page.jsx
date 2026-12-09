@@ -71,12 +71,12 @@ export default function HomePage() {
       <section id="about" className={styles.aboutSection} aria-labelledby="about-heading">
         <div className={styles.container}>
           <div className={styles.aboutInner}>
-            <span className={styles.aboutEyebrow}>ABOUT</span>
+            <span className={styles.aboutEyebrow}>ABOUT DEVSAATHI LABS</span>
             <h2 id="about-heading" className={styles.aboutHeadline}>
               Technology should serve people.
             </h2>
             <p className={styles.aboutBody}>
-              Useful software removes unnecessary complexity, saves time, and lets you focus on what matters.
+              We build practical digital tools for students and professionals. Each product starts with an everyday task worth making easier. Our goal is simple: reduce unnecessary effort, save time, and make room for what matters.
             </p>
             <div className={styles.aboutSignatureRow}>
               <span className={styles.aboutAccentRule} aria-hidden="true" />
@@ -86,20 +86,23 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* SECTION 9 — Compact Contact Band */}
+      {/* SECTION 9 — Contact (#contact) */}
       <section id="contact" className={styles.contactSection} aria-labelledby="contact-heading">
         <div className={styles.container}>
-          <div className={styles.contactBar}>
+          <div className={styles.contactGrid}>
             <div className={styles.contactCopyCol}>
-              <span className={styles.sectionIndex}>CONTACT</span>
+              <span className={styles.contactEyebrow}>Write directly to us.</span>
               <h2 id="contact-heading" className={styles.contactHeading}>
-                Have a problem worth solving?
+                Do you want tool for your problem/questions or feedback?
               </h2>
+              <p className={styles.contactLead}>
+                We&apos;d like to hear from you. Write directly to the DevSaathi Labs team.
+              </p>
             </div>
 
             <div className={styles.contactActions}>
               <a href="/contact" className={styles.contactPrimaryBtn}>
-                <span>Contact DevSaathi Labs &rarr;</span>
+                <span>Write directly to us &rarr;</span>
               </a>
               <a href={`mailto:${SITE_CONFIG.supportEmail}`} className={styles.contactEmail}>
                 {SITE_CONFIG.supportEmail}

@@ -26,7 +26,7 @@ const DEFAULT_COLUMNS = [
     title: 'Products',
     links: [
       { label: 'All Products', href: '/#products' },
-      { label: 'ParisarLekhan', href: '/tools' },
+      { label: 'ParisarLekhan', href: 'https://parisarlekhan.vercel.app/' },
     ],
   },
   {
