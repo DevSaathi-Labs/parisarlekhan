@@ -283,6 +283,7 @@ export function stripMetadataAndThumbnails(pdfDoc) {
   pdfDoc.setKeywords([]);
   pdfDoc.setCreator('');
   pdfDoc.setProducer('');
+  pdfDoc.catalog?.delete(PDFName.of('Metadata'));
   if (pdfDoc.context?.trailerInfo?.Info) {
     delete pdfDoc.context.trailerInfo.Info;
   }

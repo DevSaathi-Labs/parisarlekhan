@@ -61,3 +61,12 @@
 - **Why:** Give every live tool page original, helpful static-HTML content and FAQPage schema to rank without changing tool behaviour.
 - **Verified by:** `npm test` (31/31 files, 305/305 tests), `npm run lint`, `npm run build`, `npm run seo:check`, `npm run smoke`, and `npm run lhci`.
 - **How to roll back:** `git revert HEAD`
+
+### Commit 8: Output leanness, metadata stripping, NOTES.md, & pdf.js verification tests
+- **What changed:**
+  - Updated `stripMetadataAndThumbnails` in `src/utils/pdf-image-recompressor.js` to also delete `/Metadata` XMP stream from `pdfDoc.catalog`.
+  - Added `NOTES.md` documenting why `pdf-lib` does not support Linearization (Fast Web View) and noting `qpdf-WASM` behind a lazy-loaded toggle as a future option.
+  - Added `tests/unit/output-leanness.test.js` verifying Merge, Split, Organize, Rotate, Watermark, Page Numbers, JPG-to-PDF, and Compress PDF outputs open in `pdf.js`, preserve exact page count/order and selectable text, and never exceed input size on Compress.
+- **Why:** Ensure lean, honest, verifiable PDF outputs without faking unsupported features.
+- **Verified by:** `npm test`, `npm run lint`, `npm run build`, `npm run seo:check`, and `npm run smoke`.
+- **How to roll back:** `git revert HEAD`
