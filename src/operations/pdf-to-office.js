@@ -1,7 +1,6 @@
 /**
  * @fileoverview Primary PDF to Office conversion engine.
- * Converts PDF documents into genuine, editable Word (DOCX), PowerPoint (PPTX),
- * and Excel (XLSX) files with truthful warnings and zero server uploads.
+ * Runs PDF.js parsing, layout extraction, and OpenXML ZIP generation in the pdfjs-office worker pool.
  */
 
 import { getPdfjs } from '@/utils/pdf-loader.js';
@@ -11,21 +10,9 @@ import { extractPageTextItems, reconstructSemanticBlocks } from './office/pdf-la
 import { buildDocxPackage } from './office/docx-builder.js';
 import { buildPptxPackage } from './office/pptx-builder.js';
 import { buildXlsxPackage } from './office/xlsx-builder.js';
+import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
+import { getPdfjsOfficePool, hasWorkerSupport } from '@/workers/pool-registry.js';
 
-/**
- * Validates and extracts parsed document model from a PDF file.
- *
- * @param {File | Blob} file
- * @param {Object | any} [optionsOrPdfjs=null] - Options object or injectable PDF.js instance.
- * @param {any} [optionsOrPdfjs.pdfjsInstance] - Injectable PDF.js instance.
- * @param {AbortSignal} [optionsOrPdfjs.signal] - Optional cancellation signal.
- * @returns {Promise<{
- *   numPages: number,
- *   pages: Array<{ pageNumber: number, blocks: any[], textItemsCount: number }>,
- *   warnings: string[],
- *   isScanned: boolean
- * }>}
- */
 export async function parsePdfDocumentModel(file, optionsOrPdfjs = null) {
   if (!file) {
     throw AppError.validation('A valid PDF file is required.');
@@ -34,15 +21,35 @@ export async function parsePdfDocumentModel(file, optionsOrPdfjs = null) {
   const options = (optionsOrPdfjs && typeof optionsOrPdfjs === 'object' && ('getDocument' in optionsOrPdfjs))
     ? { pdfjsInstance: optionsOrPdfjs }
     : (optionsOrPdfjs || {});
-  const pdfjs = options.pdfjsInstance || (await getPdfjs());
   const signal = options.signal || null;
-  const arrayBuffer = await file.arrayBuffer();
+  const onProgress = options.onProgress || null;
 
+  let arrayBuffer = await measureAsync('pdf-to-office', 'file_read', () => file.arrayBuffer(), { sizeBytes: file.size });
+
+  const pool = !options.pdfjsInstance && hasWorkerSupport() ? getPdfjsOfficePool() : null;
+  if (pool) {
+    const model = await measureAsync('pdf-to-office', 'parse', () =>
+      pool.run(
+        'parse-office-model',
+        { buffer: arrayBuffer },
+        {
+          transfer: [arrayBuffer],
+          signal,
+          onProgress: (percent, detail) =>
+            onProgress?.({ current: detail?.current || 0, total: detail?.total || 0, percent }),
+        }
+      )
+    );
+    arrayBuffer = null;
+    return model;
+  }
+
+  const pdfjs = options.pdfjsInstance || (await getPdfjs());
   let loadingTask;
   let pdfDoc;
   try {
     loadingTask = pdfjs.getDocument({ data: arrayBuffer });
-    pdfDoc = await loadingTask.promise;
+    pdfDoc = await measureAsync('pdf-to-office', 'parse', () => loadingTask.promise);
   } catch (err) {
     const msg = (err?.message || '').toLowerCase();
     if (msg.includes('password') || msg.includes('encrypted')) {
@@ -50,59 +57,56 @@ export async function parsePdfDocumentModel(file, optionsOrPdfjs = null) {
     }
     throw AppError.processing('Failed to parse PDF document structure.', { originalError: err });
   }
+  arrayBuffer = null;
 
-  const numPages = pdfDoc.numPages;
-  const pages = [];
-  const warnings = [];
-  let totalTextCount = 0;
+  try {
+    const numPages = pdfDoc.numPages;
+    const pages = [];
+    const warnings = [];
+    let totalTextCount = 0;
 
-  for (let p = 1; p <= numPages; p++) {
-    if (signal?.aborted) {
-      throw AppError.processing('Conversion was cancelled.', 'ERR_OPERATION_CANCELLED');
+    const procToken = perfStart('pdf-to-office', 'process');
+    for (let p = 1; p <= numPages; p++) {
+      if (signal?.aborted) {
+        throw AppError.cancellation('Conversion was cancelled.');
+      }
+
+      const pageProxy = await pdfDoc.getPage(p);
+      try {
+        const { items, hasText } = await extractPageTextItems(pageProxy);
+        totalTextCount += items.length;
+        if (!hasText) {
+          warnings.push(`Page ${p} appears to be an image-only or scanned page with no digital text stream.`);
+        }
+        const blocks = reconstructSemanticBlocks(items);
+        pages.push({ pageNumber: p, blocks, textItemsCount: items.length });
+      } finally {
+        if (pageProxy?.cleanup) {
+          try { pageProxy.cleanup(); } catch { /* ignore */ }
+        }
+      }
+    }
+    perfEnd(procToken, { numPages, totalTextCount });
+
+    const isScanned = totalTextCount === 0;
+    if (isScanned) {
+      warnings.push(
+        'Document contains no digital text streams. Without OCR (Optical Character Recognition), text cannot be reconstructed. Only digital text PDFs are supported for editable Office conversions.'
+      );
     }
 
-    const pageProxy = await pdfDoc.getPage(p);
-    const { items, hasText } = await extractPageTextItems(pageProxy);
-    totalTextCount += items.length;
-
-    if (!hasText) {
-      warnings.push(`Page ${p} appears to be an image-only or scanned page with no digital text stream.`);
+    return { numPages, pages, warnings, isScanned };
+  } finally {
+    if (typeof pdfDoc.destroy === 'function') {
+      try { await pdfDoc.destroy(); } catch { /* ignore */ }
     }
-
-    const blocks = reconstructSemanticBlocks(items);
-    pages.push({
-      pageNumber: p,
-      blocks,
-      textItemsCount: items.length,
-    });
   }
-
-  const isScanned = totalTextCount === 0;
-  if (isScanned) {
-    warnings.push(
-      'Document contains no digital text streams. Without OCR (Optical Character Recognition), text cannot be reconstructed. Only digital text PDFs are supported for editable Office conversions.'
-    );
-  }
-
-  return {
-    numPages,
-    pages,
-    warnings,
-    isScanned,
-  };
 }
 
-/**
- * Converts a PDF file into an editable Microsoft Word (.docx) document.
- *
- * @param {File | Blob} file
- * @param {Object} [options]
- * @param {any} [options.pdfjsInstance]
- * @returns {Promise<{ blob: Blob, pageCount: number, warnings: string[], isScanned: boolean }>}
- */
 export async function convertPdfToWord(file, options = {}) {
   logger.debug('pdf-to-word', 'Starting conversion to DOCX');
-  const { numPages, pages, warnings, isScanned } = await parsePdfDocumentModel(file, options);
+  const { numPages, pages, warnings, isScanned } =
+    options.parsedModel || (await parsePdfDocumentModel(file, options));
 
   if (isScanned) {
     throw AppError.unsupported(
@@ -110,30 +114,26 @@ export async function convertPdfToWord(file, options = {}) {
     );
   }
 
-  const blob = await buildDocxPackage(pages, {
-    title: file.name ? file.name.replace(/\.pdf$/i, '') : 'Converted Document',
+  const title = file.name ? file.name.replace(/\.pdf$/i, '') : 'Converted Document';
+  const pool = !options.pdfjsInstance && hasWorkerSupport() ? getPdfjsOfficePool() : null;
+  const blob = await measureAsync('pdf-to-word', 'save', async () => {
+    if (pool) {
+      const res = await pool.run('build-docx', { pages, title }, { signal: options.signal, onProgress: (percent) => options.onProgress?.({ percent }) });
+      return new Blob([res.buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      });
+    }
+    return buildDocxPackage(pages, { title });
   });
 
   logger.debug('pdf-to-word', 'DOCX generation completed');
-  return {
-    blob,
-    pageCount: numPages,
-    warnings,
-    isScanned,
-  };
+  return { blob, pageCount: numPages, warnings, isScanned };
 }
 
-/**
- * Converts a PDF file into an editable Microsoft PowerPoint (.pptx) presentation.
- *
- * @param {File | Blob} file
- * @param {Object} [options]
- * @param {any} [options.pdfjsInstance]
- * @returns {Promise<{ blob: Blob, slideCount: number, warnings: string[], isScanned: boolean }>}
- */
 export async function convertPdfToPowerPoint(file, options = {}) {
   logger.debug('pdf-to-powerpoint', 'Starting conversion to PPTX');
-  const { numPages, pages, warnings, isScanned } = await parsePdfDocumentModel(file, options);
+  const { numPages, pages, warnings, isScanned } =
+    options.parsedModel || (await parsePdfDocumentModel(file, options));
 
   if (isScanned) {
     throw AppError.unsupported(
@@ -141,30 +141,43 @@ export async function convertPdfToPowerPoint(file, options = {}) {
     );
   }
 
-  const blob = await buildPptxPackage(pages, {
-    title: file.name ? file.name.replace(/\.pdf$/i, '') : 'Converted Presentation',
+  const title = file.name ? file.name.replace(/\.pdf$/i, '') : 'Converted Presentation';
+  const conversionMode = options.conversionMode || 'fast';
+  const pool = !options.pdfjsInstance && hasWorkerSupport() ? getPdfjsOfficePool() : null;
+  const blob = await measureAsync('pdf-to-powerpoint', 'save', async () => {
+    if (pool) {
+      let buffer = null;
+      const transfer = [];
+      if (conversionMode === 'best') {
+        buffer = await file.arrayBuffer();
+        transfer.push(buffer);
+      }
+      const res = await pool.run(
+        'build-pptx',
+        { pages, title, buffer, conversionMode },
+        {
+          transfer,
+          signal: options.signal,
+          onProgress: (percent, detail) =>
+            options.onProgress?.({ current: detail?.current || 0, total: detail?.total || 0, percent }),
+        }
+      );
+      buffer = null;
+      return new Blob([res.buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      });
+    }
+    return buildPptxPackage(pages, { title });
   });
 
   logger.debug('pdf-to-powerpoint', 'PPTX generation completed');
-  return {
-    blob,
-    slideCount: numPages,
-    warnings,
-    isScanned,
-  };
+  return { blob, slideCount: numPages, warnings, isScanned };
 }
 
-/**
- * Converts a PDF file into a Microsoft Excel (.xlsx) workbook by extracting detected tabular structures.
- *
- * @param {File | Blob} file
- * @param {Object} [options]
- * @param {any} [options.pdfjsInstance]
- * @returns {Promise<{ blob: Blob, sheetCount: number, extractedTables: any[], warnings: string[] }>}
- */
 export async function convertPdfToExcel(file, options = {}) {
   logger.debug('pdf-to-excel', 'Starting conversion to XLSX');
-  const { pages, warnings, isScanned } = await parsePdfDocumentModel(file, options);
+  const { pages, warnings, isScanned } =
+    options.parsedModel || (await parsePdfDocumentModel(file, options));
 
   if (isScanned) {
     throw AppError.unsupported(
@@ -180,19 +193,11 @@ export async function convertPdfToExcel(file, options = {}) {
     for (let t = 0; t < pageTables.length; t++) {
       const table = pageTables[t];
       const sheetName = `P${page.pageNumber}_Table${t + 1}`;
-      sheets.push({
-        name: sheetName,
-        rows: table.rows,
-      });
-      extractedTables.push({
-        pageNumber: page.pageNumber,
-        tableIndex: t + 1,
-        rows: table.rows,
-      });
+      sheets.push({ name: sheetName, rows: table.rows });
+      extractedTables.push({ pageNumber: page.pageNumber, tableIndex: t + 1, rows: table.rows });
     }
   }
 
-  // Fallback: If no strict tables detected, convert paragraphs and lines to a single structured sheet
   if (sheets.length === 0) {
     warnings.push(
       'No clear grid or column borders were detected. Text lines have been structured into rows for manual review.'
@@ -201,9 +206,7 @@ export async function convertPdfToExcel(file, options = {}) {
     for (const page of pages) {
       fallbackRows.push([`--- Page ${page.pageNumber} ---`]);
       for (const block of page.blocks) {
-        if (block.text) {
-          fallbackRows.push([block.text]);
-        }
+        if (block.text) fallbackRows.push([block.text]);
       }
     }
     sheets.push({
@@ -212,13 +215,17 @@ export async function convertPdfToExcel(file, options = {}) {
     });
   }
 
-  const blob = await buildXlsxPackage(sheets);
-  logger.debug('pdf-to-excel', 'XLSX generation completed');
+  const pool = !options.pdfjsInstance && hasWorkerSupport() ? getPdfjsOfficePool() : null;
+  const blob = await measureAsync('pdf-to-excel', 'save', async () => {
+    if (pool) {
+      const res = await pool.run('build-xlsx', { sheets }, { signal: options.signal, onProgress: (percent) => options.onProgress?.({ percent }) });
+      return new Blob([res.buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+    }
+    return buildXlsxPackage(sheets);
+  });
 
-  return {
-    blob,
-    sheetCount: sheets.length,
-    extractedTables,
-    warnings,
-  };
+  logger.debug('pdf-to-excel', 'XLSX generation completed');
+  return { blob, sheetCount: sheets.length, extractedTables, warnings };
 }

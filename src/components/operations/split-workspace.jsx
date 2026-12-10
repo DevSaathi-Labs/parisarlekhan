@@ -6,9 +6,10 @@ import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { extractPages, removePages } from '@/operations/split.js';
-import { parsePageSelection, formatPageSelection, invertPageSelection } from '@/utils/page-selection.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
+import { parsePageSelection, formatPageSelection } from '@/utils/page-selection.js';
 import styles from './split-workspace.module.css';
 
 export function SplitWorkspace() {
@@ -17,9 +18,8 @@ export function SplitWorkspace() {
   const [rangeInput, setRangeInput] = useState('');
   const [selectedPages, setSelectedPages] = useState([]);
   const [docPageCount, setDocPageCount] = useState(0);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('split-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activeFile = files[0] || null;
 
@@ -52,18 +52,7 @@ export function SplitWorkspace() {
 
   const handleProcess = async () => {
     if (!activeFile || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('split-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
+    await runner.run(async ({ signal, onProgress }) => {
       let pages = selectedPages;
       if (rangeInput.trim() && docPageCount > 0) {
         pages = parsePageSelection(rangeInput, docPageCount, { preserveOrder: true });
@@ -77,19 +66,11 @@ export function SplitWorkspace() {
         );
       }
 
-      let output;
       if (mode === 'extract') {
-        output = await extractPages(activeFile, pages);
-      } else {
-        output = await removePages(activeFile, pages);
+        return extractPages(activeFile, pages, { signal, onProgress });
       }
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to process document.');
-    } finally {
-      concurrencyGuard.release('split-pdf');
-      setIsProcessing(false);
-    }
+      return removePages(activeFile, pages, { signal, onProgress });
+    });
   };
 
   if (result) {
@@ -100,7 +81,7 @@ export function SplitWorkspace() {
         filename={`${prefix}_${activeFile?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setRangeInput('');
           setSelectedPages([]);
@@ -230,6 +211,10 @@ export function SplitWorkspace() {
               type="error"
               message="Cannot remove all pages: the resulting document must contain at least one page."
             />
+          )}
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Processing Document..." onCancel={runner.cancel} />
           )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}

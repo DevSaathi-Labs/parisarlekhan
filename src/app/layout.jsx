@@ -2,6 +2,8 @@ import './globals.css';
 import { SITE_CONFIG } from '@/config/site.js';
 import { Navbar } from '@/components/common/navbar.jsx';
 import { SiteFooter } from '@/components/common/site-footer.jsx';
+import { SvgSprite } from '@/components/common/icon.jsx';
+import { RuntimePerfBootstrap } from '@/components/common/runtime-perf-bootstrap.jsx';
 import styles from './layout.module.css';
 
 export const metadata = {
@@ -30,12 +32,21 @@ export const metadata = {
     siteName: 'DevSaathi Labs',
     locale: 'en_US',
     type: 'website',
+    images: [
+      {
+        url: `${SITE_CONFIG.canonicalUrl}/og-image.jpg`,
+        width: 1200,
+        height: 630,
+        alt: 'DevSaathi Labs — ParisarLekhan',
+      },
+    ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'DevSaathi Labs — with you, with your dreams.',
     description:
       'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
+    images: [`${SITE_CONFIG.canonicalUrl}/og-image.jpg`],
   },
 };
 
@@ -45,9 +56,17 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="dark" data-theme-mode="dark" suppressHydrationWarning>
       <head>
+        <link
+          rel="preload"
+          as="font"
+          type="font/woff2"
+          href="/fonts/inter-latin.v1.woff2"
+          crossOrigin="anonymous"
+        />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className={styles.body}>
+        <SvgSprite />
         <Navbar />
 
         <main className={styles.main}>
@@ -55,6 +74,7 @@ export default function RootLayout({ children }) {
         </main>
 
         <SiteFooter />
+        <RuntimePerfBootstrap />
       </body>
     </html>
   );

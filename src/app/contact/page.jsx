@@ -1,10 +1,11 @@
-import { SITE_CONFIG } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: `Contact — ${SITE_CONFIG.name}`,
   description: `Contact and inquiries for ${SITE_CONFIG.name}.`,
-};
+  path: '/contact',
+});
 
 export default function ContactPage() {
   return (

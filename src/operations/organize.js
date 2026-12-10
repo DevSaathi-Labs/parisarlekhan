@@ -1,27 +1,20 @@
 /**
  * @fileoverview Pure browser-side PDF Organize operation (reorder, rotate, & delete pages).
- * Accepts an ordered list of 1-based page numbers from the original document
- * and optional per-page rotation angles, producing a new PDF matching the layout.
  */
 
-import { PDFDocument, degrees } from 'pdf-lib';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
+import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
+import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
+import { LOAD_OPTIONS, SAVE_OPTIONS } from '@/utils/pdf-lib-helpers.js';
 
 /**
  * Organizes a PDF document by reordering, rotating, and/or deleting pages.
- *
- * @param {File} file - Original source PDF.
- * @param {number[]} newPageOrder - Array of 1-based page numbers representing the new layout.
- * @param {Object} [options={}]
- * @param {Record<number, number>} [options.pageRotations] - Map of 1-based page numbers to additional rotation angles in degrees.
- * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
  */
 export async function organizePdfPages(file, newPageOrder, options = {}) {
-  const { pageRotations = null } = options;
+  const { pageRotations = null, signal, onProgress } = options;
 
   if (!file) throw AppError.validation('Source PDF file is required.');
-
   if (!Array.isArray(newPageOrder) || newPageOrder.length === 0) {
     throw AppError.validation('The document must contain at least one page. Cannot delete all pages.');
   }
@@ -31,10 +24,26 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
     hasRotations: Boolean(pageRotations),
   });
 
-  const buffer = await file.arrayBuffer();
+  let buffer = await measureAsync('organize-pdf', 'file_read', () => file.arrayBuffer(), { sizeBytes: file.size });
+
+  const pool = hasWorkerSupport() ? getPdfLibPool() : null;
+  if (pool) {
+    const res = await measureAsync('organize-pdf', 'process', () =>
+      pool.run(
+        'organize',
+        { buffer, newPageOrder, pageRotations },
+        { transfer: [buffer], signal, onProgress: (percent) => onProgress?.({ percent }) }
+      )
+    );
+    buffer = null;
+    const outputBlob = new Blob([res.buffer], { type: 'application/pdf' });
+    return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
+  }
+
+  const { PDFDocument, degrees } = await import('pdf-lib');
   let sourceDoc;
   try {
-    sourceDoc = await PDFDocument.load(buffer, { ignoreEncryption: false });
+    sourceDoc = await measureAsync('organize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   } catch (err) {
     const msg = (err && err.message) || '';
     if (msg.includes('encrypt') || msg.includes('password')) {
@@ -42,10 +51,9 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
     }
     throw AppError.processing('Corrupted PDF structure.', 'ERR_LOAD_PDF', err);
   }
+  buffer = null;
 
   const totalPages = sourceDoc.getPageCount();
-
-  // Validate every requested page number
   const zeroBasedIndices = newPageOrder.map((pageNum) => {
     if (typeof pageNum !== 'number' || isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
       throw AppError.validation(
@@ -56,6 +64,7 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
   });
 
   let newDoc;
+  const procToken = perfStart('organize-pdf', 'process');
   try {
     newDoc = await PDFDocument.create();
     const copiedPages = await newDoc.copyPages(sourceDoc, zeroBasedIndices);
@@ -75,11 +84,13 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
 
       newDoc.addPage(page);
     }
+    perfEnd(procToken, { pageCount: copiedPages.length });
   } catch (err) {
+    perfEnd(procToken, { status: 'error' });
     throw AppError.processing('Failed while arranging pages in new sequence.', 'ERR_ARRANGE_PAGES', err);
   }
 
-  const outputBytes = await newDoc.save();
+  const outputBytes = await measureAsync('organize-pdf', 'save', () => newDoc.save(SAVE_OPTIONS));
   const outputBlob = new Blob([outputBytes], { type: 'application/pdf' });
 
   return {

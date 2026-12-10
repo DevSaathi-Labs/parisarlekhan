@@ -1,4 +1,4 @@
-import { SITE_CONFIG } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import { COMPANY_PRODUCTS } from '@/config/products.js';
 import { ResponsiveHeroBanner } from '@/components/ui/responsive-hero-banner.jsx';
 import { ProductCard } from '@/components/home/product-card.jsx';
@@ -6,11 +6,16 @@ import { AudienceSection } from '@/components/home/audience-section.jsx';
 import styles from './page.module.css';
 
 export const metadata = {
+  ...buildPageMetadata({
+    title: 'DevSaathi Labs — with you, with your dreams.',
+    description:
+      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
+    path: '/',
+    ogImage: '/og-image.jpg',
+  }),
   title: {
     absolute: 'DevSaathi Labs — with you, with your dreams.',
   },
-  description:
-    'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
 };
 
 export default function HomePage() {

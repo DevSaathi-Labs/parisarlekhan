@@ -5,15 +5,15 @@ import { FileDropzone } from '@/components/common/file-dropzone.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { mergePdfDocuments } from '@/operations/merge.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './merge-workspace.module.css';
 
 export function MergeWorkspace() {
   const [files, setFiles] = useState([]);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('merge-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const moveFile = (index, direction) => {
     const newIndex = index + direction;
@@ -26,26 +26,9 @@ export function MergeWorkspace() {
 
   const handleMerge = async () => {
     if (files.length < 2 || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('merge-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
-      const output = await mergePdfDocuments(files);
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || 'An unexpected error occurred while merging your files.');
-    } finally {
-      concurrencyGuard.release('merge-pdf');
-      setIsProcessing(false);
-    }
+    await runner.run(({ signal, onProgress }) =>
+      mergePdfDocuments(files, { signal, onProgress })
+    );
   };
 
   if (result) {
@@ -55,7 +38,7 @@ export function MergeWorkspace() {
         filename="parisarlekhan_merged.pdf"
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
         }}
       />
@@ -103,6 +86,10 @@ export function MergeWorkspace() {
             ))}
           </ol>
         </div>
+      )}
+
+      {isProcessing && (
+        <OperationProgress percent={progress} label="Merging PDFs..." onCancel={runner.cancel} />
       )}
 
       {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}

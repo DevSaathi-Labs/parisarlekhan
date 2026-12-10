@@ -26,13 +26,17 @@ export function ProductCard({ product, variant = 'featured' }) {
         <div className={styles.infoCol}>
           <div className={styles.cardTopMeta}>
             <div className={styles.logoBox}>
-              <img
-                src={product.logo}
-                alt={`${product.name} logo`}
-                width={32}
-                height={32}
-                className={styles.logoImg}
-              />
+              <picture>
+                <source type="image/webp" srcSet={product.logo.replace(/\.png$/i, '.webp')} />
+                <img
+                  src={product.logo}
+                  alt={`${product.name} logo`}
+                  width={32}
+                  height={32}
+                  decoding="async"
+                  className={styles.logoImg}
+                />
+              </picture>
             </div>
             <div className={styles.titleBlock}>
               <div className={styles.titleMetaRow}>
@@ -65,14 +69,22 @@ export function ProductCard({ product, variant = 'featured' }) {
                   {isFeatured ? 'Everyday PDF tools' : product.name}
                 </span>
               </div>
-              <img
-                src={product.image}
-                alt={product.imageAlt || `${product.name} interface preview`}
-                width={1280}
-                height={820}
-                loading="lazy"
-                className={styles.mediaImg}
-              />
+              <picture>
+                <source
+                  type="image/webp"
+                  srcSet={`${product.image.replace(/\.png$/i, '-560.webp')} 560w, ${product.image.replace(/\.png$/i, '-1120.webp')} 1120w`}
+                  sizes="(max-width: 768px) 100vw, 280px"
+                />
+                <img
+                  src={product.image}
+                  alt={product.imageAlt || `${product.name} interface preview`}
+                  width={1280}
+                  height={820}
+                  loading="lazy"
+                  decoding="async"
+                  className={styles.mediaImg}
+                />
+              </picture>
             </figure>
 
             {isFeatured && product.secondaryImage && (
@@ -81,14 +93,22 @@ export function ProductCard({ product, variant = 'featured' }) {
                   <span className={styles.mediaBarDotAccent} aria-hidden="true" />
                   <span className={styles.mediaLabel}>Smart Assignment</span>
                 </div>
-                <img
-                  src={product.secondaryImage}
-                  alt={product.secondaryImageAlt || `${product.name} secondary interface preview`}
-                  width={1280}
-                  height={820}
-                  loading="lazy"
-                  className={styles.mediaImg}
-                />
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcSet={`${product.secondaryImage.replace(/\.png$/i, '-560.webp')} 560w, ${product.secondaryImage.replace(/\.png$/i, '-1120.webp')} 1120w`}
+                    sizes="(max-width: 768px) 100vw, 280px"
+                  />
+                  <img
+                    src={product.secondaryImage}
+                    alt={product.secondaryImageAlt || `${product.name} secondary interface preview`}
+                    width={1280}
+                    height={820}
+                    loading="lazy"
+                    decoding="async"
+                    className={styles.mediaImg}
+                  />
+                </picture>
               </figure>
             )}
           </div>

@@ -2,6 +2,7 @@ import { StatusBadge } from '@/components/common/status-badge.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
 import { ToolIcon } from '@/components/common/tool-icon.jsx';
+import { ToolErrorBoundary } from '@/components/common/tool-error-boundary.jsx';
 import styles from './tool-shell.module.css';
 
 /**
@@ -66,7 +67,9 @@ export function ToolShell({ tool, children }) {
           </div>
         ) : (
           <div className={styles.activeArea}>
-            {children}
+            <ToolErrorBoundary toolName={tool.name}>
+              {children}
+            </ToolErrorBoundary>
           </div>
         )}
       </section>

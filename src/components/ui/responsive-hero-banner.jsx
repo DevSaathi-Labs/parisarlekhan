@@ -112,13 +112,18 @@ export function ResponsiveHeroBanner() {
       <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ''}`}>
         <div className={styles.headerContainer}>
           <a href="/" className={styles.brandLink} aria-label="DevSaathi Labs Home">
-            <img
-              src="/logo.png"
-              alt="DevSaathi Labs logo"
-              width={32}
-              height={32}
-              className={styles.brandLogo}
-            />
+            <picture>
+              <source type="image/webp" srcSet="/logo.webp" />
+              <img
+                src="/logo.png"
+                alt="DevSaathi Labs logo"
+                width={32}
+                height={32}
+                decoding="async"
+                fetchPriority="high"
+                className={styles.brandLogo}
+              />
+            </picture>
             <span className={styles.brandName}>DevSaathi Labs</span>
           </a>
 

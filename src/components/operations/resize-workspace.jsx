@@ -6,8 +6,9 @@ import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { resizePdfPages, RESIZE_PRESETS } from '@/operations/resize.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './resize-workspace.module.css';
 
 export function ResizeWorkspace() {
@@ -16,10 +17,8 @@ export function ResizeWorkspace() {
   const [orientation, setOrientation] = useState('portrait');
   const [mode, setMode] = useState('contain'); // 'contain' | 'fill' | 'crop'
   const [selectedPages, setSelectedPages] = useState([]);
-
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('resize-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activePdf = files[0] || null;
 
@@ -34,31 +33,16 @@ export function ResizeWorkspace() {
 
   const handleResize = async () => {
     if (!activePdf || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('resize-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
-      const output = await resizePdfPages(activePdf, {
+    await runner.run(({ signal, onProgress }) =>
+      resizePdfPages(activePdf, {
         targetPreset,
         orientation,
         mode,
         pageNumbers: selectedPages.length > 0 ? selectedPages : undefined,
-      });
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to resize PDF.');
-    } finally {
-      concurrencyGuard.release('resize-pdf');
-      setIsProcessing(false);
-    }
+        signal,
+        onProgress,
+      })
+    );
   };
 
   if (result) {
@@ -68,7 +52,7 @@ export function ResizeWorkspace() {
         filename={`resized_${activePdf?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setSelectedPages([]);
         }}
@@ -186,6 +170,10 @@ export function ResizeWorkspace() {
               </span>
             </div>
           </div>
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Resizing PDF..." onCancel={runner.cancel} />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

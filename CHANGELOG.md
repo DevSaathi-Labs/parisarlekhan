@@ -19,3 +19,25 @@
 - **Why:** Record reproducible performance, accessibility, best-practices, SEO, and Core Web Vitals baselines.
 - **Verified by:** `node scripts/capture-baseline.mjs`, `npm test`, `npm run lint`, `npm run build`, `npm run smoke`.
 - **How to roll back:** `git revert HEAD` (or `git checkout parisarlekhan-n` to leave `safety-net-baseline`)
+
+### Commit 4: Delivery headers, redirects, prefetch slow-connection guard, & DOM reduction
+- **What changed:**
+  - Updated `public/_headers`, `public/_redirects`, `vercel.json`, and `REDIRECTS.md` (Brotli/Gzip delivery, immutable caching for hashed/versioned JS/CSS/WASM/fonts, `max-age=0, must-revalidate` for HTML, `max-age=86400, stale-while-revalidate=604800` for un-hashed `logo.png`/favicons/images, `application/wasm`, single-hop `www -> apex` HTTPS redirect, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Content-Security-Policy-Report-Only`).
+  - Added `isSlowConnection()` (`saveData` / `2g` / `slow-2g`) guard to `src/utils/prefetch-engine.js`.
+  - Flattened `ToolCard` DOM (`src/components/common/tool-card.jsx`) removing 24 wrapper divs on `/tools` and fixing `h1 -> h2` heading order.
+  - Explicitly disabled `productionBrowserSourceMaps` in `next.config.js`.
+- **Why:** Faster delivery, smaller DOM, and zero-cost prefetching without changing tool behaviour.
+- **Verified by:** `npm test`, `npm run lint`, `npm run build`, `npm run smoke`, `curl -I` header verification, and initial JS gzip check on `/tools/merge-pdf` (`119.2 KB` gzip excluding `nomodule` polyfills).
+- **How to roll back:** `git revert HEAD`
+
+### Commit 5: Images, 1200x630 OG image, font fallback, SVG sprite, & Workbox SW v2 + kill switch
+- **What changed:**
+  - Generated `public/og-image.jpg` (`1200x630`, `59.5 KB`), `public/logo.webp` (`64x64`, `1.7 KB`), and responsive `560w`/`1120w` WebP variants in `public/images/products/`.
+  - Updated `ProductCard`, `Navbar`, and `ResponsiveHeroBanner` to use `<picture>` WebP + PNG fallback with `srcSet`/`sizes`, explicit `width`/`height`, `decoding="async"`, `loading="lazy"` below the fold, and `fetchPriority="high"` on the hero brand logo.
+  - Updated `site.js`, `layout.jsx`, `page.jsx`, `tools/page.jsx`, `smart-assignment/page.jsx`, and `tools/[tool]/page.jsx` to reference valid `og:image` paths (`/og-image.jpg` and `/images/products/*.png`).
+  - Added `Inter Fallback` (`size-adjust: 107%`) in `src/app/globals.css` to prevent font-swap CLS.
+  - Converted `src/components/common/icon.jsx` to a single inline `<SvgSprite />` mounted in `RootLayout` with `<use href="#pl-icon-..." />`.
+  - Upgraded `scripts/generate-sw.mjs` (`v2` versioned caches, `cleanupOutdatedCaches`, `StaleWhileRevalidate` on `GET` engines/workers/WASM, excluded `sitemap.xml`/`robots.txt`, `skipWaiting: false`) + visible `"New version available, Refresh"` prompt in `RuntimePerfBootstrap` + `/sw-kill.js` & `NEXT_PUBLIC_SW_KILL=1` documented in `ROLLBACK.md`.
+- **Why:** Faster media/icon delivery, zero-CLS font fallback, valid OG previews, safe offline caching, and instant SW rollback.
+- **Verified by:** `npm test` (31/31 files, 305/305 tests), `npm run lint`, `npm run build`, `npm run smoke` (24/24 tools), `verify-sw-offline.mjs` (first/repeat/offline/update/kill switch), and `npm run lhci` (LCP improved on `/tools`, `/tools/merge-pdf`, `/tools/compress-pdf`; CLS = `0`).
+- **How to roll back:** `git revert HEAD` (or use `/sw-kill.js` / `NEXT_PUBLIC_SW_KILL=1` per `ROLLBACK.md`)

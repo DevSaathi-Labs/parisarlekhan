@@ -4,7 +4,8 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
-import { processScannedFrame, canvasToFile } from '@/operations/scanner.js';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { processScannedFrameInWorker } from '@/operations/scanner.js';
 import { imagesToPdf } from '@/operations/images-to-pdf.js';
 import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './scan-workspace.module.css';
@@ -21,11 +22,13 @@ export function ScanWorkspace() {
   const [pageSize, setPageSize] = useState('A4'); // 'A4' | 'Letter' | 'Fit'
 
   const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const abortRef = useRef(null);
 
   // Clean up media streams and object URLs on unmount
   useEffect(() => {
@@ -93,21 +96,16 @@ export function ScanWorkspace() {
     if (!videoRef.current) return;
     const video = videoRef.current;
 
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    // Apply basic enhancement filters
-    const processedCanvas = processScannedFrame(canvas, {
+    // Run edge detection preview & JPEG 0.75 encoding off main thread to keep capture UI at 60 fps
+    const { file } = await processScannedFrameInWorker(video, {
+      fileName: `scan_page_${capturedPages.length + 1}.jpg`,
       brightness,
       contrast,
       filterMode,
       rotation: 0,
+      quality: 0.75,
+      op: 'analyze-preview',
     });
-
-    const file = await canvasToFile(processedCanvas, `scan_page_${capturedPages.length + 1}.jpg`);
     const url = URL.createObjectURL(file);
 
     setCapturedPages((prev) => [
@@ -172,41 +170,40 @@ export function ScanWorkspace() {
     }
 
     setIsProcessing(true);
+    setProgress(0);
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
-      // Re-apply rotation to any pages that were rotated before compilation
-      const finalFiles = [];
-      for (const p of capturedPages) {
-        if (p.rotation !== 0) {
-          // Process rotation via canvas
-          const img = new Image();
-          img.src = p.url;
-          await new Promise((res) => (img.onload = res));
-
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-
-          const rotatedCanvas = processScannedFrame(canvas, { rotation: p.rotation });
-          const rotatedFile = await canvasToFile(rotatedCanvas, p.file.name);
-          finalFiles.push(rotatedFile);
-        } else {
-          finalFiles.push(p.file);
-        }
-      }
+      // Apply any per-page rotations in the scanner worker (JPEG quality 0.75)
+      const finalFiles = await Promise.all(
+        capturedPages.map(async (p) => {
+          if (p.rotation !== 0) {
+            const res = await processScannedFrameInWorker(p.file, {
+              fileName: p.file.name,
+              rotation: p.rotation,
+              quality: 0.75,
+              signal: controller.signal,
+            });
+            return res.file;
+          }
+          return p.file;
+        })
+      );
 
       const output = await imagesToPdf(finalFiles, {
         pageSize,
         orientation: 'portrait',
         margin: 15,
+        signal: controller.signal,
+        onProgress: (p) => setProgress(p?.percent ?? 0),
       });
 
       setResult(output);
     } catch (err) {
       setError(err.userMessage || err.message || 'Failed to compile scanned PDF.');
     } finally {
+      abortRef.current = null;
       concurrencyGuard.release('images-to-pdf');
       setIsProcessing(false);
     }
@@ -441,6 +438,10 @@ export function ScanWorkspace() {
             </div>
           </div>
         </div>
+
+        {isProcessing && (
+          <OperationProgress percent={progress} label="Compiling Scanned PDF..." onCancel={() => abortRef.current?.abort()} />
+        )}
 
         {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

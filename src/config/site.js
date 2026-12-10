@@ -31,7 +31,7 @@ export const SITE_CONFIG = Object.freeze({
   version: '0.1.0',
   tagline: 'Browser-first, private PDF utilities',
   description: 'Fast, trustworthy, browser-first PDF and document utility platform. All operations execute directly in your browser.',
-  canonicalUrl: 'https://example.com/parisar-lekhan',
+  canonicalUrl: 'https://devsaathilabs.com',
   feedbackUrl: '/feedback',
   pilotFeedbackUrl: rawPilotFeedbackUrl,
   betaFeedbackUrl: rawPilotFeedbackUrl,
@@ -45,3 +45,53 @@ export const SITE_CONFIG = Object.freeze({
     { label: 'Privacy', href: '/privacy' },
   ]),
 });
+
+/**
+ * Builds per-page SEO metadata with unique canonical, og:url, title, description, and og:image.
+ *
+ * @param {Object} params
+ * @param {string} params.title
+ * @param {string} params.description
+ * @param {string} [params.path='/']
+ * @param {string} [params.ogImage='/previews/tools-directory.png']
+ */
+export function buildPageMetadata({
+  title,
+  description,
+  path = '/',
+  ogImage = '/og-image.jpg',
+}) {
+  const normalizedPath = path === '/' ? '' : path.startsWith('/') ? path : `/${path}`;
+  const fullUrl = `${SITE_CONFIG.canonicalUrl}${normalizedPath}`;
+  const imageUrl = ogImage.startsWith('http') ? ogImage : `${SITE_CONFIG.canonicalUrl}${ogImage}`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: fullUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: fullUrl,
+      siteName: 'DevSaathi Labs',
+      locale: 'en_US',
+      type: 'website',
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
+    },
+  };
+}

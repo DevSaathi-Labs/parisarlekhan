@@ -1,33 +1,25 @@
 /**
  * @fileoverview Pure browser-side Images to PDF converter.
- * Converts JPG, PNG, and WebP images into a cohesive PDF document.
- * Safely handles image aspect ratios (fit-to-page without distortion, fill, or original),
- * preserves or flattens transparent backgrounds cleanly against a white canvas,
- * and handles standard page presets (A4, Letter, Fit to Image) with custom margins.
+ * - Decodes with createImageBitmap in parallel (bounded batches for low-RAM safety)
+ * - Embeds JPEGs directly with embedJpg (no re-encode unless > 4000 px)
+ * - Embeds PNGs directly unless > 4000 px or huge (>1.5 MB) with no alpha
+ * - Sequentially embeds into PDFDocument inside the pdf-lib worker pool
  */
 
-import { PDFDocument, PageSizes } from 'pdf-lib';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
+import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
+import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
 
-/**
- * Standard page size points (72 DPI).
- */
+export const MAX_IMAGE_DIMENSION = 4000;
+const HUGE_PNG_BYTES = 1_500_000;
+
 export const PAGE_SIZE_PRESETS = Object.freeze({
-  A4: { width: PageSizes.A4[0], height: PageSizes.A4[1], name: 'A4' },
-  Letter: { width: PageSizes.Letter[0], height: PageSizes.Letter[1], name: 'Letter' },
+  A4: { width: 595.28, height: 841.89, name: 'A4' },
+  Letter: { width: 612.0, height: 792.0, name: 'Letter' },
   Fit: { width: 0, height: 0, name: 'Fit to Image' },
 });
 
-/**
- * Normalizes an image file into an HTMLImageElement or ImageBitmap,
- * flattening transparency onto a white background to avoid black background artifacts.
- *
- * @param {File} file - Image file.
- * @param {Object} [options={}]
- * @param {number} [options.quality=0.92] - JPEG quality (if re-encoding).
- * @returns {Promise<{ width: number, height: number, pngBytes: Uint8Array }>}
- */
 export async function processImageForPdf(file, options = {}) {
   const { quality = 0.92 } = options;
 
@@ -40,7 +32,6 @@ export async function processImageForPdf(file, options = {}) {
       const width = img.naturalWidth || img.width;
       const height = img.naturalHeight || img.height;
 
-      // Reject ridiculously large images that would trigger browser canvas OOM
       if (width > 12000 || height > 12000 || width * height > 50000000) {
         return reject(
           AppError.validation(
@@ -50,33 +41,27 @@ export async function processImageForPdf(file, options = {}) {
       }
 
       try {
+        const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(width, height));
+        const targetW = Math.max(1, Math.round(width * scale));
+        const targetH = Math.max(1, Math.round(height * scale));
+
         const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
+        canvas.width = targetW;
+        canvas.height = targetH;
         const ctx = canvas.getContext('2d');
-
-        // Fill white background
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-
-        // Draw image
-        ctx.drawImage(img, 0, 0);
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
 
         canvas.toBlob(
           async (blob) => {
             canvas.width = 0;
             canvas.height = 0;
-
             if (!blob) {
               return reject(AppError.processing(`Failed to encode image "${file.name}".`));
             }
-
             const arrayBuf = await blob.arrayBuffer();
-            resolve({
-              width,
-              height,
-              pngBytes: new Uint8Array(arrayBuf),
-            });
+            resolve({ width: targetW, height: targetH, pngBytes: new Uint8Array(arrayBuf) });
           },
           'image/png',
           quality
@@ -95,18 +80,89 @@ export async function processImageForPdf(file, options = {}) {
   });
 }
 
-/**
- * Converts multiple image files into a single PDF document.
- *
- * @param {File[]} imageFiles - Array of image files in desired order.
- * @param {Object} options
- * @param {'A4' | 'Letter' | 'Fit'} [options.pageSize='A4'] - Target page size.
- * @param {'portrait' | 'landscape'} [options.orientation='portrait'] - Orientation for standard pages.
- * @param {number} [options.margin=20] - Page margin in points.
- * @param {'contain' | 'fill' | 'original'} [options.fitMode='contain'] - Sizing behavior.
- * @param {typeof processImageForPdf} [options.imageProcessor=processImageForPdf] - Injectable processor.
- * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
- */
+function hasAlphaChannel(ctx, width, height) {
+  // Sample up to 64x64 grid to check if any pixel has alpha < 255
+  const stepX = Math.max(1, Math.floor(width / 64));
+  const stepY = Math.max(1, Math.floor(height / 64));
+  const data = ctx.getImageData(0, 0, width, height).data;
+  for (let y = 0; y < height; y += stepY) {
+    for (let x = 0; x < width; x += stepX) {
+      if (data[(y * width + x) * 4 + 3] < 255) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function prepareImageFast(file, imageProcessor) {
+  const isCustomProcessor = imageProcessor !== processImageForPdf;
+  if (!isCustomProcessor && typeof createImageBitmap === 'function') {
+    const isJpeg = file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name);
+    const isPng = file.type === 'image/png' || /\.png$/i.test(file.name);
+
+    const bitmap = await createImageBitmap(file);
+    try {
+      const origW = bitmap.width;
+      const origH = bitmap.height;
+      const needsDownscale = origW > MAX_IMAGE_DIMENSION || origH > MAX_IMAGE_DIMENSION;
+
+      // Fast path 1: JPEG <= 4000px -> embed raw bytes directly, zero re-encode
+      if (isJpeg && !needsDownscale) {
+        const buffer = await file.arrayBuffer();
+        return { width: origW, height: origH, bytes: buffer, format: 'jpeg' };
+      }
+
+      // Fast path 2: Small/medium PNG <= 4000px & <= 1.5 MB -> embed raw bytes directly
+      if (isPng && !needsDownscale && file.size <= HUGE_PNG_BYTES) {
+        const buffer = await file.arrayBuffer();
+        return { width: origW, height: origH, bytes: buffer, format: 'png' };
+      }
+
+      // Downscale (> 4000px) or re-encode huge PNG / WebP via OffscreenCanvas
+      if (typeof OffscreenCanvas !== 'undefined') {
+        const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(origW, origH));
+        const targetW = Math.max(1, Math.round(origW * scale));
+        const targetH = Math.max(1, Math.round(origH * scale));
+        const canvas = new OffscreenCanvas(targetW, targetH);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+
+        let useJpeg = isJpeg || !isPng;
+        if (isPng && file.size > HUGE_PNG_BYTES) {
+          useJpeg = !hasAlphaChannel(ctx, targetW, targetH);
+        }
+
+        if (useJpeg) {
+          // Flatten onto white background before JPEG encode
+          const flat = new OffscreenCanvas(targetW, targetH);
+          const fctx = flat.getContext('2d');
+          fctx.fillStyle = '#ffffff';
+          fctx.fillRect(0, 0, targetW, targetH);
+          fctx.drawImage(canvas, 0, 0);
+          const blob = await flat.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+          flat.width = 0;
+          flat.height = 0;
+          canvas.width = 0;
+          canvas.height = 0;
+          return { width: targetW, height: targetH, bytes: await blob.arrayBuffer(), format: 'jpeg' };
+        }
+
+        const blob = await canvas.convertToBlob({ type: 'image/png' });
+        canvas.width = 0;
+        canvas.height = 0;
+        return { width: targetW, height: targetH, bytes: await blob.arrayBuffer(), format: 'png' };
+      }
+    } finally {
+      bitmap.close();
+    }
+  }
+
+  const processed = await imageProcessor(file);
+  const bytes = processed.pngBytes.buffer.slice(0);
+  return { width: processed.width, height: processed.height, bytes, format: 'png' };
+}
+
 export async function imagesToPdf(imageFiles, options = {}) {
   const {
     pageSize = 'A4',
@@ -114,6 +170,8 @@ export async function imagesToPdf(imageFiles, options = {}) {
     margin = 20,
     fitMode = 'contain',
     imageProcessor = processImageForPdf,
+    signal,
+    onProgress,
   } = options;
 
   if (!Array.isArray(imageFiles) || imageFiles.length === 0) {
@@ -127,17 +185,46 @@ export async function imagesToPdf(imageFiles, options = {}) {
     fitMode,
   });
 
+  const pool = hasWorkerSupport() ? getPdfLibPool() : null;
+  if (pool) {
+    // Bounded parallel decode (6 at a time) to keep peak RAM low on 3 GB phones
+    const prepared = [];
+    const DECODE_BATCH = 6;
+    for (let i = 0; i < imageFiles.length; i += DECODE_BATCH) {
+      if (signal?.aborted) throw AppError.cancellation('Operation was cancelled.');
+      const batch = imageFiles.slice(i, i + DECODE_BATCH);
+      const decoded = await Promise.all(batch.map((f) => prepareImageFast(f, imageProcessor)));
+      prepared.push(...decoded);
+      onProgress?.({ percent: Math.round((prepared.length / imageFiles.length) * 40) });
+    }
+
+    const transfer = prepared.map((p) => p.bytes);
+    const res = await measureAsync('images-to-pdf', 'process', () =>
+      pool.run(
+        'images-to-pdf',
+        { images: prepared, options: { pageSize, orientation, margin, fitMode } },
+        {
+          transfer,
+          signal,
+          onProgress: (percent) => onProgress?.({ percent: 40 + Math.round(percent * 0.6) }),
+        }
+      )
+    );
+    const blob = new Blob([res.buffer], { type: 'application/pdf' });
+    return { blob, pageCount: res.pageCount, sizeBytes: blob.size };
+  }
+
+  const { PDFDocument } = await import('pdf-lib');
+  const procToken = perfStart('images-to-pdf', 'process');
   const pdfDoc = await PDFDocument.create();
 
   for (let i = 0; i < imageFiles.length; i++) {
     const file = imageFiles[i];
     const { width: imgW, height: imgH, pngBytes } = await imageProcessor(file);
-
     const embeddedImage = await pdfDoc.embedPng(pngBytes);
 
     let pageWidth = 0;
     let pageHeight = 0;
-
     if (pageSize === 'Fit' || fitMode === 'original') {
       pageWidth = imgW;
       pageHeight = imgH;
@@ -153,50 +240,34 @@ export async function imagesToPdf(imageFiles, options = {}) {
     }
 
     const page = pdfDoc.addPage([pageWidth, pageHeight]);
-
     if (pageSize === 'Fit' || fitMode === 'original') {
-      page.drawImage(embeddedImage, {
-        x: 0,
-        y: 0,
-        width: imgW,
-        height: imgH,
-      });
+      page.drawImage(embeddedImage, { x: 0, y: 0, width: imgW, height: imgH });
     } else {
       const m = Math.max(0, Number(margin) || 0);
       const availWidth = Math.max(10, pageWidth - m * 2);
       const availHeight = Math.max(10, pageHeight - m * 2);
-
       let renderWidth = availWidth;
       let renderHeight = availHeight;
-
       if (fitMode === 'contain') {
-        const widthRatio = availWidth / imgW;
-        const heightRatio = availHeight / imgH;
-        const fitScale = Math.min(widthRatio, heightRatio);
+        const fitScale = Math.min(availWidth / imgW, availHeight / imgH);
         renderWidth = imgW * fitScale;
         renderHeight = imgH * fitScale;
       } else if (fitMode === 'fill') {
-        const widthRatio = availWidth / imgW;
-        const heightRatio = availHeight / imgH;
-        const fillScale = Math.max(widthRatio, heightRatio);
+        const fillScale = Math.max(availWidth / imgW, availHeight / imgH);
         renderWidth = imgW * fillScale;
         renderHeight = imgH * fillScale;
       }
-
-      // Center on page
-      const xPos = (pageWidth - renderWidth) / 2;
-      const yPos = (pageHeight - renderHeight) / 2;
-
       page.drawImage(embeddedImage, {
-        x: xPos,
-        y: yPos,
+        x: (pageWidth - renderWidth) / 2,
+        y: (pageHeight - renderHeight) / 2,
         width: renderWidth,
         height: renderHeight,
       });
     }
   }
+  perfEnd(procToken, { pageCount: imageFiles.length });
 
-  const outputBytes = await pdfDoc.save();
+  const outputBytes = await measureAsync('images-to-pdf', 'save', () => pdfDoc.save());
   const blob = new Blob([outputBytes], { type: 'application/pdf' });
 
   logger.debug('images-to-pdf', 'Conversion finished', { sizeBytes: blob.size });

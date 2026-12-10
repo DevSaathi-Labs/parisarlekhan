@@ -1,10 +1,11 @@
-import { SITE_CONFIG } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: `About — ${SITE_CONFIG.name}`,
   description: `Factual background, engineering principles, and architecture of ${SITE_CONFIG.name}.`,
-};
+  path: '/about',
+});
 
 export default function AboutPage() {
   return (

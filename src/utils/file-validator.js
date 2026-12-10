@@ -6,6 +6,7 @@
 import { LIMITS, SUPPORTED_FORMATS } from '@/config/limits.js';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
+import { measureAsync } from '@/utils/perf.js';
 
 /**
  * Validates a single file before it is queued or processed.
@@ -50,7 +51,7 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf']) {
     };
   }
 
-  // 3. Extension check
+  // 3. Extension & MIME sanity check
   const fileName = file.name.toLowerCase();
   const matchedExt = acceptedExtensions.find((ext) => fileName.endsWith(ext.toLowerCase()));
   if (!matchedExt) {
@@ -62,9 +63,24 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf']) {
     };
   }
 
+  if (file.type && file.type !== 'application/octet-stream') {
+    const mime = file.type.toLowerCase();
+    const isPdfMimeOk = matchedExt !== '.pdf' || mime === 'application/pdf' || mime === 'application/x-pdf';
+    const isImageMimeOk =
+      !['.jpg', '.jpeg', '.png', '.webp'].includes(matchedExt) || mime.startsWith('image/');
+    if (!isPdfMimeOk || !isImageMimeOk) {
+      logger.warn('validator', 'MIME type mismatch', { name: file.name, type: file.type });
+      return {
+        isValid: false,
+        error: `"${file.name}" reports an incompatible MIME type (${file.type}) for ${matchedExt}.`,
+        code: 'ERR_MIME_MISMATCH',
+      };
+    }
+  }
+
   // 4. Binary Header Magic Bytes inspection
   try {
-    const headerBuffer = await file.slice(0, 8).arrayBuffer();
+    const headerBuffer = await measureAsync('file-validator', 'file_read', () => file.slice(0, 8).arrayBuffer(), { sizeBytes: file.size });
     const headerBytes = new Uint8Array(headerBuffer);
 
     if (matchedExt === '.pdf') {
@@ -139,6 +155,40 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf']) {
     isValid: true,
     error: null,
   };
+}
+
+/**
+ * Fast, non-blocking PDF precheck & page-count estimator.
+ * Scans the PDF bytes for `/Type /Page`, `/Encrypt`, and `%%EOF` without full parsing.
+ *
+ * @param {File} file
+ * @returns {Promise<{ estimatedPages: number, isEncrypted: boolean, hasEof: boolean }>}
+ */
+export async function estimatePdfPageCount(file) {
+  if (!file) return { estimatedPages: 0, isEncrypted: false, hasEof: false };
+  const sampleSize = Math.min(file.size, 2 * 1024 * 1024);
+  const headBuf = await file.slice(0, sampleSize).arrayBuffer();
+  const headText = new TextDecoder('latin1').decode(new Uint8Array(headBuf));
+
+  let tailText = headText;
+  if (file.size > sampleSize) {
+    const tailBuf = await file.slice(Math.max(0, file.size - 64 * 1024)).arrayBuffer();
+    tailText = new TextDecoder('latin1').decode(new Uint8Array(tailBuf));
+  }
+
+  const isEncrypted = /\/Encrypt\b/.test(headText) || /\/Encrypt\b/.test(tailText);
+  const hasEof = /%%EOF/.test(tailText);
+  const pageMatches = headText.match(/\/Type\s*\/Page\b(?!s)/g);
+  const countMatches = [...headText.matchAll(/\/Type\s*\/Pages\b[\s\S]{0,120}?\/Count\s+(\d+)/g)]
+    .map((m) => parseInt(m[1], 10))
+    .filter((n) => !Number.isNaN(n));
+  const maxCatalogCount = countMatches.length > 0 ? Math.max(...countMatches) : 0;
+  const scannedPages = pageMatches
+    ? Math.max(1, Math.round(pageMatches.length * (file.size / sampleSize)))
+    : 1;
+  const estimatedPages = Math.max(maxCatalogCount, scannedPages);
+
+  return { estimatedPages, isEncrypted, hasEof };
 }
 
 /**
@@ -238,68 +288,70 @@ export async function validateBatchQueue(currentFiles, incomingFiles, options = 
  * @returns {Promise<{ isValid: boolean, pageCount: number, error: string | null, isEncrypted?: boolean, code?: string, doc?: any }>}
  */
 export async function inspectPdfStructure(buffer, pdfjs) {
-  let loadingTask = null;
-  try {
-    loadingTask = pdfjs.getDocument({
-      data: buffer,
-      stopAtErrors: false,
-    });
+  return measureAsync('pdf-inspector', 'parse', async () => {
+    let loadingTask = null;
+    try {
+      loadingTask = pdfjs.getDocument({
+        data: buffer,
+        stopAtErrors: false,
+      });
 
-    // Handle password challenge gracefully
-    loadingTask.onPassword = (callback) => {
-      callback(new Error('PASSWORD_PROTECTED'));
-    };
-
-    const doc = await loadingTask.promise;
-    const pageCount = doc.numPages;
-
-    // Check page count limit
-    if (pageCount > LIMITS.MAX_PAGE_COUNT) {
-      await doc.destroy();
-      return {
-        isValid: false,
-        pageCount,
-        error: `Document has ${pageCount} pages, exceeding the platform limit of ${LIMITS.MAX_PAGE_COUNT} pages.`,
-        code: 'ERR_PAGE_LIMIT_EXCEEDED',
+      // Handle password challenge gracefully
+      loadingTask.onPassword = (callback) => {
+        callback(new Error('PASSWORD_PROTECTED'));
       };
-    }
 
-    return {
-      isValid: true,
-      pageCount,
-      error: null,
-      doc,
-    };
-  } catch (err) {
-    if (loadingTask) {
-      try {
-        await loadingTask.destroy();
-      } catch {
-        // Safe ignore
+      const doc = await loadingTask.promise;
+      const pageCount = doc.numPages;
+
+      // Check page count limit
+      if (pageCount > LIMITS.MAX_PAGE_COUNT) {
+        await doc.destroy();
+        return {
+          isValid: false,
+          pageCount,
+          error: `Document has ${pageCount} pages, exceeding the platform limit of ${LIMITS.MAX_PAGE_COUNT} pages.`,
+          code: 'ERR_PAGE_LIMIT_EXCEEDED',
+        };
       }
-    }
 
-    const errMessage = (err && err.message) || '';
-    if (
-      errMessage.includes('PASSWORD_PROTECTED') ||
-      (err && err.name === 'PasswordException')
-    ) {
-      logger.warn('validator', 'Encrypted/password-protected PDF detected');
+      return {
+        isValid: true,
+        pageCount,
+        error: null,
+        doc,
+      };
+    } catch (err) {
+      if (loadingTask) {
+        try {
+          await loadingTask.destroy();
+        } catch {
+          // Safe ignore
+        }
+      }
+
+      const errMessage = (err && err.message) || '';
+      if (
+        errMessage.includes('PASSWORD_PROTECTED') ||
+        (err && err.name === 'PasswordException')
+      ) {
+        logger.warn('validator', 'Encrypted/password-protected PDF detected');
+        return {
+          isValid: false,
+          pageCount: 0,
+          isEncrypted: true,
+          error: 'This document is password-protected. Password-protected PDFs cannot be processed locally at this time.',
+          code: 'ERR_PASSWORD_PROTECTED',
+        };
+      }
+
+      logger.error('validator', 'ERR_PDF_PARSE_FAILED', errMessage);
       return {
         isValid: false,
         pageCount: 0,
-        isEncrypted: true,
-        error: 'This document is password-protected. Password-protected PDFs cannot be processed locally at this time.',
-        code: 'ERR_PASSWORD_PROTECTED',
+        error: 'The PDF structure is damaged or corrupt and cannot be parsed.',
+        code: 'ERR_CORRUPT_PDF',
       };
     }
-
-    logger.error('validator', 'ERR_PDF_PARSE_FAILED', errMessage);
-    return {
-      isValid: false,
-      pageCount: 0,
-      error: 'The PDF structure is damaged or corrupt and cannot be parsed.',
-      code: 'ERR_CORRUPT_PDF',
-    };
-  }
+  });
 }

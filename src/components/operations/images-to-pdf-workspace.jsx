@@ -5,8 +5,9 @@ import { FileDropzone } from '@/components/common/file-dropzone.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { imagesToPdf, processImageForPdf } from '@/operations/images-to-pdf.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './images-to-pdf-workspace.module.css';
 
 export function ImagesToPdfWorkspace() {
@@ -17,9 +18,8 @@ export function ImagesToPdfWorkspace() {
   const [fitMode, setFitMode] = useState('contain'); // 'contain' | 'fill' | 'original'
   const [margin, setMargin] = useState(20);
   const [quality, setQuality] = useState(0.92);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('images-to-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   // Manage object URLs for thumbnails cleanly
   useEffect(() => {
@@ -49,32 +49,17 @@ export function ImagesToPdfWorkspace() {
 
   const handleConvert = async () => {
     if (images.length === 0 || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('images-to-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
-      const output = await imagesToPdf(images, {
+    await runner.run(({ signal, onProgress }) =>
+      imagesToPdf(images, {
         pageSize,
         orientation,
         margin: Number(margin),
         fitMode,
         imageProcessor: (f) => processImageForPdf(f, { quality: Number(quality) }),
-      });
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to convert images to PDF.');
-    } finally {
-      concurrencyGuard.release('images-to-pdf');
-      setIsProcessing(false);
-    }
+        signal,
+        onProgress,
+      })
+    );
   };
 
   if (result) {
@@ -84,7 +69,7 @@ export function ImagesToPdfWorkspace() {
         filename="converted_images.pdf"
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setImages([]);
         }}
       />
@@ -275,6 +260,10 @@ export function ImagesToPdfWorkspace() {
               </select>
             </div>
           </div>
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Converting to PDF..." onCancel={runner.cancel} />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

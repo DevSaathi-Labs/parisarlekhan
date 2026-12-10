@@ -6,11 +6,10 @@ import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { cropPdfPages, mapPreviewToPdfCoordinates } from '@/operations/crop.js';
 import { useCanvasCrop } from '@/hooks/use-canvas-crop.js';
-import { inspectPdfStructure } from '@/utils/file-validator.js';
-import { getPdfjs } from '@/utils/pdf-loader.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './crop-workspace.module.css';
 
 export function CropWorkspace() {
@@ -38,9 +37,8 @@ export function CropWorkspace() {
     bounds: { width: viewportDims.width, height: viewportDims.height },
   });
 
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('crop-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activeFile = files[0] || null;
   const pageInitializedRef = useRef({ doc: null, pageNum: null });
@@ -55,45 +53,12 @@ export function CropWorkspace() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Load PDF structure
+  // Reset docInstance when activeFile is cleared (actual loading is shared via PdfPreview's onDocumentReady)
   useEffect(() => {
-    let currentDoc = null;
-
-    async function loadPdf() {
-      if (!activeFile) {
-        setDocInstance(null);
-        setDocPageCount(0);
-        return;
-      }
-
-      try {
-        const buffer = await activeFile.arrayBuffer();
-        const pdfjs = await getPdfjs();
-        const inspection = await inspectPdfStructure(buffer, pdfjs);
-        if (inspection.isValid) {
-          currentDoc = inspection.doc;
-          setDocInstance(inspection.doc);
-          setDocPageCount(inspection.pageCount);
-          setActivePageNum(1);
-        } else {
-          setError(inspection.error || 'Failed to inspect PDF structure.');
-        }
-      } catch {
-        setError('Error loading PDF document.');
-      }
+    if (!activeFile) {
+      setDocInstance(null);
+      setDocPageCount(0);
     }
-
-    loadPdf();
-
-    return () => {
-      if (currentDoc) {
-        try {
-          currentDoc.destroy();
-        } catch {
-          // ignore
-        }
-      }
-    };
   }, [activeFile]);
 
   // Render current active page on main crop canvas (HiDPI backing-store aware)
@@ -183,19 +148,7 @@ export function CropWorkspace() {
 
   const handleCrop = async () => {
     if (!activeFile || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('crop-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
-      // Convert preview coordinates to PDF points
+    await runner.run(({ signal, onProgress }) => {
       const pdfCropBox = mapPreviewToPdfCoordinates(cropBox, {
         previewWidth: viewportDims.width,
         previewHeight: viewportDims.height,
@@ -203,19 +156,14 @@ export function CropWorkspace() {
         pdfHeight: viewportDims.pdfHeight,
       });
 
-      const output = await cropPdfPages(activeFile, {
+      return cropPdfPages(activeFile, {
         targetScope,
         selectedPages: targetScope === 'current' ? [activePageNum] : undefined,
         cropBox: pdfCropBox,
+        signal,
+        onProgress,
       });
-
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to crop PDF.');
-    } finally {
-      concurrencyGuard.release('crop-pdf');
-      setIsProcessing(false);
-    }
+    });
   };
 
   if (result) {
@@ -225,7 +173,7 @@ export function CropWorkspace() {
         filename={`cropped_${activeFile?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setActivePageNum(1);
         }}
@@ -265,6 +213,11 @@ export function CropWorkspace() {
             file={activeFile}
             selectedPage={activePageNum}
             onPageSelect={setActivePageNum}
+            onDocumentReady={(doc, pageCount) => {
+              setDocInstance(doc);
+              setDocPageCount(pageCount);
+              setActivePageNum(1);
+            }}
           />
 
           <div className={styles.cropEditorArea}>
@@ -390,6 +343,10 @@ export function CropWorkspace() {
               <strong>Notice regarding PDF CropBox:</strong> Cropping adjusts the visual viewport and printable area of the document. Under standard PDF specifications, content outside the crop box is visually hidden in PDF viewers, but remains present in the file binary. Cropping is not a replacement for irreversible redaction.
             </div>
           </div>
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Cropping document..." onCancel={runner.cancel} />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

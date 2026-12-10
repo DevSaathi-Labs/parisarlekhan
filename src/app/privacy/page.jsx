@@ -1,10 +1,11 @@
-import { SITE_CONFIG } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: `Privacy Policy — ${SITE_CONFIG.name}`,
   description: `Your documents are yours. Here's how ${SITE_CONFIG.name} handles your data.`,
-};
+  path: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (

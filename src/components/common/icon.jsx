@@ -142,6 +142,41 @@ export function Icon({ name, size = 20, className = '', ariaLabel }) {
     focusable: 'false',
   };
 
+  const symbolId = SUPPORTED_ICON_NAMES.includes(name) ? name : 'default';
+
+  return (
+    <svg {...sharedProps}>
+      <use href={`#pl-icon-${symbolId}`} />
+    </svg>
+  );
+}
+
+/**
+ * Single inline SVG sprite mounted once in RootLayout so icons reuse <symbol> definitions.
+ */
+export function SvgSprite() {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}
+    >
+      <defs>
+        {[...SUPPORTED_ICON_NAMES, 'default'].map((iconName) => {
+          const el = renderIconElement(iconName, {});
+          return (
+            <symbol key={iconName} id={`pl-icon-${iconName}`} viewBox="0 0 24 24">
+              {el?.props?.children}
+            </symbol>
+          );
+        })}
+      </defs>
+    </svg>
+  );
+}
+
+function renderIconElement(name, sharedProps) {
+
   switch (name) {
     case 'files':
       return (

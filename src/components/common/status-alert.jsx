@@ -10,8 +10,13 @@ import styles from './status-alert.module.css';
  * @param {string} props.message
  * @param {() => void} [props.onDismiss]
  */
-export function StatusAlert({ type = 'error', message, onDismiss }) {
+export function StatusAlert({ type = 'error', message, onDismiss, toolName, errorId }) {
   if (!message) return null;
+
+  const showReport = type === 'error';
+  const reportHref = showReport
+    ? `/feedback?tool=${encodeURIComponent(toolName || 'ParisarLekhan')}${errorId ? `&errorId=${encodeURIComponent(errorId)}` : ''}`
+    : null;
 
   return (
     <div
@@ -22,7 +27,21 @@ export function StatusAlert({ type = 'error', message, onDismiss }) {
       <div className={styles.iconWrap}>
         <Icon name="alert-circle" size={18} />
       </div>
-      <p className={styles.message}>{message}</p>
+      <div className={styles.message}>
+        <p>{message}</p>
+        {showReport && (
+          <p style={{ marginTop: '0.25rem', fontSize: '0.8125rem' }}>
+            {errorId && (
+              <span style={{ marginRight: '0.5rem' }}>
+                Error ID: <code>{errorId}</code>
+              </span>
+            )}
+            <a href={reportHref} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+              Report Issue
+            </a>
+          </p>
+        )}
+      </div>
       {onDismiss && (
         <button
           type="button"
