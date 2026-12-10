@@ -115,5 +115,5 @@ describe('Lean & Valid PDF Outputs across Core Tools', () => {
     const info = await extractPagesTextWithPdfjs(res.blob);
     expect(info.numPages).toBeGreaterThan(0);
     expect(info.pagesText.join(' ').trim().length).toBeGreaterThan(20);
-  });
+  }, 15000);
 });

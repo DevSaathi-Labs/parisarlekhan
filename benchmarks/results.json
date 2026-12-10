@@ -1,0 +1,888 @@
+[
+  {
+    "tool": "merge-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 487.37,
+    "p95Ms": 487.37,
+    "peakHeapMb": 6.06,
+    "stages": {
+      "file-validator:file_read": 3,
+      "merge-pdf:file_read": 7.7,
+      "merge-pdf:process": 172.5
+    }
+  },
+  {
+    "tool": "merge-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 482.16,
+    "p95Ms": 482.16,
+    "peakHeapMb": 6.17,
+    "stages": {
+      "file-validator:file_read": 6.5,
+      "merge-pdf:file_read": 24.1,
+      "merge-pdf:process": 186.3
+    }
+  },
+  {
+    "tool": "merge-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 311.67,
+    "p95Ms": 311.67,
+    "peakHeapMb": 5.87,
+    "stages": {
+      "file-validator:file_read": 6.4,
+      "merge-pdf:file_read": 6.4,
+      "merge-pdf:process": 168
+    }
+  },
+  {
+    "tool": "merge-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 943.17,
+    "p95Ms": 943.17,
+    "peakHeapMb": 5.69,
+    "stages": {
+      "file-validator:file_read": 6.2,
+      "merge-pdf:file_read": 49.9,
+      "merge-pdf:process": 252.7
+    }
+  },
+  {
+    "tool": "merge-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "error-alert: \"password-protected.pdf\" is password-protected and cannot be merged lo",
+    "p50Ms": 159.03,
+    "p95Ms": 159.03,
+    "peakHeapMb": 5.93,
+    "stages": {
+      "file-validator:file_read": 3.2,
+      "merge-pdf:file_read": 6.5,
+      "merge-pdf:process": 4.4
+    }
+  },
+  {
+    "tool": "merge-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "error-alert: \"corrupt.pdf\" is corrupted or truncated (missing PDF cross-reference t",
+    "p50Ms": 162.78,
+    "p95Ms": 162.78,
+    "peakHeapMb": 5.64,
+    "stages": {
+      "file-validator:file_read": 6.2,
+      "merge-pdf:file_read": 7.5,
+      "merge-pdf:process": 5.5
+    }
+  },
+  {
+    "tool": "split-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 1130.95,
+    "p95Ms": 1130.95,
+    "peakHeapMb": 10.15,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 3.5,
+      "pdfjs:library_load": 45.7,
+      "pdf-inspector:parse": 127.2,
+      "split-pdf:file_read": 21.9,
+      "split-pdf:process": 89.2
+    }
+  },
+  {
+    "tool": "split-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 1249.56,
+    "p95Ms": 1249.56,
+    "peakHeapMb": 6.83,
+    "stages": {
+      "file-validator:file_read": 2.4,
+      "pdf-preview:file_read": 24.3,
+      "pdfjs:library_load": 40.5,
+      "pdf-inspector:parse": 70.1,
+      "split-pdf:file_read": 23.7,
+      "split-pdf:process": 25.9
+    }
+  },
+  {
+    "tool": "split-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 1255.17,
+    "p95Ms": 1255.17,
+    "peakHeapMb": 7.29,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 12.7,
+      "pdfjs:library_load": 38.7,
+      "pdf-inspector:parse": 76.8,
+      "split-pdf:file_read": 7.5,
+      "split-pdf:process": 29.4
+    }
+  },
+  {
+    "tool": "split-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 932.45,
+    "p95Ms": 932.45,
+    "peakHeapMb": 5.99,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 48,
+      "pdfjs:library_load": 38.8,
+      "pdf-inspector:parse": 71.9,
+      "split-pdf:file_read": 54.8,
+      "split-pdf:process": 41.8
+    }
+  },
+  {
+    "tool": "split-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 309.91,
+    "p95Ms": 309.91,
+    "peakHeapMb": 6.51,
+    "stages": {
+      "file-validator:file_read": 2.2,
+      "pdf-preview:file_read": 13.1,
+      "pdfjs:library_load": 42.5,
+      "pdf-inspector:parse": 69
+    }
+  },
+  {
+    "tool": "split-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 317.88,
+    "p95Ms": 317.88,
+    "peakHeapMb": 6.17,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 10.9,
+      "pdfjs:library_load": 42.9,
+      "pdf-inspector:parse": 65.1
+    }
+  },
+  {
+    "tool": "organize-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 1308.95,
+    "p95Ms": 1308.95,
+    "peakHeapMb": 10.08,
+    "stages": {
+      "file-validator:file_read": 1.6,
+      "pdfjs:library_load": 40.6,
+      "pdf-inspector:parse": 101.1,
+      "organize-pdf:file_read": 14.6,
+      "organize-pdf:process": 144.2
+    }
+  },
+  {
+    "tool": "organize-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 471.7,
+    "p95Ms": 471.7,
+    "peakHeapMb": 6.95,
+    "stages": {
+      "file-validator:file_read": 1.5,
+      "pdfjs:library_load": 37.4,
+      "pdf-inspector:parse": 64.4,
+      "organize-pdf:file_read": 24.7,
+      "organize-pdf:process": 58
+    }
+  },
+  {
+    "tool": "organize-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 468.46,
+    "p95Ms": 468.46,
+    "peakHeapMb": 8.59,
+    "stages": {
+      "file-validator:file_read": 1.6,
+      "pdfjs:library_load": 37.7,
+      "pdf-inspector:parse": 90.2,
+      "organize-pdf:file_read": 10.8,
+      "organize-pdf:process": 49.4
+    }
+  },
+  {
+    "tool": "organize-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 780.92,
+    "p95Ms": 780.92,
+    "peakHeapMb": 5.53,
+    "stages": {
+      "file-validator:file_read": 1.8,
+      "pdfjs:library_load": 42.5,
+      "pdf-inspector:parse": 82.1,
+      "organize-pdf:file_read": 56,
+      "organize-pdf:process": 136.4
+    }
+  },
+  {
+    "tool": "organize-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 307.91,
+    "p95Ms": 307.91,
+    "peakHeapMb": 5.92,
+    "stages": {
+      "file-validator:file_read": 1.6,
+      "pdfjs:library_load": 38,
+      "pdf-inspector:parse": 64.4
+    }
+  },
+  {
+    "tool": "organize-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 304,
+    "p95Ms": 304,
+    "peakHeapMb": 5.89,
+    "stages": {
+      "file-validator:file_read": 1.4,
+      "pdfjs:library_load": 54.3,
+      "pdf-inspector:parse": 68.3
+    }
+  },
+  {
+    "tool": "rotate-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 803.93,
+    "p95Ms": 803.93,
+    "peakHeapMb": 9.41,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 24.6,
+      "pdfjs:library_load": 44.4,
+      "pdf-inspector:parse": 120.3,
+      "rotate-pdf:file_read": 12.6,
+      "rotate-pdf:process": 127
+    }
+  },
+  {
+    "tool": "rotate-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 461.01,
+    "p95Ms": 461.01,
+    "peakHeapMb": 7.07,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 20.9,
+      "pdfjs:library_load": 37.4,
+      "pdf-inspector:parse": 67.2,
+      "rotate-pdf:file_read": 31.6,
+      "rotate-pdf:process": 49.7
+    }
+  },
+  {
+    "tool": "rotate-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 469.23,
+    "p95Ms": 469.23,
+    "peakHeapMb": 8.97,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 21.6,
+      "pdfjs:library_load": 36.2,
+      "pdf-inspector:parse": 72.1,
+      "rotate-pdf:file_read": 9.1,
+      "rotate-pdf:process": 43.2
+    }
+  },
+  {
+    "tool": "rotate-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 616.25,
+    "p95Ms": 616.25,
+    "peakHeapMb": 5.63,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 69.7,
+      "pdfjs:library_load": 38,
+      "pdf-inspector:parse": 68.4,
+      "rotate-pdf:file_read": 69.3,
+      "rotate-pdf:process": 113.6
+    }
+  },
+  {
+    "tool": "rotate-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 315.4,
+    "p95Ms": 315.4,
+    "peakHeapMb": 5.77,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 27.2,
+      "pdfjs:library_load": 40.5,
+      "pdf-inspector:parse": 73.8
+    }
+  },
+  {
+    "tool": "rotate-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 308.97,
+    "p95Ms": 308.97,
+    "peakHeapMb": 5.9,
+    "stages": {
+      "file-validator:file_read": 1.8,
+      "pdf-preview:file_read": 2.4,
+      "pdfjs:library_load": 40.4,
+      "pdf-inspector:parse": 71.6
+    }
+  },
+  {
+    "tool": "compress-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 309.86,
+    "p95Ms": 309.86,
+    "peakHeapMb": 5.5,
+    "stages": {
+      "file-validator:file_read": 1.8,
+      "compress-pdf:file_read": 6.5,
+      "compress-pdf:process": 125.1
+    }
+  },
+  {
+    "tool": "compress-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 334.29,
+    "p95Ms": 334.29,
+    "peakHeapMb": 6.05,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "compress-pdf:file_read": 22,
+      "compress-pdf:process": 46.7
+    }
+  },
+  {
+    "tool": "compress-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 324.15,
+    "p95Ms": 324.15,
+    "peakHeapMb": 5.68,
+    "stages": {
+      "file-validator:file_read": 2,
+      "compress-pdf:file_read": 4.7,
+      "compress-pdf:process": 51.2
+    }
+  },
+  {
+    "tool": "compress-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 317.01,
+    "p95Ms": 317.01,
+    "peakHeapMb": 5.44,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "compress-pdf:file_read": 50.5,
+      "compress-pdf:process": 108.2
+    }
+  },
+  {
+    "tool": "compress-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "error-alert: Password-protected PDFs cannot be compressed. ✕",
+    "p50Ms": 156.89,
+    "p95Ms": 156.89,
+    "peakHeapMb": 6.08,
+    "stages": {
+      "file-validator:file_read": 1.8,
+      "compress-pdf:file_read": 5,
+      "compress-pdf:process": 3.6
+    }
+  },
+  {
+    "tool": "compress-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "error-alert: \"document.pdf\" is corrupted or truncated (missing PDF cross-reference ",
+    "p50Ms": 156.46,
+    "p95Ms": 156.46,
+    "peakHeapMb": 5.64,
+    "stages": {
+      "file-validator:file_read": 2.2,
+      "compress-pdf:file_read": 5.8,
+      "compress-pdf:process": 1.4
+    }
+  },
+  {
+    "tool": "resize-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 774.18,
+    "p95Ms": 774.18,
+    "peakHeapMb": 9.32,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 4.7,
+      "pdfjs:library_load": 39.7,
+      "pdf-inspector:parse": 102.5,
+      "resize-pdf:file_read": 72.7,
+      "resize-pdf:process": 161.3
+    }
+  },
+  {
+    "tool": "resize-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 458.31,
+    "p95Ms": 458.31,
+    "peakHeapMb": 6.78,
+    "stages": {
+      "file-validator:file_read": 2.2,
+      "pdf-preview:file_read": 22,
+      "pdfjs:library_load": 39.6,
+      "pdf-inspector:parse": 67,
+      "resize-pdf:file_read": 25.6,
+      "resize-pdf:process": 47.1
+    }
+  },
+  {
+    "tool": "resize-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 462.53,
+    "p95Ms": 462.53,
+    "peakHeapMb": 7.31,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 4.1,
+      "pdfjs:library_load": 41,
+      "pdf-inspector:parse": 82.5,
+      "resize-pdf:file_read": 12.8,
+      "resize-pdf:process": 44.2
+    }
+  },
+  {
+    "tool": "resize-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 788.28,
+    "p95Ms": 788.28,
+    "peakHeapMb": 5.54,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 50,
+      "pdfjs:library_load": 41,
+      "pdf-inspector:parse": 72.5,
+      "resize-pdf:file_read": 70.2,
+      "resize-pdf:process": 134.4
+    }
+  },
+  {
+    "tool": "resize-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 310.52,
+    "p95Ms": 310.52,
+    "peakHeapMb": 5.56,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 3.9,
+      "pdfjs:library_load": 46.3,
+      "pdf-inspector:parse": 74.2
+    }
+  },
+  {
+    "tool": "resize-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 310.45,
+    "p95Ms": 310.45,
+    "peakHeapMb": 6.06,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 3.3,
+      "pdfjs:library_load": 40.3,
+      "pdf-inspector:parse": 71.7
+    }
+  },
+  {
+    "tool": "crop-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 982.45,
+    "p95Ms": 982.45,
+    "peakHeapMb": 9.95,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 3.4,
+      "pdfjs:library_load": 48.1,
+      "pdf-inspector:parse": 131.4,
+      "crop-pdf:file_read": 67.8,
+      "crop-pdf:process": 168.2
+    }
+  },
+  {
+    "tool": "crop-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 641,
+    "p95Ms": 641,
+    "peakHeapMb": 7.32,
+    "stages": {
+      "file-validator:file_read": 2.4,
+      "pdf-preview:file_read": 23.1,
+      "pdfjs:library_load": 44.1,
+      "pdf-inspector:parse": 76.1,
+      "crop-pdf:file_read": 35.3,
+      "crop-pdf:process": 88.3
+    }
+  },
+  {
+    "tool": "crop-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 629.91,
+    "p95Ms": 629.91,
+    "peakHeapMb": 9.59,
+    "stages": {
+      "file-validator:file_read": 2.9,
+      "pdf-preview:file_read": 1.7,
+      "pdfjs:library_load": 58.5,
+      "pdf-inspector:parse": 103.2,
+      "crop-pdf:file_read": 14.4,
+      "crop-pdf:process": 57.8
+    }
+  },
+  {
+    "tool": "crop-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 794.96,
+    "p95Ms": 794.96,
+    "peakHeapMb": 5.75,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 52.5,
+      "pdfjs:library_load": 43.6,
+      "pdf-inspector:parse": 80.1,
+      "crop-pdf:file_read": 68.9,
+      "crop-pdf:process": 147.1
+    }
+  },
+  {
+    "tool": "crop-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 307.61,
+    "p95Ms": 307.61,
+    "peakHeapMb": 6.11,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 1.4,
+      "pdfjs:library_load": 39.9,
+      "pdf-inspector:parse": 73.1
+    }
+  },
+  {
+    "tool": "crop-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 308.4,
+    "p95Ms": 308.4,
+    "peakHeapMb": 5.59,
+    "stages": {
+      "file-validator:file_read": 1.7,
+      "pdf-preview:file_read": 1.6,
+      "pdfjs:library_load": 43.3,
+      "pdf-inspector:parse": 75.2
+    }
+  },
+  {
+    "tool": "edit-pdf",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 949.42,
+    "p95Ms": 949.42,
+    "peakHeapMb": 8.87,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 6,
+      "pdfjs:library_load": 44.4,
+      "pdf-inspector:parse": 106.5,
+      "edit-pdf:file_read": 31.6,
+      "edit-pdf:process": 205.7
+    }
+  },
+  {
+    "tool": "edit-pdf",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 634.85,
+    "p95Ms": 634.85,
+    "peakHeapMb": 6.74,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 24.3,
+      "pdfjs:library_load": 40.9,
+      "pdf-inspector:parse": 73.6,
+      "edit-pdf:file_read": 29.2,
+      "edit-pdf:process": 75.8
+    }
+  },
+  {
+    "tool": "edit-pdf",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 472.02,
+    "p95Ms": 472.02,
+    "peakHeapMb": 7.38,
+    "stages": {
+      "file-validator:file_read": 1.8,
+      "pdf-preview:file_read": 1.5,
+      "pdfjs:library_load": 41.1,
+      "pdf-inspector:parse": 80,
+      "edit-pdf:file_read": 11.3,
+      "edit-pdf:process": 94.8
+    }
+  },
+  {
+    "tool": "edit-pdf",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 802.9,
+    "p95Ms": 802.9,
+    "peakHeapMb": 5.8,
+    "stages": {
+      "file-validator:file_read": 2.3,
+      "pdf-preview:file_read": 53.8,
+      "pdfjs:library_load": 44.7,
+      "pdf-inspector:parse": 76.1,
+      "edit-pdf:file_read": 64.6,
+      "edit-pdf:process": 159.5
+    }
+  },
+  {
+    "tool": "edit-pdf",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 323.26,
+    "p95Ms": 323.26,
+    "peakHeapMb": 5.61,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 7.3,
+      "pdfjs:library_load": 49.3,
+      "pdf-inspector:parse": 99
+    }
+  },
+  {
+    "tool": "edit-pdf",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 308.84,
+    "p95Ms": 308.84,
+    "peakHeapMb": 6.21,
+    "stages": {
+      "file-validator:file_read": 1.7,
+      "pdf-preview:file_read": 3.1,
+      "pdfjs:library_load": 41.9,
+      "pdf-inspector:parse": 68
+    }
+  },
+  {
+    "tool": "add-page-numbers",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 794.14,
+    "p95Ms": 794.14,
+    "peakHeapMb": 10.18,
+    "stages": {
+      "file-validator:file_read": 1.6,
+      "pdf-preview:file_read": 5.2,
+      "pdfjs:library_load": 36.9,
+      "pdf-inspector:parse": 100.1,
+      "add-page-numbers:file_read": 50.6,
+      "add-page-numbers:process": 151.5
+    }
+  },
+  {
+    "tool": "add-page-numbers",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 461.76,
+    "p95Ms": 461.76,
+    "peakHeapMb": 6.94,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 21.2,
+      "pdfjs:library_load": 36.9,
+      "pdf-inspector:parse": 65.6,
+      "add-page-numbers:file_read": 38.1,
+      "add-page-numbers:process": 56.6
+    }
+  },
+  {
+    "tool": "add-page-numbers",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 475.22,
+    "p95Ms": 475.22,
+    "peakHeapMb": 7.22,
+    "stages": {
+      "file-validator:file_read": 1.7,
+      "pdf-preview:file_read": 4.6,
+      "pdfjs:library_load": 40.1,
+      "pdf-inspector:parse": 73.4,
+      "add-page-numbers:file_read": 7.2,
+      "add-page-numbers:process": 65.2
+    }
+  },
+  {
+    "tool": "add-page-numbers",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 626.75,
+    "p95Ms": 626.75,
+    "peakHeapMb": 5.85,
+    "stages": {
+      "file-validator:file_read": 1.7,
+      "pdf-preview:file_read": 40.1,
+      "pdfjs:library_load": 37.1,
+      "pdf-inspector:parse": 69.4,
+      "add-page-numbers:file_read": 52,
+      "add-page-numbers:process": 118.5
+    }
+  },
+  {
+    "tool": "add-page-numbers",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 316.72,
+    "p95Ms": 316.72,
+    "peakHeapMb": 6.04,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 4.7,
+      "pdfjs:library_load": 39.7,
+      "pdf-inspector:parse": 73.2
+    }
+  },
+  {
+    "tool": "add-page-numbers",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 315.07,
+    "p95Ms": 315.07,
+    "peakHeapMb": 6.14,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 4.9,
+      "pdfjs:library_load": 37.5,
+      "pdf-inspector:parse": 66.2
+    }
+  },
+  {
+    "tool": "add-watermark",
+    "file": "1mb-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 793.55,
+    "p95Ms": 793.55,
+    "peakHeapMb": 9.1,
+    "stages": {
+      "file-validator:file_read": 1.6,
+      "pdf-preview:file_read": 3.8,
+      "pdfjs:library_load": 41.4,
+      "pdf-inspector:parse": 100.4,
+      "add-watermark:file_read": 58.6,
+      "add-watermark:process": 156.1
+    }
+  },
+  {
+    "tool": "add-watermark",
+    "file": "20mb-scanned.pdf",
+    "outcome": "ok",
+    "p50Ms": 614.78,
+    "p95Ms": 614.78,
+    "peakHeapMb": 7,
+    "stages": {
+      "file-validator:file_read": 2,
+      "pdf-preview:file_read": 22.7,
+      "pdfjs:library_load": 39.7,
+      "pdf-inspector:parse": 65.5,
+      "add-watermark:file_read": 28.8,
+      "add-watermark:process": 66
+    }
+  },
+  {
+    "tool": "add-watermark",
+    "file": "100p-text.pdf",
+    "outcome": "ok",
+    "p50Ms": 473.95,
+    "p95Ms": 473.95,
+    "peakHeapMb": 8.87,
+    "stages": {
+      "file-validator:file_read": 2.1,
+      "pdf-preview:file_read": 1.7,
+      "pdfjs:library_load": 42.4,
+      "pdf-inspector:parse": 83.8,
+      "add-watermark:file_read": 9.2,
+      "add-watermark:process": 90.3
+    }
+  },
+  {
+    "tool": "add-watermark",
+    "file": "50mb-image-heavy.pdf",
+    "outcome": "ok",
+    "p50Ms": 634.61,
+    "p95Ms": 634.61,
+    "peakHeapMb": 5.64,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 48.9,
+      "pdfjs:library_load": 39.3,
+      "pdf-inspector:parse": 74.3,
+      "add-watermark:file_read": 62.6,
+      "add-watermark:process": 135.2
+    }
+  },
+  {
+    "tool": "add-watermark",
+    "file": "password-protected.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 315.27,
+    "p95Ms": 315.27,
+    "peakHeapMb": 6.08,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 3.6,
+      "pdfjs:library_load": 37.1,
+      "pdf-inspector:parse": 74.3
+    }
+  },
+  {
+    "tool": "add-watermark",
+    "file": "corrupt.pdf",
+    "outcome": "rejected/unsupported",
+    "p50Ms": 321.66,
+    "p95Ms": 321.66,
+    "peakHeapMb": 6.08,
+    "stages": {
+      "file-validator:file_read": 1.9,
+      "pdf-preview:file_read": 1.4,
+      "pdfjs:library_load": 35.8,
+      "pdf-inspector:parse": 62.3
+    }
+  }
+]

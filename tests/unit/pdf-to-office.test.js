@@ -214,9 +214,13 @@ describe('Pure Browser-Safe XLSX Generation', () => {
 
     expect(zip.file('xl/workbook.xml')).not.toBeNull();
     expect(zip.file('xl/worksheets/sheet1.xml')).not.toBeNull();
+    expect(zip.file('xl/sharedStrings.xml')).not.toBeNull();
+
+    const sharedStringsXml = await zip.file('xl/sharedStrings.xml').async('string');
+    expect(sharedStringsXml).toContain('Quarter');
 
     const sheetXml = await zip.file('xl/worksheets/sheet1.xml').async('string');
-    expect(sheetXml).toContain('Quarter');
+    expect(sheetXml).toContain('t="s"');
     // Check numeric cell encoding <v>50000</v>
     expect(sheetXml).toContain('<v>50000</v>');
     expect(sheetXml).toContain('<v>18000</v>');
