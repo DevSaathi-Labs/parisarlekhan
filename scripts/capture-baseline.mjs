@@ -143,7 +143,9 @@ async function main() {
       routes: entries,
     };
 
-    fs.writeFileSync('BASELINE.json', JSON.stringify(payload, null, 2) + '\n', 'utf8');
+    const outJsonPath = process.env.BASELINE_OUT_JSON || 'BASELINE.json';
+    const outMdPath = process.env.BASELINE_OUT_MD || 'BASELINE.md';
+    fs.writeFileSync(outJsonPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
 
     const md = [
       '# Lighthouse & Core Web Vitals Baseline',
@@ -159,7 +161,7 @@ async function main() {
       ),
       '',
     ];
-    fs.writeFileSync('BASELINE.md', md.join('\n'), 'utf8');
+    fs.writeFileSync(outMdPath, md.join('\n'), 'utf8');
     console.table(entries.map((e) => ({ route: e.route, ...e.lighthouse })));
   } finally {
     await browser.close();

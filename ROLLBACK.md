@@ -1,29 +1,51 @@
-# Rollback & Service Worker Kill Switch
+# Rollback & Emergency Recovery Guide
 
-## 1. Emergency Service Worker Kill Switch
+## 1. Reverting Commits on `safety-net-baseline`
 
-If returning users ever experience stale assets or broken pages due to a cached Service Worker:
+Each step on `safety-net-baseline` was committed cleanly and can be reverted individually or as a range without touching `main` or `parisarlekhan-n`:
 
-### Option A — Build-time Kill Switch (`NEXT_PUBLIC_SW_KILL=1`)
-Rebuild and redeploy with `NEXT_PUBLIC_SW_KILL=1`:
-```bash
-NEXT_PUBLIC_SW_KILL=1 npm run build
-```
-`scripts/generate-sw.mjs` replaces `out/sw.js` with a self-unregistering worker that:
-1. Calls `self.skipWaiting()` on install.
-2. Deletes every `CacheStorage` entry (`caches.keys()`).
-3. Calls `self.registration.unregister()` and reloads controlled tabs.
+| Commit | Scope | Exact Revert Command |
+| --- | --- | --- |
+| `3752327` | Lean PDF outputs, metadata stripping, `NOTES.md`, & `pdf.js` tests | `git revert 3752327` |
+| `d345f13` | Below-the-fold tool guides, FAQs, & `FAQPage` JSON-LD | `git revert d345f13` |
+| `c218d17` | Unified `DevSaathi Labs` brand, `noindex` for under-dev tools, related links, JSON-LD, & SEO CI gate | `git revert c218d17` |
+| `cc4abfb` | Delivery headers, WebP/OG assets, SVG sprite, & Workbox SW v2 | `git revert cc4abfb` |
+| `c228257` | Lighthouse & Core Web Vitals baseline (`BASELINE.json`, `BASELINE.md`) | `git revert c228257` |
+| `b2070c7` | 24-tool Playwright smoke suite & zero-upload network guard | `git revert b2070c7` |
+| `4ec65be` | `ARCHITECTURE.md` & `CHANGELOG.md` | `git revert 4ec65be` |
 
-### Option B — Standalone `/sw-kill.js`
-Serve or load `/sw-kill.js` (`public/sw-kill.js`), or register `/sw-kill.js` at scope `/` to immediately unregister all active Service Workers and clear all caches.
-
-## 2. Git Rollback Commands
-
-To roll back the entire `safety-net-baseline` branch:
+To roll back the entire `safety-net-baseline` branch at once:
 ```bash
 git checkout parisarlekhan-n
 ```
-To revert a specific commit on `safety-net-baseline`:
+
+---
+
+## 2. Purging the CDN Cache
+
+### Cloudflare Pages
+1. Open **Cloudflare Dashboard -> Caching -> Configuration -> Purge Cache**.
+2. Click **Purge Everything** (or purge `/`, `/tools`, `/tools/*`, `/sw.js`, `/sitemap.xml`).
+3. Because HTML uses `Cache-Control: public, max-age=0, must-revalidate` and `/_next/static/*` uses content hashes, purging HTML + `/sw.js` takes effect immediately.
+
+### Vercel
+1. Trigger a redeploy of the previous known-good deployment in **Vercel Dashboard -> Deployments -> Promote to Production**, or run:
+   ```bash
+   vercel rollback <deployment-url>
+   ```
+2. Vercel automatically invalidates edge cache for the promoted deployment.
+
+---
+
+## 3. Disabling the Service Worker (Kill Switch)
+
+If returning users ever experience stale cached assets:
+
+### Option A — Build-time Kill Switch (`NEXT_PUBLIC_SW_KILL=1`)
 ```bash
-git revert <commit-sha>
+NEXT_PUBLIC_SW_KILL=1 npm run build
 ```
+`scripts/generate-sw.mjs` replaces `out/sw.js` with a self-unregistering worker that calls `self.skipWaiting()`, deletes every `CacheStorage` entry, calls `self.registration.unregister()`, and reloads controlled windows.
+
+### Option B — Standalone `/sw-kill.js`
+Serve or load `/sw-kill.js` (`public/sw-kill.js`) to immediately unregister all active Service Workers and clear all caches on the client.

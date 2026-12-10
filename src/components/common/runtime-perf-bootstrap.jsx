@@ -15,12 +15,20 @@ export function RuntimePerfBootstrap() {
 
     const recordMetric = (metric) => {
       if (!window.__webVitals) window.__webVitals = {};
-      window.__webVitals[metric.name] = {
+      const entry = {
         value: metric.value,
         rating: metric.rating,
         delta: metric.delta,
         id: metric.id,
       };
+      window.__webVitals[metric.name] = entry;
+      // Privacy-first local aggregate RUM log (no file metadata, no IP, no external endpoint)
+      console.info('[web-vitals]', {
+        metric: metric.name,
+        value: Math.round(metric.value * 1000) / 1000,
+        rating: metric.rating,
+        route: window.location.pathname,
+      });
     };
 
     let refreshing = false;

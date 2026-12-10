@@ -70,3 +70,14 @@
 - **Why:** Ensure lean, honest, verifiable PDF outputs without faking unsupported features.
 - **Verified by:** `npm test`, `npm run lint`, `npm run build`, `npm run seo:check`, and `npm run smoke`.
 - **How to roll back:** `git revert HEAD`
+
+### Commit 9: Final CI gates (Lighthouse JS budget, RUM local logging), ROLLBACK.md, mobile smoke, & FINAL_REPORT.md
+- **What changed:**
+  - Updated `lighthouserc.json` and `scripts/lhci-check.mjs` to enforce `Performance >= 90`, `LCP <= 2500 ms`, `Max FID <= 200 ms`, `CLS <= 0.1`, and initial JS gzip <= `AUDIT.md` budget across `/`, `/tools`, and tool pages.
+  - Added local aggregate `[web-vitals]` logging in `src/components/common/runtime-perf-bootstrap.jsx` (no external endpoint, no file info, no IP).
+  - Updated `scripts/smoke-test.mjs` and `.github/workflows/ci.yml` for multi-browser (`chromium,firefox,webkit`) + mobile (`390x844`) smoke testing.
+  - Expanded `ROLLBACK.md` with per-commit revert SHAs, Cloudflare/Vercel CDN cache purge steps, and SW kill switch.
+  - Generated `FINAL_REPORT.md` with before/after tables for all 8 `BASELINE.md` routes.
+- **Why:** Lock in performance, SEO, and zero-upload guarantees in CI and document full verification and rollback procedures.
+- **Verified by:** `npm test` (32/32 files, 307/307 tests), `npm run lint`, `npm run build`, `npm run seo:check`, `npm run lhci`, `npm run smoke` (48/48 runs: Chromium desktop + mobile), and `scripts/capture-baseline.mjs`.
+- **How to roll back:** `git revert HEAD` (or `git checkout parisarlekhan-n`)

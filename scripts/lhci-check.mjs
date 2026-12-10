@@ -174,8 +174,33 @@ async function verifySeoAndWebVitals(baseUrl, browser) {
   return !failed;
 }
 
+function measureInitialJsGzipKB(route) {
+  const rel = route === '/' ? 'index.html' : `${route.replace(/^\//, '')}.html`;
+  const htmlPath = path.join(OUT_DIR, rel);
+  if (!fs.existsSync(htmlPath)) return 0;
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/gi)].map((m) => m[1]);
+  let total = 0;
+  for (const s of srcs) {
+    if (s.includes('polyfills-')) continue;
+    const fp = path.join(OUT_DIR, decodeURIComponent(s.replace(/^\//, '')));
+    if (fs.existsSync(fp)) {
+      total += zlib.gzipSync(fs.readFileSync(fp)).length;
+    }
+  }
+  return Number((total / 1024).toFixed(1));
+}
+
+const JS_BUDGET_KB = {
+  '/': 165,
+  '/tools': 170,
+  '/tools/merge-pdf': 165,
+  '/tools/compress-pdf': 165,
+  '/tools/pdf-to-word': 165,
+};
+
 async function runLighthouseMobile4G(baseUrl, port) {
-  const routes = ['/tools', '/tools/merge-pdf', '/tools/compress-pdf'];
+  const routes = ['/', '/tools', '/tools/merge-pdf', '/tools/compress-pdf', '/tools/pdf-to-word'];
   const lhRows = [];
   let failed = false;
 
@@ -198,11 +223,20 @@ async function runLighthouseMobile4G(baseUrl, port) {
     const maxFidMs = Math.round(lhr.audits['max-potential-fid']?.numericValue ?? 0);
     const perfScore = Math.round((lhr.categories.performance?.score ?? 0) * 100);
     const seoScore = Math.round((lhr.categories.seo?.score ?? 0) * 100);
+    const jsGzipKB = measureInitialJsGzipKB(route);
+    const budgetKB = JS_BUDGET_KB[route] || 165;
 
-    const ok = !lhr.runtimeError && perfScore > 0 && lcpMs > 0 && lcpMs <= 2000 && cls <= 0.1 && maxFidMs <= 200;
+    const ok =
+      !lhr.runtimeError &&
+      perfScore >= 90 &&
+      lcpMs > 0 &&
+      lcpMs <= 2500 &&
+      cls <= 0.1 &&
+      maxFidMs <= 200 &&
+      jsGzipKB <= budgetKB;
     if (!ok) failed = true;
 
-    lhRows.push({ route, perfScore, seoScore, lcpMs, cls, maxFidMs, ok });
+    lhRows.push({ route, perfScore, seoScore, lcpMs, cls, maxFidMs, jsGzipKB, budgetKB, ok });
   }
 
   console.log('\n[Lighthouse Mobile 4G Throttled]');

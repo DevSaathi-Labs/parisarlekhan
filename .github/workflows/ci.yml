@@ -38,10 +38,11 @@ jobs:
       - name: Run Lighthouse CI & Web Vitals gate (mobile 4G)
         run: npm run lhci
 
-      - name: Run 24-tool Zero-Upload & Cross-Browser Regression
+      - name: Run 24-tool Zero-Upload & Cross-Browser Smoke Suite (Chromium, Firefox, WebKit + Mobile)
         env:
-          CI_BROWSERS: chromium,firefox,webkit
-        run: node scripts/ci-regression.mjs
+          SMOKE_BROWSERS: chromium,firefox,webkit
+          SMOKE_MOBILE: '1'
+        run: npm run smoke
 
       - name: Publish timing table to Job Summary
         if: always() && hashFiles('CI_TIMINGS.md') != ''

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
-import { chromium } from 'playwright-core';
+import { chromium, firefox, webkit } from 'playwright-core';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 const OUT_DIR = path.resolve('out');
@@ -215,20 +215,29 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
   return size;
 }
 
-async function run() {
-  const fixtures = await createSmokeFixturePdfs();
-  const { server, baseUrl } = await startStaticServer();
-  const browser = await chromium.launch({
-    executablePath: findChromeExecutable(),
-    headless: true,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
+async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = null) {
+  let browser;
+  try {
+    browser = await engine.launch({
+      executablePath: browserName === 'chromium' ? findChromeExecutable() : undefined,
+      headless: true,
+      args: browserName === 'chromium' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [],
+    });
+  } catch (err) {
+    if (process.env.CI) throw err;
+    console.warn(`[smoke] Skipping ${browserName} (not installed locally): ${err.message}`);
+    return { results: [], failed: false, skipped: true };
+  }
 
+  const label = viewportOpts ? `${browserName}-mobile` : browserName;
   const results = [];
   let failed = false;
 
   try {
-    const context = await browser.newContext({ acceptDownloads: true });
+    const context = await browser.newContext({
+      acceptDownloads: true,
+      ...(viewportOpts || {}),
+    });
     const page = await context.newPage();
 
     for (const slug of ALL_24_TOOLS) {
@@ -242,7 +251,6 @@ async function run() {
       };
       const onPageError = (err) => pageErrors.push(err.message);
       const onReqFailed = (req) => {
-        // Ignore aborted prefetch requests
         if (!req.failure()?.errorText?.includes('ERR_ABORTED')) {
           failedRequests.push(`${req.url()} (${req.failure()?.errorText})`);
         }
@@ -286,6 +294,7 @@ async function run() {
         if (networkViolations.length > 0) throw new Error(`Zero-upload violations: ${networkViolations.join(' | ')}`);
 
         results.push({
+          browser: label,
           slug,
           state: expectedState,
           outputBytes,
@@ -293,10 +302,11 @@ async function run() {
           ms: Math.round(performance.now() - t0),
           ok: true,
         });
-        console.log(`[smoke] PASS ${slug} (${expectedState}, ${outputBytes} B, ${Math.round(performance.now() - t0)} ms)`);
+        console.log(`[smoke:${label}] PASS ${slug} (${expectedState}, ${outputBytes} B, ${Math.round(performance.now() - t0)} ms)`);
       } catch (err) {
         failed = true;
         results.push({
+          browser: label,
           slug,
           state: `FAIL: ${err.message}`,
           outputBytes: 0,
@@ -304,7 +314,7 @@ async function run() {
           ms: Math.round(performance.now() - t0),
           ok: false,
         });
-        console.error(`[smoke] FAIL ${slug}: ${err.message}`);
+        console.error(`[smoke:${label}] FAIL ${slug}: ${err.message}`);
       } finally {
         page.off('console', onConsole);
         page.off('pageerror', onPageError);
@@ -312,11 +322,47 @@ async function run() {
         page.off('request', onRequest);
       }
     }
-
-    console.table(results);
-    if (failed) process.exitCode = 1;
   } finally {
     await browser.close();
+  }
+
+  return { results, failed, skipped: false };
+}
+
+async function run() {
+  const fixtures = await createSmokeFixturePdfs();
+  const { server, baseUrl } = await startStaticServer();
+  const requested = (process.env.SMOKE_BROWSERS || 'chromium,firefox,webkit')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const runMobile = process.env.SMOKE_MOBILE !== '0';
+
+  const engines = { chromium, firefox, webkit };
+  const allResults = [];
+  let failed = false;
+
+  try {
+    for (const browserName of requested) {
+      const engine = engines[browserName];
+      if (!engine) continue;
+      const desktop = await runPass(engine, browserName, baseUrl, fixtures, null);
+      allResults.push(...desktop.results);
+      if (desktop.failed) failed = true;
+    }
+
+    if (runMobile) {
+      const mobile = await runPass(chromium, 'chromium', baseUrl, fixtures, {
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+      });
+      allResults.push(...mobile.results);
+      if (mobile.failed) failed = true;
+    }
+
+    console.table(allResults);
+    if (failed) process.exitCode = 1;
+  } finally {
     server.close();
   }
 }
