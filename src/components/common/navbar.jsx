@@ -58,13 +58,17 @@ export function Navbar() {
         {/* Brand Identity */}
         <div className={styles.brand}>
           <a href="/" className={styles.brandLink} aria-label={`${brandName} Home`}>
-            <img
-              src="/logo.png"
-              alt={`${brandName} logo`}
-              width={32}
-              height={32}
-              className={styles.brandLogo}
-            />
+            <picture>
+              <source type="image/webp" srcSet="/logo.webp" />
+              <img
+                src="/logo.png"
+                alt={`${brandName} logo`}
+                width={32}
+                height={32}
+                decoding="async"
+                className={styles.brandLogo}
+              />
+            </picture>
             <span className={styles.brandName}>{brandName}</span>
           </a>
         </div>

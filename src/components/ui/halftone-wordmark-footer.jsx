@@ -137,12 +137,12 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
 .hwf-top {
   position: relative;
   z-index: 1;
-  max-width: 1220px;
+  max-width: 1440px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
   gap: 24px;
-  padding: clamp(24px, 3.4vw, 42px) 1.5rem 0;
+  padding: clamp(28px, 4vw, 48px) clamp(1.25rem, 3vw, 2.5rem) 0;
   font-family: var(--hwf-mono);
   font-size: 11px;
   letter-spacing: 0.14em;
@@ -210,9 +210,9 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
 .hwf-rule {
   position: relative;
   z-index: 1;
-  max-width: 1220px;
+  max-width: 1440px;
   margin: clamp(18px, 2.4vw, 28px) auto 0;
-  padding: 12px 1.5rem 0;
+  padding: 12px clamp(1.25rem, 3vw, 2.5rem) 0;
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -226,8 +226,8 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
   content: "";
   position: absolute;
   top: 0;
-  left: 1.5rem;
-  right: 1.5rem;
+  left: clamp(1.25rem, 3vw, 2.5rem);
+  right: clamp(1.25rem, 3vw, 2.5rem);
   border-top: 0.5px solid color-mix(in srgb, var(--hwf-ink) 16%, transparent);
 }
 .hwf-sr {

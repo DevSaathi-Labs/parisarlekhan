@@ -3,6 +3,8 @@ import { SITE_CONFIG } from '@/config/site.js';
 
 export const dynamic = 'force-static';
 
+const LAST_MODIFIED = '2026-12-10';
+
 export default function sitemap() {
   const baseUrl = SITE_CONFIG.canonicalUrl;
 
@@ -17,16 +19,17 @@ export default function sitemap() {
     '/feedback',
   ].map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified: new Date().toISOString().split('T')[0],
+    lastModified: LAST_MODIFIED,
     changeFrequency: 'weekly',
     priority: route === '' ? 1.0 : 0.8,
   }));
 
-  const toolRoutes = TOOLS_REGISTRY.map((tool) => ({
+  // Only list canonical, indexable, live tool pages (exclude under-development noindex pages)
+  const toolRoutes = TOOLS_REGISTRY.filter((tool) => tool.status === 'available').map((tool) => ({
     url: `${baseUrl}/tools/${tool.slug}`,
-    lastModified: new Date().toISOString().split('T')[0],
+    lastModified: LAST_MODIFIED,
     changeFrequency: 'monthly',
-    priority: tool.status === 'available' ? 0.9 : 0.4,
+    priority: 0.9,
   }));
 
   return [...staticRoutes, ...toolRoutes];

@@ -6,9 +6,10 @@ import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { addWatermark } from '@/operations/overlays.js';
 import { parsePageSelection, formatPageSelection } from '@/utils/page-selection.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './watermark-workspace.module.css';
 
 export function WatermarkWorkspace() {
@@ -26,10 +27,8 @@ export function WatermarkWorkspace() {
   const [selectedPages, setSelectedPages] = useState([]);
   const [rangeInput, setRangeInput] = useState('');
   const [docPageCount, setDocPageCount] = useState(0);
-
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('add-watermark');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activePdf = files[0] || null;
 
@@ -45,18 +44,7 @@ export function WatermarkWorkspace() {
 
   const handleApplyWatermark = async () => {
     if (!activePdf || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('add-watermark');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
+    await runner.run(({ signal, onProgress }) => {
       let targetPages;
       if (scope === 'custom') {
         if (rangeInput.trim() && docPageCount > 0) {
@@ -68,7 +56,7 @@ export function WatermarkWorkspace() {
         }
       }
 
-      const output = await addWatermark(activePdf, {
+      return addWatermark(activePdf, {
         type: watermarkType,
         watermarkText: watermarkType === 'text' ? watermarkText : undefined,
         watermarkImage: watermarkType === 'image' ? watermarkImage : undefined,
@@ -78,14 +66,10 @@ export function WatermarkWorkspace() {
         colorHex,
         position,
         pageNumbers: targetPages,
+        signal,
+        onProgress,
       });
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to apply watermark.');
-    } finally {
-      concurrencyGuard.release('add-watermark');
-      setIsProcessing(false);
-    }
+    });
   };
 
   if (result) {
@@ -95,7 +79,7 @@ export function WatermarkWorkspace() {
         filename={`watermarked_${activePdf?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setSelectedPages([]);
           setWatermarkImage(null);
@@ -358,6 +342,10 @@ export function WatermarkWorkspace() {
               )}
             </div>
           </div>
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Applying Watermark..." onCancel={runner.cancel} />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

@@ -1,0 +1,62 @@
+| Tool | Corpus File | Outcome | p50 (ms) | p95 (ms) | Peak JS Heap (MB) |
+| --- | --- | --- | ---: | ---: | ---: |
+| `merge-pdf` | `1mb-text.pdf` | ok | 487.37 | 487.37 | 6.06 |
+| `merge-pdf` | `20mb-scanned.pdf` | ok | 482.16 | 482.16 | 6.17 |
+| `merge-pdf` | `100p-text.pdf` | ok | 311.67 | 311.67 | 5.87 |
+| `merge-pdf` | `50mb-image-heavy.pdf` | ok | 943.17 | 943.17 | 5.69 |
+| `merge-pdf` | `password-protected.pdf` | error-alert: "password-protected.pdf" is password-protected and cannot be merged lo | 159.03 | 159.03 | 5.93 |
+| `merge-pdf` | `corrupt.pdf` | error-alert: "corrupt.pdf" is corrupted or truncated (missing PDF cross-reference t | 162.78 | 162.78 | 5.64 |
+| `split-pdf` | `1mb-text.pdf` | ok | 1130.95 | 1130.95 | 10.15 |
+| `split-pdf` | `20mb-scanned.pdf` | ok | 1249.56 | 1249.56 | 6.83 |
+| `split-pdf` | `100p-text.pdf` | ok | 1255.17 | 1255.17 | 7.29 |
+| `split-pdf` | `50mb-image-heavy.pdf` | ok | 932.45 | 932.45 | 5.99 |
+| `split-pdf` | `password-protected.pdf` | rejected/unsupported | 309.91 | 309.91 | 6.51 |
+| `split-pdf` | `corrupt.pdf` | rejected/unsupported | 317.88 | 317.88 | 6.17 |
+| `organize-pdf` | `1mb-text.pdf` | ok | 1308.95 | 1308.95 | 10.08 |
+| `organize-pdf` | `20mb-scanned.pdf` | ok | 471.7 | 471.7 | 6.95 |
+| `organize-pdf` | `100p-text.pdf` | ok | 468.46 | 468.46 | 8.59 |
+| `organize-pdf` | `50mb-image-heavy.pdf` | ok | 780.92 | 780.92 | 5.53 |
+| `organize-pdf` | `password-protected.pdf` | rejected/unsupported | 307.91 | 307.91 | 5.92 |
+| `organize-pdf` | `corrupt.pdf` | rejected/unsupported | 304 | 304 | 5.89 |
+| `rotate-pdf` | `1mb-text.pdf` | ok | 803.93 | 803.93 | 9.41 |
+| `rotate-pdf` | `20mb-scanned.pdf` | ok | 461.01 | 461.01 | 7.07 |
+| `rotate-pdf` | `100p-text.pdf` | ok | 469.23 | 469.23 | 8.97 |
+| `rotate-pdf` | `50mb-image-heavy.pdf` | ok | 616.25 | 616.25 | 5.63 |
+| `rotate-pdf` | `password-protected.pdf` | rejected/unsupported | 315.4 | 315.4 | 5.77 |
+| `rotate-pdf` | `corrupt.pdf` | rejected/unsupported | 308.97 | 308.97 | 5.9 |
+| `compress-pdf` | `1mb-text.pdf` | ok | 309.86 | 309.86 | 5.5 |
+| `compress-pdf` | `20mb-scanned.pdf` | ok | 334.29 | 334.29 | 6.05 |
+| `compress-pdf` | `100p-text.pdf` | ok | 324.15 | 324.15 | 5.68 |
+| `compress-pdf` | `50mb-image-heavy.pdf` | ok | 317.01 | 317.01 | 5.44 |
+| `compress-pdf` | `password-protected.pdf` | error-alert: Password-protected PDFs cannot be compressed. ✕ | 156.89 | 156.89 | 6.08 |
+| `compress-pdf` | `corrupt.pdf` | error-alert: "document.pdf" is corrupted or truncated (missing PDF cross-reference  | 156.46 | 156.46 | 5.64 |
+| `resize-pdf` | `1mb-text.pdf` | ok | 774.18 | 774.18 | 9.32 |
+| `resize-pdf` | `20mb-scanned.pdf` | ok | 458.31 | 458.31 | 6.78 |
+| `resize-pdf` | `100p-text.pdf` | ok | 462.53 | 462.53 | 7.31 |
+| `resize-pdf` | `50mb-image-heavy.pdf` | ok | 788.28 | 788.28 | 5.54 |
+| `resize-pdf` | `password-protected.pdf` | rejected/unsupported | 310.52 | 310.52 | 5.56 |
+| `resize-pdf` | `corrupt.pdf` | rejected/unsupported | 310.45 | 310.45 | 6.06 |
+| `crop-pdf` | `1mb-text.pdf` | ok | 982.45 | 982.45 | 9.95 |
+| `crop-pdf` | `20mb-scanned.pdf` | ok | 641 | 641 | 7.32 |
+| `crop-pdf` | `100p-text.pdf` | ok | 629.91 | 629.91 | 9.59 |
+| `crop-pdf` | `50mb-image-heavy.pdf` | ok | 794.96 | 794.96 | 5.75 |
+| `crop-pdf` | `password-protected.pdf` | rejected/unsupported | 307.61 | 307.61 | 6.11 |
+| `crop-pdf` | `corrupt.pdf` | rejected/unsupported | 308.4 | 308.4 | 5.59 |
+| `edit-pdf` | `1mb-text.pdf` | ok | 949.42 | 949.42 | 8.87 |
+| `edit-pdf` | `20mb-scanned.pdf` | ok | 634.85 | 634.85 | 6.74 |
+| `edit-pdf` | `100p-text.pdf` | ok | 472.02 | 472.02 | 7.38 |
+| `edit-pdf` | `50mb-image-heavy.pdf` | ok | 802.9 | 802.9 | 5.8 |
+| `edit-pdf` | `password-protected.pdf` | rejected/unsupported | 323.26 | 323.26 | 5.61 |
+| `edit-pdf` | `corrupt.pdf` | rejected/unsupported | 308.84 | 308.84 | 6.21 |
+| `add-page-numbers` | `1mb-text.pdf` | ok | 794.14 | 794.14 | 10.18 |
+| `add-page-numbers` | `20mb-scanned.pdf` | ok | 461.76 | 461.76 | 6.94 |
+| `add-page-numbers` | `100p-text.pdf` | ok | 475.22 | 475.22 | 7.22 |
+| `add-page-numbers` | `50mb-image-heavy.pdf` | ok | 626.75 | 626.75 | 5.85 |
+| `add-page-numbers` | `password-protected.pdf` | rejected/unsupported | 316.72 | 316.72 | 6.04 |
+| `add-page-numbers` | `corrupt.pdf` | rejected/unsupported | 315.07 | 315.07 | 6.14 |
+| `add-watermark` | `1mb-text.pdf` | ok | 793.55 | 793.55 | 9.1 |
+| `add-watermark` | `20mb-scanned.pdf` | ok | 614.78 | 614.78 | 7 |
+| `add-watermark` | `100p-text.pdf` | ok | 473.95 | 473.95 | 8.87 |
+| `add-watermark` | `50mb-image-heavy.pdf` | ok | 634.61 | 634.61 | 5.64 |
+| `add-watermark` | `password-protected.pdf` | rejected/unsupported | 315.27 | 315.27 | 6.08 |
+| `add-watermark` | `corrupt.pdf` | rejected/unsupported | 321.66 | 321.66 | 6.08 |

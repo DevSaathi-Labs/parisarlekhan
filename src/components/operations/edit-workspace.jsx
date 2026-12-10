@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { FileDropzone } from '@/components/common/file-dropzone.jsx';
-import { PdfPreview } from '@/components/common/pdf-preview.jsx';
+import { PdfPageEditor } from '@/components/operations/pdf-page-editor.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { applyMultipleAnnotationsToPdf } from '@/operations/overlays.js';
 import { parsePageSelection } from '@/utils/page-selection.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './edit-workspace.module.css';
 
 export function EditWorkspace() {
@@ -33,17 +34,18 @@ export function EditWorkspace() {
 
   const [scope, setScope] = useState('all'); // 'all' | 'current' | 'custom'
   const [rangeInput, setRangeInput] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const [selectedOverlayId, setSelectedOverlayId] = useState('1');
+  const runner = useOperationRunner('add-overlay');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activePdf = files[0] || null;
 
   const addTextOverlayItem = () => {
+    const id = String(Date.now());
     setOverlays((prev) => [
       ...prev,
       {
-        id: String(Date.now()),
+        id,
         type: 'text',
         text: 'New Note',
         fontSize: 16,
@@ -54,14 +56,35 @@ export function EditWorkspace() {
         rotation: 0,
       },
     ]);
+    setSelectedOverlayId(id);
+  };
+
+  const addRedactOverlayItem = () => {
+    const id = String(Date.now());
+    setOverlays((prev) => [
+      ...prev,
+      {
+        id,
+        type: 'redact',
+        widthPercent: 30,
+        heightPercent: 8,
+        colorHex: '#000000',
+        opacity: 1.0,
+        xPercent: 50,
+        yPercent: 50,
+        rotation: 0,
+      },
+    ]);
+    setSelectedOverlayId(id);
   };
 
   const addImageOverlayItem = (file) => {
     if (!file) return;
+    const id = String(Date.now());
     setOverlays((prev) => [
       ...prev,
       {
-        id: String(Date.now()),
+        id,
         type: 'image',
         imageFile: file,
         fileName: file.name,
@@ -72,6 +95,7 @@ export function EditWorkspace() {
         rotation: 0,
       },
     ]);
+    setSelectedOverlayId(id);
   };
 
   const updateOverlayItem = (id, updates) => {
@@ -90,18 +114,8 @@ export function EditWorkspace() {
       setError('Please add at least one text or image overlay.');
       return;
     }
-    setError(null);
 
-    try {
-      concurrencyGuard.acquire('add-overlay');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
+    await runner.run(({ signal, onProgress }) => {
       let targetPages = null;
       if (scope === 'current') {
         targetPages = [activePageNum];
@@ -112,20 +126,13 @@ export function EditWorkspace() {
         targetPages = parsePageSelection(rangeInput, docPageCount);
       }
 
-      // Assign scope page numbers to all annotations
       const formattedAnnotations = overlays.map((ov) => ({
         ...ov,
         pageNumbers: targetPages,
       }));
 
-      const output = await applyMultipleAnnotationsToPdf(activePdf, formattedAnnotations);
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to apply overlays.');
-    } finally {
-      concurrencyGuard.release('add-overlay');
-      setIsProcessing(false);
-    }
+      return applyMultipleAnnotationsToPdf(activePdf, formattedAnnotations, { signal, onProgress });
+    });
   };
 
   if (result) {
@@ -135,7 +142,7 @@ export function EditWorkspace() {
         filename={`edited_${activePdf?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setActivePageNum(1);
         }}
@@ -171,21 +178,31 @@ export function EditWorkspace() {
             </button>
           </div>
 
-          <PdfPreview
+          <PdfPageEditor
             file={activePdf}
-            selectedPage={activePageNum}
+            activePageNum={activePageNum}
+            overlays={overlays}
+            scope={scope}
+            rangeInput={rangeInput}
+            selectedOverlayId={selectedOverlayId}
             onLoadSuccess={setDocPageCount}
             onPageSelect={setActivePageNum}
+            onUpdateOverlayPosition={(id, xPercent, yPercent) =>
+              updateOverlayItem(id, { xPercent, yPercent })
+            }
           />
 
           <div className={styles.editorSection}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: 'var(--color-text-main)' }}>
-                Add Text & Image Overlays ({overlays.length})
+                Annotations &amp; Redactions ({overlays.length})
               </span>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <Button size="sm" variant="secondary" onClick={addTextOverlayItem}>
                   + Add Text
+                </Button>
+                <Button size="sm" variant="secondary" onClick={addRedactOverlayItem}>
+                  + Add Redaction
                 </Button>
                 <label
                   style={{
@@ -215,15 +232,25 @@ export function EditWorkspace() {
             </div>
 
             {overlays.map((ov, idx) => (
-              <div key={ov.id} className={styles.overlayCard}>
+              <div
+                key={ov.id}
+                className={styles.overlayCard}
+                onClick={() => setSelectedOverlayId(ov.id)}
+                style={{
+                  borderColor: ov.id === selectedOverlayId ? 'var(--color-primary, #0284c7)' : undefined,
+                }}
+              >
                 <div className={styles.overlayHeader}>
                   <span className={styles.overlayTitle}>
-                    #{idx + 1} — {ov.type === 'text' ? 'Text Overlay' : `Image (${ov.fileName})`}
+                    #{idx + 1} — {ov.type === 'text' ? 'Text Overlay' : ov.type === 'redact' ? 'Permanent Redaction' : `Image (${ov.fileName})`}
                   </span>
                   <button
                     type="button"
                     className={styles.deleteBtn}
-                    onClick={() => deleteOverlayItem(ov.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteOverlayItem(ov.id);
+                    }}
                     aria-label="Delete overlay"
                   >
                     Delete ✕
@@ -270,6 +297,29 @@ export function EditWorkspace() {
                           style={{ width: '80px' }}
                         />
                       </div>
+                    </div>
+                  </div>
+                ) : ov.type === 'redact' ? (
+                  <div className={styles.grid}>
+                    <div className={styles.field}>
+                      <label className={styles.label}>Redaction Width ({ov.widthPercent}%):</label>
+                      <input
+                        type="range"
+                        min="5"
+                        max="95"
+                        value={ov.widthPercent}
+                        onChange={(e) => updateOverlayItem(ov.id, { widthPercent: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div className={styles.field}>
+                      <label className={styles.label}>Redaction Height ({ov.heightPercent}%):</label>
+                      <input
+                        type="range"
+                        min="2"
+                        max="80"
+                        value={ov.heightPercent}
+                        onChange={(e) => updateOverlayItem(ov.id, { heightPercent: Number(e.target.value) })}
+                      />
                     </div>
                   </div>
                 ) : (
@@ -390,6 +440,10 @@ export function EditWorkspace() {
               <strong>Editing Capability Notice:</strong> This tool places custom text annotations, headers, labels, and image stamps onto PDF pages. It strictly preserves underlying vector content. Rewriting or reflowing pre-existing embedded font text is not supported.
             </div>
           </div>
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Applying overlays..." onCancel={runner.cancel} />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

@@ -1,10 +1,11 @@
-import { SITE_CONFIG } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
-export const metadata = {
-  title: `Privacy Policy — ${SITE_CONFIG.name}`,
-  description: `Your documents are yours. Here's how ${SITE_CONFIG.name} handles your data.`,
-};
+export const metadata = buildPageMetadata({
+  title: 'Privacy Policy',
+  description: 'Read the DevSaathi Labs Privacy Policy: your PDF and document files stay 100% on your device with zero server uploads.',
+  path: '/privacy',
+});
 
 export default function PrivacyPage() {
   return (

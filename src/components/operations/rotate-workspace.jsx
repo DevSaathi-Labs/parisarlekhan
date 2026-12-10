@@ -6,9 +6,10 @@ import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { rotatePdfPages } from '@/operations/rotate.js';
 import { parsePageSelection, formatPageSelection } from '@/utils/page-selection.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './rotate-workspace.module.css';
 
 export function RotateWorkspace() {
@@ -20,9 +21,8 @@ export function RotateWorkspace() {
   const [rangeInput, setRangeInput] = useState('');
   const [docPageCount, setDocPageCount] = useState(0);
   const [pageRotations, setPageRotations] = useState({}); // { [pageNum]: deltaAngle }
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('rotate-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activeFile = files[0] || null;
 
@@ -66,18 +66,7 @@ export function RotateWorkspace() {
 
   const handleRotate = async () => {
     if (!activeFile || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('rotate-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
+    await runner.run(({ signal, onProgress }) => {
       let pagesToRotate = selectedPages;
       if (targetScope === 'custom') {
         if (rangeInput.trim() && docPageCount > 0) {
@@ -88,26 +77,20 @@ export function RotateWorkspace() {
         }
       }
 
-      // Check if user did custom per-page rotations or standard batch rotation
       const hasPerItemRotations = Object.values(pageRotations).some((r) => r !== 0);
-
       const options = hasPerItemRotations
-        ? { pageRotations }
+        ? { pageRotations, signal, onProgress }
         : {
             rotationAngle,
             direction,
             target: targetScope,
             selectedPages: pagesToRotate,
+            signal,
+            onProgress,
           };
 
-      const output = await rotatePdfPages(activeFile, options);
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to rotate PDF.');
-    } finally {
-      concurrencyGuard.release('rotate-pdf');
-      setIsProcessing(false);
-    }
+      return rotatePdfPages(activeFile, options);
+    });
   };
 
   if (result) {
@@ -117,7 +100,7 @@ export function RotateWorkspace() {
         filename={`rotated_${activeFile?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setSelectedPages([]);
           setRangeInput('');
@@ -301,6 +284,10 @@ export function RotateWorkspace() {
                 Click thumbnails above to toggle selection, or type page numbers directly.
               </span>
             </div>
+          )}
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Rotating Document..." onCancel={runner.cancel} />
           )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}

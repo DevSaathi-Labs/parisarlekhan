@@ -1,11 +1,13 @@
-import { SITE_CONFIG } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import { SmartAssignmentShell } from '@/components/operations/smart-assignment-shell.jsx';
 import styles from './smart-assignment.module.css';
 
-export const metadata = {
-  title: `Smart Assignment — ${SITE_CONFIG.name}`,
-  description: 'Assemble, prepare, and verify student homework, lab records, and project reports for submission entirely in your browser.',
-};
+export const metadata = buildPageMetadata({
+  title: 'Smart Assignment',
+  description: 'Assemble, reorder, format, and verify student homework, lab records, and project PDFs for submission directly in your browser.',
+  path: '/smart-assignment',
+  ogImage: '/og-image.jpg',
+});
 
 export default function SmartAssignmentPage() {
   return (

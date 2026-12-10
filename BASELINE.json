@@ -1,0 +1,166 @@
+{
+  "capturedAt": "2026-12-10T15:42:39.040Z",
+  "environment": "Playwright Chromium + Lighthouse (mobile, simulated 4G throttling)",
+  "routes": [
+    {
+      "route": "/",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 100,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1066,
+        "lcpMs": 1066,
+        "cls": 0,
+        "tbtMs": 55,
+        "maxPotentialFidMs": 157
+      },
+      "webVitals": {
+        "lcpMs": 508,
+        "fcpMs": 508,
+        "cls": 0,
+        "ttfbMs": 77
+      }
+    },
+    {
+      "route": "/tools",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 99,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1262,
+        "lcpMs": 1262,
+        "cls": 0,
+        "tbtMs": 39,
+        "maxPotentialFidMs": 122
+      },
+      "webVitals": {
+        "lcpMs": 248,
+        "fcpMs": 248,
+        "cls": 0,
+        "ttfbMs": 3
+      }
+    },
+    {
+      "route": "/tools/merge-pdf",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 98,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1294,
+        "lcpMs": 1294,
+        "cls": 0,
+        "tbtMs": 70,
+        "maxPotentialFidMs": 119
+      },
+      "webVitals": {
+        "lcpMs": 128,
+        "fcpMs": 128,
+        "cls": 0,
+        "ttfbMs": 46
+      }
+    },
+    {
+      "route": "/tools/split-pdf",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 98,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1263,
+        "lcpMs": 1263,
+        "cls": 0,
+        "tbtMs": 46,
+        "maxPotentialFidMs": 96
+      },
+      "webVitals": {
+        "lcpMs": 128,
+        "fcpMs": 128,
+        "cls": 0,
+        "ttfbMs": 63
+      }
+    },
+    {
+      "route": "/tools/compress-pdf",
+      "lighthouse": {
+        "performance": 99,
+        "accessibility": 98,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1412,
+        "lcpMs": 1412,
+        "cls": 0,
+        "tbtMs": 89,
+        "maxPotentialFidMs": 112
+      },
+      "webVitals": {
+        "lcpMs": 96,
+        "fcpMs": 96,
+        "cls": 0,
+        "ttfbMs": 45
+      }
+    },
+    {
+      "route": "/tools/jpg-to-pdf",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 98,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1289,
+        "lcpMs": 1289,
+        "cls": 0,
+        "tbtMs": 53,
+        "maxPotentialFidMs": 103
+      },
+      "webVitals": {
+        "lcpMs": 124,
+        "fcpMs": 124,
+        "cls": 0,
+        "ttfbMs": 59
+      }
+    },
+    {
+      "route": "/tools/pdf-to-word",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 98,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1300,
+        "lcpMs": 1300,
+        "cls": 0,
+        "tbtMs": 61,
+        "maxPotentialFidMs": 111
+      },
+      "webVitals": {
+        "lcpMs": 172,
+        "fcpMs": 172,
+        "cls": 0,
+        "ttfbMs": 60
+      }
+    },
+    {
+      "route": "/tools/pdf-to-jpg",
+      "lighthouse": {
+        "performance": 100,
+        "accessibility": 98,
+        "bestPractices": 100,
+        "seo": 100,
+        "fcpMs": 1282,
+        "lcpMs": 1282,
+        "cls": 0,
+        "tbtMs": 50,
+        "maxPotentialFidMs": 100
+      },
+      "webVitals": {
+        "lcpMs": 96,
+        "fcpMs": 96,
+        "cls": 0,
+        "ttfbMs": 46
+      }
+    }
+  ]
+}

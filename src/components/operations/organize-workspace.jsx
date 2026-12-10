@@ -5,6 +5,7 @@ import { FileDropzone } from '@/components/common/file-dropzone.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
 import { organizePdfPages } from '@/operations/organize.js';
 import { inspectPdfStructure } from '@/utils/file-validator.js';
 import { getPdfjs } from '@/utils/pdf-loader.js';
@@ -12,25 +13,47 @@ import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './organize-workspace.module.css';
 
 /**
- * Thumbnail canvas sub-component for Organize workspace.
+ * Thumbnail canvas sub-component for Organize workspace with IntersectionObserver virtualization.
  */
 function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
+  const containerRef = useRef(null);
   const canvasRef = useRef(null);
+  const [isVisible, setIsVisible] = useState(pageNumber <= 8);
 
   useEffect(() => {
+    if (isVisible || !containerRef.current || typeof IntersectionObserver === 'undefined') {
+      if (typeof IntersectionObserver === 'undefined') setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) return;
     let isCancelled = false;
     let renderTask = null;
+    let pageRef = null;
 
     async function renderPage() {
       if (!doc || !canvasRef.current) return;
 
       try {
-        const page = await doc.getPage(pageNumber);
+        pageRef = await doc.getPage(pageNumber);
         if (isCancelled) return;
 
-        const unscaledViewport = page.getViewport({ scale: 1 });
+        const unscaledViewport = pageRef.getViewport({ scale: 1 });
         const scale = 120 / unscaledViewport.width;
-        const viewport = page.getViewport({ scale });
+        const viewport = pageRef.getViewport({ scale });
 
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -38,7 +61,7 @@ function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
         canvas.width = viewport.width;
         canvas.height = viewport.height;
 
-        renderTask = page.render({
+        renderTask = pageRef.render({
           canvasContext: context,
           viewport,
         });
@@ -46,6 +69,10 @@ function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
         await renderTask.promise;
       } catch (err) {
         // Render cancel or error
+      } finally {
+        if (pageRef?.cleanup) {
+          try { pageRef.cleanup(); } catch { /* ignore */ }
+        }
       }
     }
 
@@ -67,10 +94,11 @@ function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
         canvasRef.current.height = 0;
       }
     };
-  }, [doc, pageNumber]);
+  }, [doc, pageNumber, isVisible]);
 
   return (
     <div
+      ref={containerRef}
       style={{
         width: '100%',
         minHeight: '120px',
@@ -105,8 +133,10 @@ export function OrganizeWorkspace() {
   const [history, setHistory] = useState([]); // Array<{ pageOrder, pageRotations }>
   const [draggedIdx, setDraggedIdx] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const abortRef = useRef(null);
 
   const activeFile = files[0] || null;
 
@@ -230,15 +260,21 @@ export function OrganizeWorkspace() {
     }
 
     setIsProcessing(true);
+    setProgress(0);
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const output = await organizePdfPages(activeFile, pageOrder, {
         pageRotations,
+        signal: controller.signal,
+        onProgress: (p) => setProgress(p?.percent ?? 0),
       });
       setResult(output);
     } catch (err) {
-      setError(err.userMessage || 'Failed to save organized PDF.');
+      setError(err.userMessage || err.message || 'Failed to save organized PDF.');
     } finally {
+      abortRef.current = null;
       concurrencyGuard.release('organize-pdf');
       setIsProcessing(false);
     }
@@ -378,6 +414,14 @@ export function OrganizeWorkspace() {
               </div>
             ))}
           </div>
+
+          {isProcessing && (
+            <OperationProgress
+              percent={progress}
+              label="Generating Organized PDF..."
+              onCancel={() => abortRef.current?.abort()}
+            />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

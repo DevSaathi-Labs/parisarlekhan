@@ -18,6 +18,7 @@ import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import { addPageNumbers, addTextOverlay } from '@/operations/overlays.js';
 import { processImageForPdf } from '@/operations/images-to-pdf.js';
 import { resizePdfPages } from '@/operations/resize.js';
+import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 
 export const SUPPORTED_ASSIGNMENT_EXTENSIONS = Object.freeze([
   '.pdf',
@@ -421,6 +422,7 @@ export async function compileAssignment(pages, options = {}) {
     // Cache loaded source PDFDocument instances by source file to avoid redundant parsing
     const pdfDocCache = new Map();
 
+    const compileToken = perfStart('smart-assignment', 'process');
     for (let i = 0; i < activePages.length; i++) {
       const pageDesc = activePages[i];
       const { sourceFile, sourceType, sourcePageIndex, rotationAngle = 0 } = pageDesc;
@@ -474,9 +476,9 @@ export async function compileAssignment(pages, options = {}) {
         // 2. Extract page from PDF source
         let sourcePdfDoc = pdfDocCache.get(sourceFile);
         if (!sourcePdfDoc) {
-          const buffer = await sourceFile.arrayBuffer();
+          const buffer = await measureAsync('smart-assignment', 'file_read', () => sourceFile.arrayBuffer(), { sizeBytes: sourceFile.size });
           try {
-            sourcePdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: false });
+            sourcePdfDoc = await measureAsync('smart-assignment', 'parse', () => PDFDocument.load(buffer, { ignoreEncryption: false }));
           } catch (err) {
             const msg = (err && err.message) || '';
             if (msg.includes('encrypt') || msg.includes('password')) {
@@ -506,10 +508,11 @@ export async function compileAssignment(pages, options = {}) {
         throw AppError.unsupported(`Unsupported source type "${sourceType}".`);
       }
     }
+    perfEnd(compileToken, { pageCount: activePages.length });
 
     reportStage('Saving assembled PDF stream');
     // Save intermediate merged PDF
-    const intermediateBytes = await outputDoc.save();
+    const intermediateBytes = await measureAsync('smart-assignment', 'save', () => outputDoc.save());
     let currentFile = new File([intermediateBytes], 'compiled_assignment.pdf', {
       type: 'application/pdf',
     });

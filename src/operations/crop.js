@@ -1,34 +1,13 @@
 /**
- * @fileoverview Pure browser-side PDF Crop operation using pdf-lib.
- * Adjusts the PDF /CropBox viewport for designated pages.
- *
- * IMPORTANT & DISCLOSED LIMITATION:
- * Modifying the PDF CropBox changes the visual display and printing boundaries.
- * In accordance with the PDF specification (ISO 32000-1), content outside
- * the crop box is visually hidden in compliant PDF viewers, but remains present
- * in the PDF data stream. This does NOT permanently delete or securely redact
- * underlying vector text or image data.
+ * @fileoverview Pure browser-side PDF Crop operation.
  */
 
-import { PDFDocument } from 'pdf-lib';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
+import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
+import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
+import { LOAD_OPTIONS, SAVE_OPTIONS } from '@/utils/pdf-lib-helpers.js';
 
-/**
- * Converts screen/preview coordinates (top-left origin) to PDF coordinates (bottom-left origin).
- *
- * @param {Object} previewCrop - Crop rectangle in preview coordinates.
- * @param {number} previewCrop.x - Distance from left in preview px.
- * @param {number} previewCrop.y - Distance from top in preview px.
- * @param {number} previewCrop.width - Width in preview px.
- * @param {number} previewCrop.height - Height in preview px.
- * @param {Object} dimensions
- * @param {number} dimensions.previewWidth - Total rendered preview width in px.
- * @param {number} dimensions.previewHeight - Total rendered preview height in px.
- * @param {number} dimensions.pdfWidth - Physical PDF page width in points.
- * @param {number} dimensions.pdfHeight - Physical PDF page height in points.
- * @returns {{ x: number, y: number, width: number, height: number }} PDF coordinates.
- */
 export function mapPreviewToPdfCoordinates(previewCrop, dimensions) {
   const { previewWidth, previewHeight, pdfWidth, pdfHeight } = dimensions;
 
@@ -39,15 +18,11 @@ export function mapPreviewToPdfCoordinates(previewCrop, dimensions) {
   const scaleX = pdfWidth / previewWidth;
   const scaleY = pdfHeight / previewHeight;
 
-  // Convert width and height to PDF points
   const targetW = previewCrop.width * scaleX;
   const targetH = previewCrop.height * scaleY;
-
-  // Convert X and Y: Screen top-left to PDF bottom-left
   const targetX = previewCrop.x * scaleX;
   const targetY = pdfHeight - (previewCrop.y + previewCrop.height) * scaleY;
 
-  // Clamping to ensure valid non-zero bounding box within page
   const clampedX = Math.max(0, Math.min(pdfWidth - 5, targetX));
   const clampedY = Math.max(0, Math.min(pdfHeight - 5, targetY));
   const clampedW = Math.max(5, Math.min(pdfWidth - clampedX, targetW));
@@ -61,23 +36,14 @@ export function mapPreviewToPdfCoordinates(previewCrop, dimensions) {
   };
 }
 
-/**
- * Crops PDF pages by adjusting /CropBox boundaries.
- *
- * @param {File} file - Source PDF file.
- * @param {Object} options
- * @param {'all' | 'current' | 'custom'} [options.targetScope='all'] - Scope of pages.
- * @param {number[]} [options.selectedPages=[]] - 1-based page numbers when targetScope is 'custom' or 'current'.
- * @param {{ x: number, y: number, width: number, height: number }} [options.cropBox] - PDF coordinates.
- * @param {Record<number, { x: number, y: number, width: number, height: number }>} [options.perPageCrops]
- * @returns {Promise<{ blob: Blob, pageCount: number, sizeBytes: number }>}
- */
 export async function cropPdfPages(file, options = {}) {
   const {
     targetScope = 'all',
     selectedPages = [],
     cropBox,
     perPageCrops,
+    signal,
+    onProgress,
   } = options;
 
   if (!file) throw AppError.validation('Source PDF file is required.');
@@ -88,10 +54,26 @@ export async function cropPdfPages(file, options = {}) {
 
   logger.debug('crop', 'Cropping PDF pages', { targetScope, hasPerPage: Boolean(perPageCrops) });
 
-  const buffer = await file.arrayBuffer();
+  let buffer = await measureAsync('crop-pdf', 'file_read', () => file.arrayBuffer(), { sizeBytes: file.size });
+
+  const pool = hasWorkerSupport() ? getPdfLibPool() : null;
+  if (pool) {
+    const res = await measureAsync('crop-pdf', 'process', () =>
+      pool.run(
+        'crop',
+        { buffer, options: { targetScope, selectedPages, cropBox, perPageCrops } },
+        { transfer: [buffer], signal, onProgress: (percent) => onProgress?.({ percent }) }
+      )
+    );
+    buffer = null;
+    const outputBlob = new Blob([res.buffer], { type: 'application/pdf' });
+    return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
+  }
+
+  const { PDFDocument } = await import('pdf-lib');
   let pdfDoc;
   try {
-    pdfDoc = await PDFDocument.load(buffer, { ignoreEncryption: false });
+    pdfDoc = await measureAsync('crop-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   } catch (err) {
     const msg = (err && err.message) || '';
     if (msg.includes('encrypt') || msg.includes('password')) {
@@ -99,6 +81,7 @@ export async function cropPdfPages(file, options = {}) {
     }
     throw AppError.processing('Corrupted PDF structure.', 'ERR_LOAD_PDF', err);
   }
+  buffer = null;
 
   const pages = pdfDoc.getPages();
   const totalPages = pages.length;
@@ -113,6 +96,7 @@ export async function cropPdfPages(file, options = {}) {
     throw AppError.validation('Select at least one page to apply crop.');
   }
 
+  const procToken = perfStart('crop-pdf', 'process');
   for (let i = 0; i < totalPages; i++) {
     const pageNum = i + 1;
     if (!targetPageSet.has(pageNum)) continue;
@@ -130,8 +114,9 @@ export async function cropPdfPages(file, options = {}) {
 
     page.setCropBox(safeX, safeY, safeW, safeH);
   }
+  perfEnd(procToken, { pageCount: targetPageSet.size });
 
-  const outputBytes = await pdfDoc.save();
+  const outputBytes = await measureAsync('crop-pdf', 'save', () => pdfDoc.save(SAVE_OPTIONS));
   const outputBlob = new Blob([outputBytes], { type: 'application/pdf' });
 
   return {
