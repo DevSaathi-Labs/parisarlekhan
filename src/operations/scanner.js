@@ -5,6 +5,8 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { perfStart, perfEnd } from '@/utils/perf.js';
+import { getScannerPool, hasWorkerSupport } from '@/workers/pool-registry.js';
 
 /**
  * Applies brightness, contrast, grayscale, and rotation filters to an ImageData or Canvas.
@@ -18,6 +20,7 @@ import { AppError } from '@/utils/error-model.js';
  * @returns {HTMLCanvasElement} Processed canvas.
  */
 export function processScannedFrame(sourceCanvas, options = {}) {
+  const perfToken = perfStart('scan-to-pdf', 'process');
   const {
     brightness = 0,
     contrast = 0,
@@ -26,6 +29,7 @@ export function processScannedFrame(sourceCanvas, options = {}) {
   } = options;
 
   if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) {
+    perfEnd(perfToken, { status: 'error' });
     throw AppError.validation('Invalid source canvas for scan processing.');
   }
 
@@ -54,6 +58,7 @@ export function processScannedFrame(sourceCanvas, options = {}) {
 
   // If no pixel-level adjustments needed, return directly
   if (brightness === 0 && contrast === 0 && filterMode === 'color') {
+    perfEnd(perfToken, { filterMode, fastPath: true });
     return destCanvas;
   }
 
@@ -105,6 +110,7 @@ export function processScannedFrame(sourceCanvas, options = {}) {
   }
 
   ctx.putImageData(imageData, 0, 0);
+  perfEnd(perfToken, { filterMode, width: outW, height: outH });
   return destCanvas;
 }
 
@@ -117,7 +123,7 @@ export function processScannedFrame(sourceCanvas, options = {}) {
  * @param {number} [quality=0.92]
  * @returns {Promise<File>}
  */
-export function canvasToFile(canvas, fileName, mimeType = 'image/jpeg', quality = 0.92) {
+export function canvasToFile(canvas, fileName, mimeType = 'image/jpeg', quality = 0.75) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -132,4 +138,51 @@ export function canvasToFile(canvas, fileName, mimeType = 'image/jpeg', quality 
       quality
     );
   });
+}
+
+/**
+ * Processes a video frame, File, or ImageBitmap off the main thread via scanner.worker.js,
+ * compressing to JPEG quality 0.75 and optionally computing downscaled (~1000px) edge bounds.
+ *
+ * @param {HTMLVideoElement | HTMLCanvasElement | Blob | ImageBitmap} source
+ * @param {Object} [options]
+ * @returns {Promise<{ file: File, width: number, height: number, bounds: any }>}
+ */
+export async function processScannedFrameInWorker(source, options = {}) {
+  const {
+    fileName = `scan_page_${Date.now()}.jpg`,
+    brightness = 0,
+    contrast = 0,
+    filterMode = 'color',
+    rotation = 0,
+    quality = 0.75,
+    maxDim = 0,
+    op = 'process-frame',
+    signal,
+  } = options;
+
+  const pool = hasWorkerSupport() && typeof createImageBitmap === 'function' ? getScannerPool() : null;
+  if (!pool) {
+    // Fallback for environments without Worker/createImageBitmap
+    const canvas = document.createElement('canvas');
+    canvas.width = source.videoWidth || source.width || 1280;
+    canvas.height = source.videoHeight || source.height || 720;
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+    const processed = processScannedFrame(canvas, { brightness, contrast, filterMode, rotation });
+    const file = await canvasToFile(processed, fileName, 'image/jpeg', quality);
+    canvas.width = 0;
+    canvas.height = 0;
+    processed.width = 0;
+    processed.height = 0;
+    return { file, width: file.width || 0, height: file.height || 0, bounds: null };
+  }
+
+  const bitmap = source instanceof ImageBitmap ? source : await createImageBitmap(source);
+  const res = await pool.run(
+    op,
+    { bitmap, brightness, contrast, filterMode, rotation, quality, maxDim },
+    { transfer: [bitmap], signal }
+  );
+  const file = new File([res.buffer], fileName, { type: 'image/jpeg' });
+  return { file, width: res.width, height: res.height, bounds: res.bounds };
 }

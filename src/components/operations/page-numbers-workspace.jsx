@@ -6,9 +6,10 @@ import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import { addPageNumbers } from '@/operations/overlays.js';
-import { parsePageSelection, formatPageSelection } from '@/utils/page-selection.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
+import { parsePageSelection } from '@/utils/page-selection.js';
 import styles from './page-numbers-workspace.module.css';
 
 export function PageNumbersWorkspace() {
@@ -27,10 +28,8 @@ export function PageNumbersWorkspace() {
   const [excludedPages, setExcludedPages] = useState([]); // 1-based page numbers
   const [rangeInput, setRangeInput] = useState('');
   const [docPageCount, setDocPageCount] = useState(0);
-
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const runner = useOperationRunner('add-page-numbers');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const activePdf = files[0] || null;
 
@@ -45,18 +44,7 @@ export function PageNumbersWorkspace() {
 
   const handleApplyNumbers = async () => {
     if (!activePdf || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('add-page-numbers');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
+    await runner.run(({ signal, onProgress }) => {
       let targetPages;
       let excluded = excludedPages;
 
@@ -66,7 +54,7 @@ export function PageNumbersWorkspace() {
         excluded = [];
       }
 
-      const output = await addPageNumbers(activePdf, {
+      return addPageNumbers(activePdf, {
         position,
         format,
         startNumber: Number(startNumber),
@@ -78,14 +66,10 @@ export function PageNumbersWorkspace() {
         colorHex,
         excludePages: selectionMode === 'exclude' ? excluded : [],
         pageNumbers: targetPages,
+        signal,
+        onProgress,
       });
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to add page numbers.');
-    } finally {
-      concurrencyGuard.release('add-page-numbers');
-      setIsProcessing(false);
-    }
+    });
   };
 
   if (result) {
@@ -95,7 +79,7 @@ export function PageNumbersWorkspace() {
         filename={`numbered_${activePdf?.name || 'document.pdf'}`}
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
           setFiles([]);
           setExcludedPages([]);
           setRangeInput('');
@@ -386,6 +370,10 @@ export function PageNumbersWorkspace() {
               )}
             </div>
           </div>
+
+          {isProcessing && (
+            <OperationProgress percent={progress} label="Applying Page Numbers..." onCancel={runner.cancel} />
+          )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 

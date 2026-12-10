@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { FileDropzone, formatBytes } from '@/components/common/file-dropzone.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
 import { compressPdf } from '@/operations/compress.js';
 import { triggerBlobDownload } from '@/utils/download-helper.js';
 import { concurrencyGuard } from '@/utils/concurrency-guard.js';
@@ -11,12 +12,14 @@ import styles from './compress-workspace.module.css';
 
 export function CompressWorkspace() {
   const [files, setFiles] = useState([]);
-  const [mode, setMode] = useState('structure'); // 'structure' | 'rasterize'
+  const [mode, setMode] = useState('recommended'); // 'low' | 'recommended' | 'extreme' | 'rasterize'
+  const [stripMetadata, setStripMetadata] = useState(false);
   const [quality, setQuality] = useState(0.75);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const abortRef = useRef(null);
 
   const activePdf = files[0] || null;
 
@@ -33,17 +36,23 @@ export function CompressWorkspace() {
     }
 
     setIsProcessing(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const output = await compressPdf(activePdf, {
         mode,
+        preset: mode,
+        stripMetadata,
         quality: Number(quality),
+        signal: controller.signal,
         onProgress: (p) => setProgress(p),
       });
       setResult(output);
     } catch (err) {
       setError(err.userMessage || err.message || 'Failed to compress document.');
     } finally {
+      abortRef.current = null;
       concurrencyGuard.release('compress-pdf');
       setIsProcessing(false);
     }
@@ -77,9 +86,23 @@ export function CompressWorkspace() {
             <div className={styles.comparisonRow}>
               <span className={styles.compLabel}>Net Change:</span>
               <span className={`${styles.compVal} ${result.isSmaller ? styles.gain : styles.loss}`}>
-                {result.isSmaller ? `-${result.reductionPercent}%` : `+${formatBytes(result.compressedSize - result.originalSize)}`}
+                {result.isSmaller ? `-${result.reductionPercent}%` : '0% (Already optimal)'}
               </span>
             </div>
+            {typeof result.durationMs === 'number' && (
+              <div className={styles.comparisonRow}>
+                <span className={styles.compLabel}>Time Taken:</span>
+                <span className={styles.compVal}>{(result.durationMs / 1000).toFixed(2)}s</span>
+              </div>
+            )}
+            {result.analysis && (
+              <div className={styles.comparisonRow}>
+                <span className={styles.compLabel}>Resources:</span>
+                <span className={styles.compVal}>
+                  {result.analysis.replacedCount}/{result.analysis.imageCount} images recompressed · {result.analysis.fontCount} fonts
+                </span>
+              </div>
+            )}
           </div>
 
           {result.warnings.length > 0 && (
@@ -158,14 +181,50 @@ export function CompressWorkspace() {
                 <input
                   type="radio"
                   name="compressMode"
-                  value="structure"
-                  checked={mode === 'structure'}
-                  onChange={() => setMode('structure')}
+                  value="low"
+                  checked={mode === 'low'}
+                  onChange={() => setMode('low')}
                 />
                 <div>
-                  <span className={styles.optionTitle}>Safe Structural Optimization (Recommended)</span>
+                  <span className={styles.optionTitle}>Low Compression (150 DPI · 80% JPEG)</span>
                   <p className={styles.optionDesc}>
-                    Reorganizes object streams without rasterization. Preserves 100% of selectable text, vector shapes, forms, and hyperlinks.
+                    Gentle image recompression preserving crisp photos and 100% of selectable text, links, and vectors.
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            <div className={styles.modeOption}>
+              <label className={styles.radioLabel}>
+                <input
+                  type="radio"
+                  name="compressMode"
+                  value="recommended"
+                  checked={mode === 'recommended'}
+                  onChange={() => setMode('recommended')}
+                />
+                <div>
+                  <span className={styles.optionTitle}>Recommended (110 DPI · 65% JPEG)</span>
+                  <p className={styles.optionDesc}>
+                    Best balance of size reduction and readability. Recompresses embedded images in-place while keeping selectable text intact.
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            <div className={styles.modeOption}>
+              <label className={styles.radioLabel}>
+                <input
+                  type="radio"
+                  name="compressMode"
+                  value="extreme"
+                  checked={mode === 'extreme'}
+                  onChange={() => setMode('extreme')}
+                />
+                <div>
+                  <span className={styles.optionTitle}>Extreme Compression (72 DPI · 50% JPEG)</span>
+                  <p className={styles.optionDesc}>
+                    Maximum image downscaling for smallest file size while still preserving selectable text and links.
                   </p>
                 </div>
               </label>
@@ -189,6 +248,24 @@ export function CompressWorkspace() {
               </label>
             </div>
 
+            {mode !== 'rasterize' && (
+              <div className={styles.modeOption}>
+                <label className={styles.radioLabel}>
+                  <input
+                    type="checkbox"
+                    checked={stripMetadata}
+                    onChange={(e) => setStripMetadata(e.target.checked)}
+                  />
+                  <div>
+                    <span className={styles.optionTitle}>Strip metadata &amp; embedded page thumbnails</span>
+                    <p className={styles.optionDesc}>
+                      Removes Title, Author, Producer tags and preview thumbnails to save extra bytes.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
+
             {mode === 'rasterize' && (
               <div className={styles.qualitySliderBox}>
                 <label htmlFor="comp-quality" className={styles.label}>
@@ -208,16 +285,12 @@ export function CompressWorkspace() {
             )}
           </div>
 
-          {isProcessing && progress && (
-            <div className={styles.progressContainer}>
-              <div className={styles.progressInfo}>
-                <span>Optimizing Page {progress.current} of {progress.total}...</span>
-                <span>{progress.percent}%</span>
-              </div>
-              <div className={styles.progressBarBg}>
-                <div className={styles.progressBarFill} style={{ width: `${progress.percent}%` }} />
-              </div>
-            </div>
+          {isProcessing && (
+            <OperationProgress
+              percent={progress?.percent ?? 0}
+              label={progress?.total > 1 ? `Optimizing Page ${progress.current} of ${progress.total}...` : 'Optimizing Document...'}
+              onCancel={() => abortRef.current?.abort()}
+            />
           )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}

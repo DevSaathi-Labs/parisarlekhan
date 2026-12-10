@@ -4,10 +4,23 @@ import { useState, useEffect, useRef } from 'react';
 import { getPdfjs } from '@/utils/pdf-loader.js';
 import { inspectPdfStructure } from '@/utils/file-validator.js';
 import { Icon } from '@/components/common/icon.jsx';
+import { measureAsync } from '@/utils/perf.js';
 import styles from './pdf-preview.module.css';
 
+// Serialize thumbnail renders across macrotasks so multiple visible pages never block >50ms
+let thumbQueue = Promise.resolve();
+function enqueueThumbRender(fn) {
+  const run = thumbQueue.then(
+    () => new Promise((resolve) => setTimeout(() => fn().finally(resolve), 0)),
+    () => new Promise((resolve) => setTimeout(() => fn().finally(resolve), 0))
+  );
+  thumbQueue = run;
+  return run;
+}
+
 /**
- * Thumbnail canvas sub-component that renders a single PDF page lazily and cleans up upon unmount.
+ * Thumbnail canvas sub-component that renders lazily via IntersectionObserver
+ * and cleans up page & canvas resources upon unmount.
  */
 function PageThumbnail({
   doc,
@@ -18,25 +31,47 @@ function PageThumbnail({
   renderCardFooter,
   onClick,
 }) {
+  const cardRef = useRef(null);
   const canvasRef = useRef(null);
+  const [isVisible, setIsVisible] = useState(pageNumber <= 2);
   const [renderStatus, setRenderStatus] = useState('idle'); // 'idle' | 'rendering' | 'done' | 'error'
 
   useEffect(() => {
+    if (isVisible || !cardRef.current || typeof IntersectionObserver === 'undefined') {
+      if (typeof IntersectionObserver === 'undefined') setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(cardRef.current);
+    return () => observer.disconnect();
+  }, [isVisible]);
+
+  useEffect(() => {
+    if (!isVisible) return;
     let isCancelled = false;
     let renderTask = null;
+    let pageRef = null;
 
     async function renderPage() {
       if (!doc || !canvasRef.current) return;
       setRenderStatus('rendering');
 
       try {
-        const page = await doc.getPage(pageNumber);
+        pageRef = await doc.getPage(pageNumber);
         if (isCancelled) return;
 
         // Render thumbnail with restricted scale (fit within ~140px width)
-        const unscaledViewport = page.getViewport({ scale: 1 });
+        const unscaledViewport = pageRef.getViewport({ scale: 1 });
         const scale = 140 / unscaledViewport.width;
-        const viewport = page.getViewport({ scale });
+        const viewport = pageRef.getViewport({ scale });
 
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -44,7 +79,7 @@ function PageThumbnail({
         canvas.width = viewport.width;
         canvas.height = viewport.height;
 
-        renderTask = page.render({
+        renderTask = pageRef.render({
           canvasContext: context,
           viewport,
         });
@@ -57,10 +92,18 @@ function PageThumbnail({
         if (!isCancelled && err?.name !== 'RenderingCancelledException') {
           setRenderStatus('error');
         }
+      } finally {
+        if (pageRef?.cleanup) {
+          try {
+            pageRef.cleanup();
+          } catch {
+            // Safe ignore
+          }
+        }
       }
     }
 
-    renderPage();
+    enqueueThumbRender(renderPage);
 
     return () => {
       isCancelled = true;
@@ -79,10 +122,11 @@ function PageThumbnail({
         canvasRef.current.height = 0;
       }
     };
-  }, [doc, pageNumber]);
+  }, [doc, pageNumber, isVisible]);
 
   return (
     <div
+      ref={cardRef}
       className={`${styles.thumbnailCard} ${isSelected ? styles.selectedCard : ''}`}
       style={{ cursor: onClick ? 'pointer' : 'default' }}
       onClick={onClick}
@@ -151,6 +195,7 @@ export function PdfPreview({
   renderCardFooter,
   onPageSelect,
   onLoadSuccess,
+  onDocumentReady,
 }) {
   const [loadingState, setLoadingState] = useState('loading'); // 'loading' | 'success' | 'error'
   const [errorMessage, setErrorMessage] = useState(null);
@@ -170,7 +215,7 @@ export function PdfPreview({
       setPageCount(0);
 
       try {
-        const buffer = await file.arrayBuffer();
+        const buffer = await measureAsync('pdf-preview', 'file_read', () => file.arrayBuffer(), { sizeBytes: file.size });
         if (isCancelled) return;
 
         const pdfjs = await getPdfjs();
@@ -193,6 +238,7 @@ export function PdfPreview({
         setPageCount(inspection.pageCount);
         setLoadingState('success');
         onLoadSuccess?.(inspection.pageCount);
+        onDocumentReady?.(inspection.doc, inspection.pageCount);
       } catch (err) {
         if (!isCancelled) {
           setLoadingState('error');

@@ -4,6 +4,8 @@
  * and sanitizes user-provided or output filenames.
  */
 
+import { perfStart, perfEnd } from '@/utils/perf.js';
+
 /**
  * Sanitizes a filename, preventing directory traversal or dangerous characters.
  * @param {string} rawName - Untrusted input string.
@@ -34,6 +36,7 @@ export function triggerBlobDownload(blob, filename) {
     throw new Error('A valid Blob is required for download.');
   }
 
+  const perfToken = perfStart('download-helper', 'download');
   const safeName = sanitizeFilename(filename);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -43,6 +46,7 @@ export function triggerBlobDownload(blob, filename) {
 
   document.body.appendChild(link);
   link.click();
+  perfEnd(perfToken, { sizeBytes: blob.size });
 
   // Clean up element and revoke URL to prevent memory leaks
   setTimeout(() => {

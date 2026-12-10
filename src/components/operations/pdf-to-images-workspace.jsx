@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FileDropzone, formatBytes } from '@/components/common/file-dropzone.jsx';
 import { PdfPreview } from '@/components/common/pdf-preview.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
 import { pdfToImages } from '@/operations/pdf-to-images.js';
 import { triggerBlobDownload } from '@/utils/download-helper.js';
 import { parsePageSelection, formatPageSelection } from '@/utils/page-selection.js';
@@ -15,7 +16,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
   const [files, setFiles] = useState([]);
   const [format, setFormat] = useState(defaultFormat); // 'png' | 'jpeg'
   const [quality, setQuality] = useState(0.85);
-  const [scale, setScale] = useState(1.5); // 1.0 (72 DPI), 1.5 (150 DPI), 2.0 (300 DPI)
+  const [scale, setScale] = useState(2.0); // 1.0 (72 DPI), 2.0 (150 DPI), 3.0 (220 DPI)
   const [selectedPages, setSelectedPages] = useState([]);
   const [rangeInput, setRangeInput] = useState('');
   const [docPageCount, setDocPageCount] = useState(0);
@@ -25,6 +26,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null); // { images, zipBlob }
   const [imageUrls, setImageUrls] = useState({});
+  const abortRef = useRef(null);
 
   const activeFile = files[0] || null;
 
@@ -66,6 +68,8 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
 
     setIsProcessing(true);
     setProgress({ current: 0, total: 0, percent: 0 });
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       let pages = selectedPages;
@@ -73,17 +77,36 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
         pages = parsePageSelection(rangeInput, docPageCount);
       }
 
+      const allPages = pages.length > 0
+        ? pages
+        : docPageCount > 0
+          ? Array.from({ length: docPageCount }, (_, i) => i + 1)
+          : undefined;
+
       const output = await pdfToImages(activeFile, {
         format,
         quality: Number(quality),
         scale: Number(scale),
-        pageNumbers: pages.length > 0 ? pages : undefined,
+        pageNumbers: allPages,
+        signal: controller.signal,
         onProgress: (p) => setProgress(p),
       });
       setResult(output);
+
+      // Start download immediately as soon as the last page finishes
+      if (output.images.length === 1) {
+        triggerBlobDownload(output.images[0].blob, output.images[0].name);
+      } else if (output.zipBlob) {
+        const ext = format === 'jpeg' ? 'jpg' : 'png';
+        triggerBlobDownload(
+          output.zipBlob,
+          `${activeFile?.name?.replace(/\.pdf$/i, '') || 'document'}_${ext}_images.zip`
+        );
+      }
     } catch (err) {
       setError(err.userMessage || err.message || 'Failed to extract images from PDF.');
     } finally {
+      abortRef.current = null;
       concurrencyGuard.release('pdf-to-images');
       setIsProcessing(false);
     }
@@ -104,13 +127,23 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
           </p>
 
           <div className={styles.zipActionRow}>
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => triggerBlobDownload(result.zipBlob, `${activeFile?.name?.replace(/\.pdf$/i, '') || 'document'}_${ext}_images.zip`)}
-            >
-              Download All as ZIP ({formatBytes(result.zipBlob.size)})
-            </Button>
+            {result.zipBlob ? (
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => triggerBlobDownload(result.zipBlob, `${activeFile?.name?.replace(/\.pdf$/i, '') || 'document'}_${ext}_images.zip`)}
+              >
+                Download All as ZIP ({formatBytes(result.zipBlob.size)})
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => triggerBlobDownload(result.images[0].blob, result.images[0].name)}
+              >
+                Download {ext.toUpperCase()} ({formatBytes(result.images[0].blob.size)})
+              </Button>
+            )}
             <Button
               variant="outline"
               size="lg"
@@ -133,7 +166,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
               <div className={styles.imageWrapper}>
                 {imageUrls[img.pageNumber] ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageUrls[img.pageNumber]} alt={img.name} className={styles.extractedImg} />
+                  <img src={imageUrls[img.pageNumber]} alt={img.name} loading="lazy" decoding="async" className={styles.extractedImg} />
                 ) : (
                   <div style={{ height: '140px', background: '#f1f5f9' }} />
                 )}
@@ -238,9 +271,9 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
                   onChange={(e) => setScale(Number(e.target.value))}
                   className={styles.select}
                 >
-                  <option value={1.0}>Standard (1x - 72 DPI)</option>
-                  <option value={1.5}>Medium (1.5x - 150 DPI)</option>
-                  <option value={2.0}>High (2x - 300 DPI)</option>
+                  <option value={1.0}>1x (72 DPI — Compact)</option>
+                  <option value={2.0}>2x (150 DPI — Recommended)</option>
+                  <option value={3.0}>3x (220 DPI — High Detail)</option>
                 </select>
               </div>
 
@@ -276,17 +309,11 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
           </div>
 
           {progress && isProcessing && (
-            <div className={styles.progressContainer} role="status" aria-live="polite">
-              <div className={styles.progressBarWrapper}>
-                <div
-                  className={styles.progressBar}
-                  style={{ width: `${progress.percent}%` }}
-                />
-              </div>
-              <span className={styles.progressText}>
-                Rendering Page {progress.current} of {progress.total} ({progress.percent}%)
-              </span>
-            </div>
+            <OperationProgress
+              percent={progress.percent}
+              label={progress.total > 0 ? `Rendering Page ${progress.current} of ${progress.total}...` : 'Converting Pages...'}
+              onCancel={() => abortRef.current?.abort()}
+            />
           )}
 
           {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}

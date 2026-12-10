@@ -4,12 +4,14 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/common/button.jsx';
 import { ResultPanel } from '@/components/operations/result-panel.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { OperationProgress } from '@/components/common/operation-progress.jsx';
+import { useOperationRunner } from '@/hooks/use-operation-runner.js';
 import {
   sanitizeHtml,
   wrapHtmlWithPrintStyles,
   convertHtmlToPdf,
+  waitForIframeReady,
 } from '@/operations/html-to-pdf.js';
-import { concurrencyGuard } from '@/utils/concurrency-guard.js';
 import styles from './html-to-pdf-workspace.module.css';
 
 const DEFAULT_HTML_SAMPLE = `<h1>Student Project Report</h1>
@@ -28,9 +30,9 @@ export function HtmlToPdfWorkspace() {
   const [pageSize, setPageSize] = useState('A4');
   const [orientation, setOrientation] = useState('portrait');
   const [margin, setMargin] = useState(15); // mm
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [error, setError] = useState(null);
-  const [result, setResult] = useState(null);
+  const [preparingPrint, setPreparingPrint] = useState(false);
+  const runner = useOperationRunner('html-to-pdf');
+  const { isProcessing, progress, error, setError, result } = runner;
 
   const iframeRef = useRef(null);
 
@@ -66,42 +68,31 @@ export function HtmlToPdfWorkspace() {
     reader.readAsText(file);
   };
 
-  const handlePrintVectorPdf = () => {
-    if (!iframeRef.current) return;
+  const handlePrintVectorPdf = async () => {
+    if (!iframeRef.current || preparingPrint) return;
+    setPreparingPrint(true);
     try {
+      await waitForIframeReady(iframeRef.current);
       iframeRef.current.contentWindow.focus();
       iframeRef.current.contentWindow.print();
     } catch {
       setError('Unable to trigger browser print dialog. Please use direct Download PDF below.');
+    } finally {
+      setPreparingPrint(false);
     }
   };
 
   const handleDirectPdfExport = async () => {
     if (!htmlContent.trim() || isProcessing) return;
-    setError(null);
-
-    try {
-      concurrencyGuard.acquire('html-to-pdf');
-    } catch (guardErr) {
-      setError(guardErr.userMessage);
-      return;
-    }
-
-    setIsProcessing(true);
-
-    try {
-      const output = await convertHtmlToPdf(htmlContent, {
+    await runner.run(({ signal, onProgress }) =>
+      convertHtmlToPdf(htmlContent, {
         pageSize,
         orientation,
-        margin: Math.round(margin * 2.83465), // mm to points
-      });
-      setResult(output);
-    } catch (err) {
-      setError(err.userMessage || err.message || 'Failed to convert HTML to PDF.');
-    } finally {
-      concurrencyGuard.release('html-to-pdf');
-      setIsProcessing(false);
-    }
+        margin: Math.round(margin * 2.83465),
+        signal,
+        onProgress,
+      })
+    );
   };
 
   if (result) {
@@ -111,7 +102,7 @@ export function HtmlToPdfWorkspace() {
         filename="exported_document.pdf"
         pageCount={result.pageCount}
         onReset={() => {
-          setResult(null);
+          runner.reset();
         }}
       />
     );
@@ -218,6 +209,10 @@ export function HtmlToPdfWorkspace() {
           </div>
         </div>
 
+        {isProcessing && (
+          <OperationProgress percent={progress} label="Generating PDF..." onCancel={runner.cancel} />
+        )}
+
         {error && <StatusAlert type="error" message={error} onDismiss={() => setError(null)} />}
 
         <div className={styles.actionRow}>
@@ -225,9 +220,9 @@ export function HtmlToPdfWorkspace() {
             variant="secondary"
             size="lg"
             onClick={handlePrintVectorPdf}
-            disabled={!htmlContent.trim()}
+            disabled={!htmlContent.trim() || preparingPrint}
           >
-            🖨️ Print / Save Vector PDF (Native)
+            {preparingPrint ? 'Waiting for fonts & images...' : '🖨️ Print / Save Vector PDF (Native)'}
           </Button>
 
           <Button

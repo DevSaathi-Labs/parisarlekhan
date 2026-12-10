@@ -3,6 +3,10 @@
  * Prevents unpinned CDN dependencies and manages worker lifecycle.
  */
 
+import { measureAsync } from '@/utils/perf.js';
+
+export const PINNED_PDFJS_WORKER_SRC = '/workers/pdf.worker.4.10.38.min.mjs';
+
 let pdfjsLibInstance = null;
 
 /**
@@ -19,13 +23,15 @@ export async function getPdfjs() {
     return pdfjsLibInstance;
   }
 
-  const pdfjs = await import('pdfjs-dist');
+  return measureAsync('pdfjs', 'library_load', async () => {
+    const pdfjs = await import('pdfjs-dist');
 
-  // Configure worker src pointing directly to the pinned public worker file
-  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    pdfjs.GlobalWorkerOptions.workerSrc = '/workers/pdf.worker.min.mjs';
-  }
+    // Configure worker src pointing directly to the pinned, versioned public worker file
+    if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+      pdfjs.GlobalWorkerOptions.workerSrc = PINNED_PDFJS_WORKER_SRC;
+    }
 
-  pdfjsLibInstance = pdfjs;
-  return pdfjsLibInstance;
+    pdfjsLibInstance = pdfjs;
+    return pdfjsLibInstance;
+  });
 }

@@ -1,11 +1,11 @@
 /**
- * @fileoverview Robust layout and semantic analysis for extracted PDF text.
- * Analyzes positional text coordinates from PDF.js to reconstruct paragraphs,
- * headings, lists, and tabular structures.
+ * @fileoverview Optimized layout and semantic analysis for extracted PDF text.
+ * - Uses getTextContent({ includeMarkedContent: false })
+ * - Single O(n log n) sort + single-pass line clustering
+ * - X-position histogram for multi-column detection
+ * - Shared X/Y grid alignment for table extraction
+ * - Cached document-wide median font-size statistics for heading detection
  */
-
-import { logger } from '@/utils/logger.js';
-import { AppError } from '@/utils/error-model.js';
 
 /**
  * @typedef {Object} PdfTextItem
@@ -24,17 +24,18 @@ import { AppError } from '@/utils/error-model.js';
  */
 export async function extractPageTextItems(pdfPage) {
   const viewport = pdfPage.getViewport({ scale: 1.0 });
-  const textContent = await pdfPage.getTextContent();
+  const textContent = await pdfPage.getTextContent({ includeMarkedContent: false });
 
   const items = [];
-  for (const item of textContent.items) {
+  const rawItems = textContent.items || [];
+  for (let i = 0; i < rawItems.length; i++) {
+    const item = rawItems[i];
     const str = item.str || '';
     if (!str.trim()) continue;
 
-    // transform: [scaleX, skewY, skewX, scaleY, translateX, translateY]
     const transform = item.transform;
     const x = transform[4];
-    const y = transform[5]; // Note: PDF coordinates origin is bottom-left
+    const y = transform[5];
     const width = item.width || 0;
     const height = item.height || Math.abs(transform[3]) || 12;
 
@@ -57,41 +58,90 @@ export async function extractPageTextItems(pdfPage) {
 }
 
 /**
- * Reconstructs lines from raw items by grouping items with similar Y coordinates.
+ * Computes median font height across a set of items/lines (cached per document).
+ * @param {Array<{ height: number }>} items
+ * @returns {number}
+ */
+export function computeMedianFontHeight(items) {
+  if (!items || items.length === 0) return 12;
+  const heights = new Float64Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    heights[i] = items[i].height || 12;
+  }
+  heights.sort();
+  return heights[Math.floor(heights.length / 2)] || 12;
+}
+
+/**
+ * Detects multi-column layouts using an X-position histogram.
  * @param {PdfTextItem[]} items
- * @param {number} yTolerance
+ * @param {number} [pageWidth=595]
+ * @returns {boolean}
+ */
+export function detectColumnsHistogram(items, pageWidth = 595) {
+  if (!items || items.length < 12 || pageWidth <= 0) return false;
+
+  const bucketCount = 24;
+  const bucketWidth = pageWidth / bucketCount;
+  const hist = new Uint32Array(bucketCount);
+
+  for (let i = 0; i < items.length; i++) {
+    const idx = Math.max(0, Math.min(bucketCount - 1, Math.floor(items[i].x / bucketWidth)));
+    hist[idx]++;
+  }
+
+  const leftHalf = hist.subarray(1, Math.floor(bucketCount * 0.42));
+  const midGap = hist.subarray(Math.floor(bucketCount * 0.42), Math.ceil(bucketCount * 0.58));
+  const rightHalf = hist.subarray(Math.ceil(bucketCount * 0.58), bucketCount - 1);
+
+  let leftMax = 0;
+  for (let i = 0; i < leftHalf.length; i++) if (leftHalf[i] > leftMax) leftMax = leftHalf[i];
+
+  let rightMax = 0;
+  for (let i = 0; i < rightHalf.length; i++) if (rightHalf[i] > rightMax) rightMax = rightHalf[i];
+
+  let midMin = Infinity;
+  for (let i = 0; i < midGap.length; i++) if (midGap[i] < midMin) midMin = midGap[i];
+
+  return leftMax >= 4 && rightMax >= 4 && midMin <= 1;
+}
+
+/**
+ * Reconstructs lines from raw items by sorting once O(n log n) and clustering in a single pass.
+ * @param {PdfTextItem[]} items
+ * @param {number} [yTolerance=4]
  * @returns {Array<{ y: number, height: number, text: string, items: PdfTextItem[] }>}
  */
 export function groupItemsIntoLines(items, yTolerance = 4) {
   if (!items || items.length === 0) return [];
 
-  // Sort descending by Y (top of page first in PDF coordinates), then ascending by X (left to right)
-  const sorted = [...items].sort((a, b) => {
-    if (Math.abs(a.y - b.y) <= yTolerance) {
+  // Single O(n log n) sort: top-to-bottom (descending Y), then left-to-right (ascending X)
+  const sorted = items.slice().sort((a, b) => {
+    const dy = b.y - a.y;
+    if (Math.abs(dy) <= yTolerance) {
       return a.x - b.x;
     }
-    return b.y - a.y;
+    return dy;
   });
 
   const lines = [];
-  let currentLine = null;
+  let currentLine = {
+    y: sorted[0].y,
+    height: sorted[0].height,
+    items: [sorted[0]],
+  };
 
-  for (const item of sorted) {
-    if (!currentLine) {
-      currentLine = {
-        y: item.y,
-        height: item.height,
-        items: [item],
-      };
-      continue;
-    }
-
+  for (let i = 1; i < sorted.length; i++) {
+    const item = sorted[i];
     if (Math.abs(item.y - currentLine.y) <= yTolerance) {
       currentLine.items.push(item);
-      currentLine.height = Math.max(currentLine.height, item.height);
+      if (item.height > currentLine.height) {
+        currentLine.height = item.height;
+      }
     } else {
-      // Sort line items horizontally
-      currentLine.items.sort((a, b) => a.x - b.x);
+      if (currentLine.items.length > 1) {
+        currentLine.items.sort((a, b) => a.x - b.x);
+      }
       currentLine.text = currentLine.items.map((it) => it.text).join(' ').trim();
       lines.push(currentLine);
 
@@ -103,38 +153,75 @@ export function groupItemsIntoLines(items, yTolerance = 4) {
     }
   }
 
-  if (currentLine) {
+  if (currentLine.items.length > 1) {
     currentLine.items.sort((a, b) => a.x - b.x);
-    currentLine.text = currentLine.items.map((it) => it.text).join(' ').trim();
-    lines.push(currentLine);
   }
+  currentLine.text = currentLine.items.map((it) => it.text).join(' ').trim();
+  lines.push(currentLine);
 
   return lines;
 }
 
 /**
- * Detects whether consecutive lines form a tabular structure based on horizontal column alignments.
+ * Detects whether consecutive lines form a tabular structure based on shared X-column alignment.
  * @param {Array<{ y: number, height: number, text: string, items: PdfTextItem[] }>} lines
  * @returns {{ isTable: boolean, rows: string[][] }}
  */
 export function detectTableStructure(lines) {
   if (lines.length < 2) return { isTable: false, rows: [] };
 
-  // Check if multiple lines have 2 or more distinct columns (large horizontal gaps)
   const multiColLines = lines.filter((line) => line.items.length >= 2);
   if (multiColLines.length / lines.length < 0.6) {
     return { isTable: false, rows: [] };
   }
 
-  // Find dominant X positions
+  // Cluster shared X column anchors (tolerance 18pt)
+  const xAnchors = [];
+  for (const line of multiColLines) {
+    for (const item of line.items) {
+      const existing = xAnchors.find((ax) => Math.abs(ax - item.x) <= 18);
+      if (existing === undefined) {
+        xAnchors.push(item.x);
+      }
+    }
+  }
+  xAnchors.sort((a, b) => a - b);
+
+  if (xAnchors.length < 2) {
+    return { isTable: false, rows: [] };
+  }
+
   const rows = [];
   for (const line of lines) {
-    const row = line.items.map((it) => it.text.trim()).filter(Boolean);
-    if (row.length > 0) {
-      rows.push(row);
+    // If all items fit cleanly into distinct X anchors, align to grid; otherwise fallback to compact cells
+    const row = new Array(xAnchors.length).fill('');
+    let usedGrid = true;
+    for (const item of line.items) {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let c = 0; c < xAnchors.length; c++) {
+        const d = Math.abs(xAnchors[c] - item.x);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = c;
+        }
+      }
+      if (bestDist > 40) {
+        usedGrid = false;
+        break;
+      }
+      row[bestIdx] = row[bestIdx] ? `${row[bestIdx]} ${item.text.trim()}` : item.text.trim();
+    }
+
+    if (usedGrid) {
+      if (row.some(Boolean)) rows.push(row);
+    } else {
+      const compact = line.items.map((it) => it.text.trim()).filter(Boolean);
+      if (compact.length > 0) rows.push(compact);
     }
   }
 
+  // Trim trailing empty columns if all rows are compact
   return {
     isTable: rows.length >= 2,
     rows,
@@ -144,16 +231,15 @@ export function detectTableStructure(lines) {
 /**
  * Reconstructs semantic blocks: headings, paragraphs, bullet lists, and tables.
  * @param {PdfTextItem[]} items
+ * @param {Object} [options={}]
+ * @param {number} [options.medianFontHeight] - Cached document-wide median font height.
  * @returns {Array<{ type: 'heading' | 'paragraph' | 'list_item' | 'table', text?: string, level?: number, rows?: string[][] }>}
  */
-export function reconstructSemanticBlocks(items) {
+export function reconstructSemanticBlocks(items, options = {}) {
   const lines = groupItemsIntoLines(items);
   if (lines.length === 0) return [];
 
-  // Determine median line height to distinguish headings
-  const heights = lines.map((l) => l.height).sort((a, b) => a - b);
-  const medianHeight = heights[Math.floor(heights.length / 2)] || 12;
-
+  const medianHeight = options.medianFontHeight || computeMedianFontHeight(lines);
   const blocks = [];
   let paragraphBuffer = [];
 
@@ -172,7 +258,7 @@ export function reconstructSemanticBlocks(items) {
     const text = line.text;
     if (!text) continue;
 
-    // 1. Heading detection (significantly larger font height or standalone short title)
+    // 1. Heading detection
     if (line.height >= medianHeight * 1.35 && text.length < 120 && line.items.length <= 4) {
       flushParagraph();
       blocks.push({
@@ -183,7 +269,7 @@ export function reconstructSemanticBlocks(items) {
       continue;
     }
 
-    // 2. List item detection (starts with bullet, dash, or number like 1., a))
+    // 2. List item detection
     const listMatch = text.match(/^([\u2022\u2023\u25E6\u2043\u2219\*\-\+]|\d+[\.\)])\s+(.*)/);
     if (listMatch) {
       flushParagraph();
@@ -195,9 +281,7 @@ export function reconstructSemanticBlocks(items) {
     }
 
     // 3. Tabular / multi-column check
-    // If line has separated items with significant horizontal spacing
     if (line.items.length >= 3) {
-      // Gather consecutive multi-column lines
       const tableLines = [line];
       while (i + 1 < lines.length && lines[i + 1].items.length >= 2) {
         tableLines.push(lines[++i]);
@@ -215,7 +299,6 @@ export function reconstructSemanticBlocks(items) {
       }
     }
 
-    // Regular paragraph text: join lines
     paragraphBuffer.push(text);
   }
 

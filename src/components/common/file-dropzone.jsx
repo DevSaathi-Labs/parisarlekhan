@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { validateBatchQueue } from '@/utils/file-validator.js';
 import { Icon } from '@/components/common/icon.jsx';
+import { prefetchOnFileInteraction } from '@/utils/prefetch-engine.js';
 import styles from './file-dropzone.module.css';
 
 /**
@@ -42,7 +43,10 @@ export function FileDropzone({
   const handleDragOver = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!disabled) setIsDragOver(true);
+    if (!disabled) {
+      setIsDragOver(true);
+      prefetchOnFileInteraction();
+    }
   };
 
   const handleDragLeave = (e) => {
@@ -53,6 +57,7 @@ export function FileDropzone({
 
   const processIncomingFiles = async (incomingFiles) => {
     if (disabled || !incomingFiles || incomingFiles.length === 0) return;
+    prefetchOnFileInteraction();
 
     setValidationErrors([]);
     const { validFiles, rejected } = await validateBatchQueue(files, incomingFiles, {

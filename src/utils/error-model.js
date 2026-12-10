@@ -33,6 +33,7 @@ export class AppError extends Error {
     this.category = category;
     this.userMessage = userMessage;
     this.diagnosticCode = diagnosticCode;
+    this.errorId = `${diagnosticCode}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     this.originalError = originalError;
   }
 

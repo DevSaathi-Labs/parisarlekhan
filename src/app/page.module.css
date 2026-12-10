@@ -5,47 +5,63 @@
 }
 
 .container {
-  max-width: 1220px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+  padding-left: clamp(1.25rem, 3vw, 2.5rem);
+  padding-right: clamp(1.25rem, 3vw, 2.5rem);
 }
 
 /* ============================================================================
    SHARED SECTION TYPOGRAPHY
    ============================================================================ */
 
+.productsHeaderGrid {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: clamp(2.5rem, 4.5vw, 3.5rem);
+}
+
 .sectionHeader {
-  max-width: 680px;
-  margin-bottom: clamp(2rem, 4vw, 2.75rem);
+  max-width: 720px;
 }
 
 .sectionIndex {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ds-accent-ink);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.85rem;
 }
 
 .sectionTitle {
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.85rem;
   font-family: var(--font-sans);
-  font-size: clamp(1.85rem, 3.1vw, 2.55rem);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.1rem, 3.8vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.038em;
   color: var(--ds-text-primary);
 }
 
 .sectionCopy {
   margin: 0;
-  font-size: 1.02rem;
-  line-height: 1.65;
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--ds-text-secondary);
+}
+
+.moleculeGraphic {
+  width: 240px;
+  height: auto;
+  color: var(--ds-text-primary);
+  flex-shrink: 0;
+  opacity: 0.72;
 }
 
 /* ============================================================================
@@ -54,8 +70,7 @@
 
 .productsSection {
   background-color: var(--ds-surface-soft);
-  border-bottom: 1px solid var(--ds-border);
-  padding: clamp(3.75rem, 6vw, 5.5rem) 0;
+  padding: clamp(4.75rem, 8vw, 7.5rem) 0;
   scroll-margin-top: 76px;
 }
 
@@ -72,9 +87,11 @@
 
 /* Future Product Collection */
 .futureCollection {
-  margin-top: 1.75rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--ds-border);
+  margin-top: 2.25rem;
+  padding: 1.35rem 1.75rem;
+  border-radius: 16px;
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border-subtle);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -84,16 +101,17 @@
 
 .futureHeading {
   margin: 0;
-  font-size: 1.12rem;
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 500;
   letter-spacing: -0.02em;
   color: var(--ds-text-primary);
 }
 
 .futureText {
   margin: 0;
-  font-size: 0.94rem;
-  line-height: 1.6;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--ds-text-secondary);
 }
 
@@ -104,58 +122,71 @@
    ============================================================================ */
 
 .aboutSection {
-  background-color: var(--ds-surface-soft);
+  background-color: var(--ds-bg);
   color: var(--ds-text-primary);
-  border-bottom: 1px solid var(--ds-border);
-  padding: clamp(4.25rem, 7vw, 6.25rem) 0;
+  border-top: 1px solid var(--ds-border-subtle);
+  padding: clamp(5rem, 8.5vw, 8rem) 0;
   scroll-margin-top: 76px;
 }
 
-.aboutInner {
-  max-width: 720px;
+.aboutGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: start;
+  gap: 2.25rem clamp(3rem, 6vw, 5.5rem);
+}
+
+.aboutHeadingCol {
+  min-width: 0;
+}
+
+.aboutBodyCol {
+  min-width: 0;
+  padding-top: 1.85rem;
 }
 
 .aboutEyebrow {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ds-eyebrow-warm);
-  margin-bottom: 0.9rem;
+  color: var(--ds-accent-ink);
+  margin-bottom: 1rem;
 }
 
 .aboutHeadline {
-  margin: 0 0 0.9rem;
+  margin: 0;
   font-family: var(--font-sans);
-  font-size: clamp(2rem, 3.8vw, 3rem);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.032em;
+  font-size: clamp(2.25rem, 4.1vw, 3.65rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   color: var(--ds-text-primary);
 }
 
 .aboutBody {
-  margin: 0 0 1.75rem;
-  font-size: 1.05rem;
-  line-height: 1.65;
+  margin: 0 0 2rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.55;
   color: var(--ds-text-secondary);
-  max-width: 60ch;
+  max-width: 56ch;
 }
 
 .aboutSignatureRow {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--ds-border);
+  gap: 0.9rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--ds-border-subtle);
 }
 
 .aboutAccentRule {
   width: 28px;
   height: 2px;
-  background-color: var(--ds-accent-ink);
+  background-color: var(--ds-cobalt-blue);
   flex-shrink: 0;
 }
 
@@ -172,7 +203,7 @@
 
 .contactSection {
   background-color: var(--ds-surface-soft);
-  padding: clamp(4rem, 7vw, 6rem) 0;
+  padding: clamp(5rem, 8.5vw, 7.5rem) 0;
   scroll-margin-top: 76px;
 }
 
@@ -181,18 +212,18 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-content: space-between;
-  gap: 2rem clamp(2.5rem, 6vw, 5rem);
+  gap: 2.25rem clamp(2.5rem, 6vw, 5.5rem);
 }
 
 .contactCopyCol {
-  max-width: 580px;
+  max-width: 640px;
 }
 
 .contactEyebrow {
   display: block;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   letter-spacing: -0.01em;
   color: var(--ds-accent-ink);
@@ -200,18 +231,19 @@
 
 .contactHeading {
   margin: 0;
-  font-size: clamp(1.65rem, 2.9vw, 2.25rem);
-  font-weight: 600;
-  line-height: 1.18;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.85rem, 3.2vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.036em;
   color: var(--ds-text-primary);
 }
 
 .contactLead {
-  margin: 0.9rem 0 0;
+  margin: 1rem 0 0;
   max-width: 48ch;
-  font-size: 1rem;
-  line-height: 1.65;
+  font-size: 1.02rem;
+  font-weight: 400;
+  line-height: 1.55;
   color: var(--ds-text-secondary);
 }
 
@@ -219,18 +251,18 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.95rem;
+  gap: 1rem;
 }
 
 .contactPrimaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0.7rem 1.4rem;
-  border-radius: 8px;
-  background-color: var(--ds-brand-blue);
-  color: var(--ds-brand-white);
+  min-height: 46px;
+  padding: 0.8rem 1.45rem;
+  border-radius: 6px;
+  background-color: var(--ds-cobalt-blue);
+  color: var(--ds-white);
   font-size: 0.94rem;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -248,7 +280,7 @@
   max-width: 100%;
   padding: 0.25rem 0;
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 500;
   line-height: 1.5;
   color: var(--ds-accent-ink);
@@ -269,7 +301,7 @@
 .contactEmail:focus-visible {
   outline: 2px solid var(--ds-focus-ring);
   outline-offset: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
 }
 
 /* ============================================================================
@@ -280,9 +312,27 @@
   .productCatalogGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .aboutGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .aboutBodyCol {
+    padding-top: 0;
+  }
 }
 
 @media (max-width: 900px) {
+  .productsHeaderGrid {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .moleculeGraphic {
+    display: none;
+  }
+
   .contactGrid {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
@@ -292,8 +342,8 @@
 
 @media (max-width: 768px) {
   .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
   }
 }
 
@@ -304,6 +354,16 @@
 }
 
 @media (max-width: 540px) {
+  .productsSection,
+  .aboutSection,
+  .contactSection {
+    padding: 3.5rem 0;
+  }
+
+  .futureCollection {
+    padding: 1.15rem 1.25rem;
+  }
+
   .contactActions {
     width: 100%;
   }

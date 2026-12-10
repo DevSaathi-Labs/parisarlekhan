@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Icon } from '@/components/common/icon.jsx';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher.jsx';
+import { HeroParticleSphere } from '@/components/ui/hero-particle-sphere.jsx';
 import styles from './responsive-hero-banner.module.css';
 
 const HERO_NAV_LINKS = Object.freeze([
@@ -44,64 +45,115 @@ export function ResponsiveHeroBanner() {
 
   return (
     <section id="home" className={styles.heroSection} aria-labelledby="company-hero-heading">
-      {/* Atmospheric Obsidian & Luminous Momentum Horizon Arc */}
+      {/* Atmospheric Particle Sphere, Cobalt Halo & Side Valley Ridges */}
       <div className={styles.atmosphereLayer} aria-hidden="true">
         <div className={styles.ambientGlowTop} />
-        <div className={styles.ambientGlowHorizon} />
+        <HeroParticleSphere className={styles.particleSphereCanvas} />
         <svg
           className={styles.horizonSvg}
           viewBox="0 0 1440 860"
           fill="none"
-          preserveAspectRatio="xMidYMid slice"
+          preserveAspectRatio="none"
           xmlns="http://www.w3.org/2000/svg"
           role="presentation"
         >
           <defs>
-            <linearGradient id="horizonRimGradient" x1="0" y1="60" x2="1320" y2="860" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#0042FF" stopOpacity="0.16" className={styles.rimStopStart} />
-              <stop offset="30%" stopColor="#0042FF" stopOpacity="0.68" className={styles.rimStopMid1} />
-              <stop offset="56%" stopColor="#0042FF" stopOpacity="0.96" className={styles.rimStopMid2} />
-              <stop offset="76%" stopColor="#FFFFFF" stopOpacity="0.94" className={styles.rimStopBright} />
-              <stop offset="86%" stopColor="#FA500F" stopOpacity="0.88" className={styles.rimStopOrange} />
-              <stop offset="100%" stopColor="#0042FF" stopOpacity="0.45" className={styles.rimStopEnd} />
-            </linearGradient>
-            <linearGradient id="horizonOuterHalo" x1="120" y1="80" x2="1320" y2="860" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#000000" stopOpacity="0" className={styles.haloStopEdge} />
-              <stop offset="45%" stopColor="#0042FF" stopOpacity="0.48" className={styles.haloStopCobalt1} />
-              <stop offset="78%" stopColor="#0042FF" stopOpacity="0.34" className={styles.haloStopCobalt2} />
-              <stop offset="88%" stopColor="#DE7356" stopOpacity="0.22" className={styles.haloStopWarm} />
-              <stop offset="100%" stopColor="#000000" stopOpacity="0" className={styles.haloStopEdge} />
-            </linearGradient>
-            <radialGradient id="planetBodyGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1060 220) rotate(135) scale(1100 720)">
-              <stop offset="0%" stopColor="#0042FF" stopOpacity="0.12" className={styles.planetStopCore} />
-              <stop offset="42%" stopColor="#000000" stopOpacity="0.94" className={styles.planetStopMid} />
-              <stop offset="100%" stopColor="#000000" stopOpacity="1" className={styles.planetStopEdge} />
+            <radialGradient id="dsCoreGlow" cx="50%" cy="46%" r="50%">
+              <stop offset="0%" stopColor="#0042FF" stopOpacity="0.2" className={styles.planetStopCore} />
+              <stop offset="58%" stopColor="#0042FF" stopOpacity="0.06" className={styles.haloStopCobalt1} />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0" className={styles.planetStopEdge} />
             </radialGradient>
-            <filter id="horizonBlurGlow" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="24" />
+
+            {/* Left & Right Slope Body Fill (subtle luminous crest fading to canvas) */}
+            <linearGradient id="sideSlopeLeftFill" x1="0" y1="80" x2="360" y2="760" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0042FF" stopOpacity="0.28" className={styles.slopeFillPeak} />
+              <stop offset="34%" stopColor="#0042FF" stopOpacity="0.12" className={styles.slopeFillMid} />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0.96" className={styles.slopeFillBase} />
+            </linearGradient>
+            <linearGradient id="sideSlopeRightFill" x1="1440" y1="80" x2="1080" y2="760" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0042FF" stopOpacity="0.28" className={styles.slopeFillPeak} />
+              <stop offset="34%" stopColor="#0042FF" stopOpacity="0.12" className={styles.slopeFillMid} />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0.96" className={styles.slopeFillBase} />
+            </linearGradient>
+
+            {/* Luminous Ridge Rim Strokes in Official DevSaathi Palette */}
+            <linearGradient id="sideRimLeft" x1="0" y1="100" x2="680" y2="790" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FA500F" stopOpacity="0.55" className={styles.rimStopWarm} />
+              <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.72" className={styles.rimStopBright} />
+              <stop offset="52%" stopColor="#0042FF" stopOpacity="0.9" className={styles.rimStopCobalt} />
+              <stop offset="100%" stopColor="#0042FF" stopOpacity="0.06" className={styles.rimStopFade} />
+            </linearGradient>
+            <linearGradient id="sideRimRight" x1="1440" y1="100" x2="760" y2="790" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FA500F" stopOpacity="0.55" className={styles.rimStopWarm} />
+              <stop offset="22%" stopColor="#FFFFFF" stopOpacity="0.72" className={styles.rimStopBright} />
+              <stop offset="52%" stopColor="#0042FF" stopOpacity="0.9" className={styles.rimStopCobalt} />
+              <stop offset="100%" stopColor="#0042FF" stopOpacity="0.06" className={styles.rimStopFade} />
+            </linearGradient>
+
+            {/* Fine tactile stipple pattern echoing halftone & particle sphere */}
+            <pattern id="slopeGrainPattern" width="8" height="8" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="0.85" fill="#0042FF" fillOpacity="0.28" className={styles.grainDotPrimary} />
+              <circle cx="6" cy="5.5" r="0.6" fill="#FFFFFF" fillOpacity="0.14" className={styles.grainDotSecondary} />
+            </pattern>
+
+            <filter id="sideRidgeAura" x="-12%" y="-12%" width="124%" height="124%">
+              <feGaussianBlur stdDeviation="20" />
             </filter>
           </defs>
 
-          {/* Dark planetary curvature filling below-left dark sky */}
+          <circle cx="720" cy="395" r="370" fill="url(#dsCoreGlow)" />
+
+          {/* Sweeping Left Valley Slope */}
           <path
-            d="M -80 58 C 440 82, 1020 330, 1345 920 L -80 920 Z"
-            fill="url(#planetBodyGrad)"
+            d="M -20 90 C 125 235, 225 495, 415 685 C 525 785, 640 805, 760 860 L -20 860 Z"
+            fill="url(#sideSlopeLeftFill)"
+          />
+          <path
+            d="M -20 90 C 125 235, 225 495, 415 685 C 525 785, 640 805, 760 860 L -20 860 Z"
+            fill="url(#slopeGrainPattern)"
+            opacity="0.75"
           />
 
-          {/* Soft luminous rim aura */}
+          {/* Sweeping Right Valley Slope */}
           <path
-            d="M -60 54 C 445 78, 1020 326, 1335 900"
-            stroke="url(#horizonOuterHalo)"
-            strokeWidth="38"
-            filter="url(#horizonBlurGlow)"
+            d="M 1460 90 C 1315 235, 1215 495, 1025 685 C 915 785, 800 805, 680 860 L 1460 860 Z"
+            fill="url(#sideSlopeRightFill)"
+          />
+          <path
+            d="M 1460 90 C 1315 235, 1215 495, 1025 685 C 915 785, 800 805, 680 860 L 1460 860 Z"
+            fill="url(#slopeGrainPattern)"
+            opacity="0.75"
+          />
+
+          {/* Atmospheric Glow Aura Along Both Ridge Crests */}
+          <path
+            d="M -20 90 C 125 235, 225 495, 415 685 C 525 785, 640 805, 740 835"
+            stroke="url(#sideRimLeft)"
+            strokeWidth="22"
+            filter="url(#sideRidgeAura)"
+            opacity="0.68"
+            fill="none"
+          />
+          <path
+            d="M 1460 90 C 1315 235, 1215 495, 1025 685 C 915 785, 800 805, 700 835"
+            stroke="url(#sideRimRight)"
+            strokeWidth="22"
+            filter="url(#sideRidgeAura)"
+            opacity="0.68"
             fill="none"
           />
 
-          {/* Crisp bright luminous horizon rim */}
+          {/* Crisp Ridge Rim Highlights Left & Right */}
           <path
-            d="M -60 54 C 445 78, 1020 326, 1335 900"
-            stroke="url(#horizonRimGradient)"
-            strokeWidth="3.2"
+            d="M -20 90 C 125 235, 225 495, 415 685 C 525 785, 640 805, 740 835"
+            stroke="url(#sideRimLeft)"
+            strokeWidth="1.75"
+            fill="none"
+          />
+          <path
+            d="M 1460 90 C 1315 235, 1215 495, 1025 685 C 915 785, 800 805, 700 835"
+            stroke="url(#sideRimRight)"
+            strokeWidth="1.75"
             fill="none"
           />
         </svg>
@@ -112,13 +164,18 @@ export function ResponsiveHeroBanner() {
       <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ''}`}>
         <div className={styles.headerContainer}>
           <a href="/" className={styles.brandLink} aria-label="DevSaathi Labs Home">
-            <img
-              src="/logo.png"
-              alt="DevSaathi Labs logo"
-              width={32}
-              height={32}
-              className={styles.brandLogo}
-            />
+            <picture>
+              <source type="image/webp" srcSet="/logo.webp" />
+              <img
+                src="/logo.png"
+                alt="DevSaathi Labs logo"
+                width={32}
+                height={32}
+                decoding="async"
+                fetchPriority="high"
+                className={styles.brandLogo}
+              />
+            </picture>
             <span className={styles.brandName}>DevSaathi Labs</span>
           </a>
 
@@ -189,16 +246,16 @@ export function ResponsiveHeroBanner() {
 
           <div className={styles.heroActions}>
             <a href="#products" className={styles.primaryBtn}>
-              <span>Explore our products</span>
+              <span className={styles.btnLabel}>Explore our products</span>
               <span className={styles.primaryIcon} aria-hidden="true">
                 <Icon name="arrow-up-right" size={16} />
               </span>
             </a>
             <a href="/tools" className={styles.secondaryBtn}>
-              <span>Meet ParisarLekhan</span>
               <span className={styles.secondaryIcon} aria-hidden="true">
-                <Icon name="chevrons-right" size={16} />
+                <Icon name="layers" size={16} />
               </span>
+              <span className={styles.btnLabel}>Meet ParisarLekhan</span>
             </a>
           </div>
         </div>

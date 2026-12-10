@@ -26,6 +26,7 @@ out/
 # Production build artifacts
 dist/
 build/
+benchmarks/corpus/
 
 # Environment variables
 .env
