@@ -1,66 +1,63 @@
 /* ============================================================================
-   DEVSATHI LABS — WHO WE BUILD FOR (MINIMAL EDITORIAL COMPOSITION)
-   Uses official brand tokens (#F5F7FA Light Surface, #FFFFFF White,
-   #000000 Black, #0042FF Cobalt Blue) and site-wide theme variables.
+   DEVSATHI LABS — WHO WE BUILD FOR
+   Surface-step depth (zero shadows), weight-500 negative-tracked display scale,
+   16px panel radius, and tabular instrumentation numerals.
    ============================================================================ */
 
 .audienceSection {
-  background-color: var(--ds-surface-soft);
-  border-bottom: 1px solid var(--ds-border);
-  padding: clamp(3.75rem, 6vw, 5.5rem) 0;
+  background-color: var(--ds-bg);
+  padding: clamp(4.75rem, 8vw, 7.5rem) 0;
   scroll-margin-top: 76px;
 }
 
 .container {
-  max-width: 1220px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+  padding-left: clamp(1.25rem, 3vw, 2.5rem);
+  padding-right: clamp(1.25rem, 3vw, 2.5rem);
 }
 
 .header {
-  max-width: 660px;
-  margin-bottom: clamp(2rem, 4vw, 2.75rem);
+  max-width: 740px;
+  margin-bottom: clamp(2.5rem, 4.5vw, 3.5rem);
 }
 
 .eyebrow {
   display: block;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ds-accent-ink);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.85rem;
 }
 
 .heading {
-  margin: 0 0 0.7rem;
+  margin: 0 0 0.85rem;
   font-family: var(--font-sans);
-  font-size: clamp(1.85rem, 3.1vw, 2.55rem);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.1rem, 3.8vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.038em;
   color: var(--ds-text-primary);
 }
 
 .subcopy {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 1.02rem;
-  line-height: 1.65;
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--ds-text-secondary);
   max-width: 54ch;
 }
 
-/* Unified Two-Column Editorial Panels */
+/* Surface-Stepped Two-Column Panels (Light Surface in Light, Lifted Dark in Dark) */
 .panelsGroup {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  background-color: var(--ds-surface);
-  border: 1px solid var(--ds-border);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 1.25rem;
 }
 
 .panel {
@@ -68,71 +65,82 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  padding: clamp(1.75rem, 3.2vw, 2.65rem);
-  transition: background-color 0.18s ease;
+  background-color: var(--ds-surface-soft);
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: 16px;
+  padding: clamp(2.25rem, 4vw, 3rem);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
-.panel + .panel {
-  border-left: 1px solid var(--ds-border);
+:global(html[data-theme='dark']) .panel {
+  background-color: var(--ds-surface);
 }
 
 .panel:hover {
-  background-color: var(--ds-primary-subtle);
+  border-color: var(--ds-accent-ink);
+}
+
+.panelIndex {
+  font-family: var(--font-sans);
+  font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-accent-ink);
+  margin-bottom: 1.35rem;
 }
 
 .panelLabel {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ds-accent-ink);
-  margin-bottom: 0.85rem;
+  color: var(--ds-text-secondary);
+  margin-bottom: 0.75rem;
 }
 
 .panelHeading {
-  margin: 0 0 0.65rem;
+  margin: 0 0 0.75rem;
   font-family: var(--font-sans);
-  font-size: clamp(1.3rem, 1.9vw, 1.55rem);
-  font-weight: 600;
-  line-height: 1.22;
-  letter-spacing: -0.022em;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
   color: var(--ds-text-primary);
 }
 
 .panelCopy {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 0.98rem;
-  line-height: 1.65;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--ds-text-secondary);
-  max-width: 42ch;
+  max-width: 44ch;
 }
 
 /* Responsive Breakpoints */
 @media (max-width: 768px) {
   .container {
-    padding-left: 1rem;
-    padding-right: 1rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
   }
 
   .panelsGroup {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .panel + .panel {
-    border-left: none;
-    border-top: 1px solid var(--ds-border);
+    gap: 1rem;
   }
 }
 
 @media (max-width: 540px) {
   .audienceSection {
-    padding: 3rem 0;
+    padding: 3.5rem 0;
   }
 
   .panel {
-    padding: 1.5rem 1.25rem;
+    padding: 1.75rem 1.35rem;
   }
 }
 

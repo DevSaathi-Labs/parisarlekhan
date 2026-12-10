@@ -7,6 +7,7 @@ import styles from './audience-section.module.css';
 export const AUDIENCE_ITEMS = Object.freeze([
   {
     id: 'students',
+    index: '01',
     label: 'FOR STUDENTS',
     heading: 'More room to learn.',
     description:
@@ -14,6 +15,7 @@ export const AUDIENCE_ITEMS = Object.freeze([
   },
   {
     id: 'professionals',
+    index: '02',
     label: 'FOR PROFESSIONALS',
     heading: 'Simpler everyday work.',
     description:
@@ -43,6 +45,9 @@ export function AudienceSection() {
         <div className={styles.panelsGroup}>
           {AUDIENCE_ITEMS.map((item) => (
             <article key={item.id} className={styles.panel}>
+              <span className={styles.panelIndex} aria-hidden="true">
+                {item.index}
+              </span>
               <span className={styles.panelLabel}>{item.label}</span>
               <h3 className={styles.panelHeading}>{item.heading}</h3>
               <p className={styles.panelCopy}>{item.description}</p>
