@@ -4,6 +4,7 @@ import { Icon } from '@/components/common/icon.jsx';
 import { ToolIcon } from '@/components/common/tool-icon.jsx';
 import { ToolErrorBoundary } from '@/components/common/tool-error-boundary.jsx';
 import { TOOLS_REGISTRY, getToolBySlug } from '@/config/tools.js';
+import { TOOL_SEO_CONTENT } from '@/config/tool-seo-content.js';
 import styles from './tool-shell.module.css';
 
 const RELATED_TOOL_SLUGS = Object.freeze({
@@ -47,6 +48,7 @@ function getRelatedTools(tool) {
  */
 export function ToolShell({ tool, children }) {
   const isAvailable = tool.status === 'available';
+  const seoContent = isAvailable ? TOOL_SEO_CONTENT[tool.slug] : null;
 
   return (
     <article className={styles.container}>
@@ -151,6 +153,67 @@ export function ToolShell({ tool, children }) {
             ))}
           </div>
         </nav>
+
+        {seoContent && (
+          <section
+            aria-label={`${tool.name} Guide and FAQ`}
+            style={{
+              marginTop: '1.75rem',
+              paddingTop: '1.25rem',
+              borderTop: '1px solid var(--color-border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.25rem',
+              lineHeight: 1.65,
+              color: 'var(--color-text-muted)',
+              fontSize: '0.9375rem',
+            }}
+          >
+            <div>
+              <h2 className={styles.specsTitle}>About {tool.name}</h2>
+              <p>{seoContent.intro}</p>
+            </div>
+
+            <div>
+              <h2 className={styles.specsTitle}>How to {tool.name}</h2>
+              <ol style={{ paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {seoContent.steps.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+            </div>
+
+            <div>
+              <h2 className={styles.specsTitle}>Why use {tool.name}</h2>
+              <ul style={{ paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {seoContent.whyUse.map((point, i) => (
+                  <li key={i}>{point}</li>
+                ))}
+              </ul>
+            </div>
+
+            {seoContent.limitsNote && (
+              <div>
+                <h2 className={styles.specsTitle}>Limits &amp; Compatibility</h2>
+                <p>{seoContent.limitsNote}</p>
+              </div>
+            )}
+
+            <div>
+              <h2 className={styles.specsTitle}>Frequently Asked Questions</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginTop: '0.5rem' }}>
+                {seoContent.faqs.map((faq, i) => (
+                  <div key={i}>
+                    <h3 style={{ fontSize: '0.975rem', fontWeight: 600, color: 'var(--color-text-main)', marginBottom: '0.2rem' }}>
+                      {faq.q}
+                    </h3>
+                    <p>{faq.a}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
       </footer>
     </article>
   );

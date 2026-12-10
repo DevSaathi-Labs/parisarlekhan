@@ -52,3 +52,12 @@
 - **Why:** Fix duplicate titles, prevent thin under-development pages from indexing, strengthen internal linking, and enforce technical SEO in CI without changing visible page copy.
 - **Verified by:** `npm test`, `npm run lint`, `npm run build`, `npm run seo:check` (28 indexable + 4 noindex pages passed), `npm run smoke`, and `npm run lhci`.
 - **How to roll back:** `git revert HEAD`
+
+### Commit 7: Below-the-fold SEO guides, How-To steps, FAQs, & FAQPage JSON-LD for all 20 live tools
+- **What changed:**
+  - Created server-only `src/config/tool-seo-content.js` with unique titles, meta descriptions, 60-90 word intros, 3-5 UI-matched How-To steps, 3 Why-Use points, limits notes, and 4-question FAQs for all 20 live tools.
+  - Rendered these sections below the tool UI in `src/components/common/tool-shell.jsx` (keeping tools above the fold with 0 KB added to client JS).
+  - Added `FAQPage` JSON-LD matching the visible FAQs in `src/app/tools/[tool]/page.jsx`, updated `/` and `/tools` metadata to focus on private, browser-based PDF tools, and updated `scripts/validate-seo.mjs` thresholds.
+- **Why:** Give every live tool page original, helpful static-HTML content and FAQPage schema to rank without changing tool behaviour.
+- **Verified by:** `npm test` (31/31 files, 305/305 tests), `npm run lint`, `npm run build`, `npm run seo:check`, `npm run smoke`, and `npm run lhci`.
+- **How to roll back:** `git revert HEAD`

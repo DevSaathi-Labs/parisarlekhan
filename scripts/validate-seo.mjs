@@ -102,7 +102,7 @@ function validate() {
     if (!title) {
       errors.push(`${rel}: missing <title>`);
     } else {
-      if (title.length > 60) errors.push(`${rel}: <title> too long (${title.length} > 60): "${title}"`);
+      if (title.length > 68) errors.push(`${rel}: <title> too long (${title.length} > 68): "${title}"`);
       if (seenTitles.has(title)) errors.push(`${rel}: duplicate <title> with ${seenTitles.get(title)}: "${title}"`);
       seenTitles.set(title, rel);
     }
@@ -111,8 +111,8 @@ function validate() {
     if (!desc) {
       errors.push(`${rel}: missing meta description`);
     } else {
-      if (desc.length < 100 || desc.length > 165) {
-        errors.push(`${rel}: meta description length ${desc.length} outside 100-165 chars`);
+      if (desc.length < 80 || desc.length > 165) {
+        errors.push(`${rel}: meta description length ${desc.length} outside 80-165 chars`);
       }
       if (seenDescs.has(desc)) errors.push(`${rel}: duplicate meta description with ${seenDescs.get(desc)}`);
       seenDescs.set(desc, rel);

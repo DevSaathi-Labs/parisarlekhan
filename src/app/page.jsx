@@ -7,14 +7,14 @@ import styles from './page.module.css';
 
 export const metadata = {
   ...buildPageMetadata({
-    title: 'DevSaathi Labs — with you, with your dreams.',
+    title: 'DevSaathi Labs — Private, Browser-Based PDF Tools',
     description:
-      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
+      'Private, browser-based PDF tools by DevSaathi Labs. Merge, split, compress, convert, and edit PDFs locally with zero uploads.',
     path: '/',
     ogImage: '/og-image.jpg',
   }),
   title: {
-    absolute: 'DevSaathi Labs — with you, with your dreams.',
+    absolute: 'DevSaathi Labs — Private, Browser-Based PDF Tools',
   },
 };
 

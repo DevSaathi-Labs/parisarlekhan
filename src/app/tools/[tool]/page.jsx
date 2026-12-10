@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getToolBySlug, TOOLS_REGISTRY } from '@/config/tools.js';
 import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
+import { TOOL_SEO_CONTENT } from '@/config/tool-seo-content.js';
 import { ToolShell } from '@/components/common/tool-shell.jsx';
 import { ToolWorkspaceLoader } from '@/components/operations/tool-workspace-loader.jsx';
 
@@ -11,14 +12,6 @@ export function generateStaticParams() {
   return TOOLS_REGISTRY.map((tool) => ({
     tool: tool.slug,
   }));
-}
-
-function buildToolMetaDescription(tool) {
-  const base = tool.description.trim().replace(/\.$/, '');
-  const suffix = ' Runs 100% locally in your browser with zero file uploads on DevSaathi Labs.';
-  const combined = `${base}.${suffix}`;
-  if (combined.length <= 160) return combined;
-  return `${base}. Runs locally in your browser with zero uploads.`;
 }
 
 /**
@@ -35,9 +28,10 @@ export async function generateMetadata({ params }) {
     };
   }
 
+  const seo = TOOL_SEO_CONTENT[tool.slug];
   return buildPageMetadata({
-    title: tool.name,
-    description: buildToolMetaDescription(tool),
+    title: seo?.metaTitle || tool.name,
+    description: seo?.metaDescription || tool.description,
     path: `/tools/${tool.slug}`,
     ogImage: '/og-image.jpg',
     robots: tool.status !== 'available' ? { index: false, follow: true } : undefined,
@@ -54,6 +48,7 @@ export default async function ToolPage({ params }) {
 
   const toolUrl = `${SITE_CONFIG.canonicalUrl}/tools/${tool.slug}`;
   const isLive = tool.status === 'available';
+  const seo = isLive ? TOOL_SEO_CONTENT[tool.slug] : null;
 
   const jsonLd = isLive
     ? [
@@ -70,7 +65,7 @@ export default async function ToolPage({ params }) {
           '@context': 'https://schema.org',
           '@type': 'WebApplication',
           name: tool.name,
-          description: tool.description,
+          description: seo?.metaDescription || tool.description,
           url: toolUrl,
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Any',
@@ -81,6 +76,22 @@ export default async function ToolPage({ params }) {
             priceCurrency: 'USD',
           },
         },
+        ...(seo?.faqs?.length
+          ? [
+              {
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                mainEntity: seo.faqs.map((faq) => ({
+                  '@type': 'Question',
+                  name: faq.q,
+                  acceptedAnswer: {
+                    '@type': 'Answer',
+                    text: faq.a,
+                  },
+                })),
+              },
+            ]
+          : []),
       ]
     : null;
 
