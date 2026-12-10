@@ -3,7 +3,42 @@ import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
 import { ToolIcon } from '@/components/common/tool-icon.jsx';
 import { ToolErrorBoundary } from '@/components/common/tool-error-boundary.jsx';
+import { TOOLS_REGISTRY, getToolBySlug } from '@/config/tools.js';
 import styles from './tool-shell.module.css';
+
+const RELATED_TOOL_SLUGS = Object.freeze({
+  'merge-pdf': ['split-pdf', 'organize-pdf', 'compress-pdf', 'rotate-pdf'],
+  'split-pdf': ['merge-pdf', 'extract-pages', 'remove-pages', 'organize-pdf'],
+  'organize-pdf': ['merge-pdf', 'split-pdf', 'remove-pages', 'rotate-pdf'],
+  'extract-pages': ['split-pdf', 'remove-pages', 'organize-pdf', 'merge-pdf'],
+  'remove-pages': ['organize-pdf', 'extract-pages', 'split-pdf', 'merge-pdf'],
+  'rotate-pdf': ['organize-pdf', 'crop-pdf', 'resize-pdf', 'merge-pdf'],
+  'crop-pdf': ['resize-pdf', 'rotate-pdf', 'edit-pdf', 'compress-pdf'],
+  'resize-pdf': ['crop-pdf', 'compress-pdf', 'rotate-pdf', 'merge-pdf'],
+  'compress-pdf': ['pdf-to-jpg', 'resize-pdf', 'merge-pdf', 'jpg-to-pdf'],
+  'add-page-numbers': ['add-watermark', 'edit-pdf', 'organize-pdf', 'merge-pdf'],
+  'add-watermark': ['add-page-numbers', 'edit-pdf', 'compress-pdf', 'merge-pdf'],
+  'edit-pdf': ['add-watermark', 'add-page-numbers', 'crop-pdf', 'merge-pdf'],
+  'pdf-to-jpg': ['pdf-to-png', 'compress-pdf', 'jpg-to-pdf', 'pdf-to-word'],
+  'pdf-to-png': ['pdf-to-jpg', 'jpg-to-pdf', 'compress-pdf', 'pdf-to-word'],
+  'jpg-to-pdf': ['scan-to-pdf', 'pdf-to-jpg', 'compress-pdf', 'merge-pdf'],
+  'scan-to-pdf': ['jpg-to-pdf', 'compress-pdf', 'edit-pdf', 'pdf-to-word'],
+  'pdf-to-word': ['pdf-to-powerpoint', 'pdf-to-excel', 'html-to-pdf', 'compress-pdf'],
+  'pdf-to-powerpoint': ['pdf-to-word', 'pdf-to-excel', 'pdf-to-jpg', 'compress-pdf'],
+  'pdf-to-excel': ['pdf-to-word', 'pdf-to-powerpoint', 'extract-pages', 'compress-pdf'],
+  'html-to-pdf': ['pdf-to-word', 'merge-pdf', 'compress-pdf', 'add-page-numbers'],
+});
+
+function getRelatedTools(tool) {
+  const mapped = (RELATED_TOOL_SLUGS[tool.slug] || [])
+    .map((slug) => getToolBySlug(slug))
+    .filter((t) => t && t.status === 'available' && t.slug !== tool.slug);
+  if (mapped.length >= 3) return mapped.slice(0, 4);
+  const fallback = TOOLS_REGISTRY.filter(
+    (t) => t.status === 'available' && t.slug !== tool.slug && !mapped.some((m) => m.slug === t.slug)
+  );
+  return [...mapped, ...fallback].slice(0, 4);
+}
 
 /**
  * @param {Object} props
@@ -95,6 +130,27 @@ export function ToolShell({ tool, children }) {
             <span className={styles.specValue}>Read-only (originals never modified)</span>
           </div>
         </div>
+
+        <nav aria-label="Related PDF Tools" style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+          <h2 className={styles.specsTitle}>Related Tools</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.5rem' }}>
+            {getRelatedTools(tool).map((rel) => (
+              <a
+                key={rel.slug}
+                href={`/tools/${rel.slug}`}
+                style={{
+                  padding: '0.4rem 0.75rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--color-border)',
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                }}
+              >
+                {rel.name} Tool
+              </a>
+            ))}
+          </div>
+        </nav>
       </footer>
     </article>
   );

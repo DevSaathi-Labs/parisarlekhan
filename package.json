@@ -8,6 +8,7 @@
     "build": "next build && node scripts/generate-sw.mjs",
     "lhci": "node scripts/lhci-check.mjs",
     "smoke": "node scripts/smoke-test.mjs",
+    "seo:check": "node scripts/validate-seo.mjs",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run"

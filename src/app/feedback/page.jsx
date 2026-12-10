@@ -3,8 +3,8 @@ import { FeedbackForm } from '@/components/common/feedback-form.jsx';
 import styles from '../static-page.module.css';
 
 export const metadata = buildPageMetadata({
-  title: `Beta Feedback & Bug Report — ${SITE_CONFIG.name}`,
-  description: `Report bugs, unexpected behavior, and usability issues during the ${SITE_CONFIG.name} private beta.`,
+  title: 'Beta Feedback & Bug Report',
+  description: 'Report bugs, unexpected behavior, or usability feedback for DevSaathi Labs PDF tools during our open browser-first release.',
   path: '/feedback',
 });
 

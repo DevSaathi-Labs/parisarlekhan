@@ -25,8 +25,28 @@ export default function HomePage() {
   const isSingleProduct = availableProducts.length === 1;
   const hasAdditionalProducts = availableProducts.length > 1;
 
+  const homeJsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: 'DevSaathi Labs',
+      url: SITE_CONFIG.canonicalUrl,
+      logo: `${SITE_CONFIG.canonicalUrl}/logo.png`,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'DevSaathi Labs',
+      url: SITE_CONFIG.canonicalUrl,
+    },
+  ];
+
   return (
     <div className={styles.page}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       {/* SECTION 1-4 — Header & Hero Banner */}
       <ResponsiveHeroBanner />
 

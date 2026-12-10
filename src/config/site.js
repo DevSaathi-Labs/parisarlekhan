@@ -60,19 +60,22 @@ export function buildPageMetadata({
   description,
   path = '/',
   ogImage = '/og-image.jpg',
+  robots,
 }) {
   const normalizedPath = path === '/' ? '' : path.startsWith('/') ? path : `/${path}`;
   const fullUrl = `${SITE_CONFIG.canonicalUrl}${normalizedPath}`;
   const imageUrl = ogImage.startsWith('http') ? ogImage : `${SITE_CONFIG.canonicalUrl}${ogImage}`;
+  const fullOgTitle = normalizedPath === '' ? title : `${title} | DevSaathi Labs`;
 
   return {
     title,
     description,
+    ...(robots ? { robots } : {}),
     alternates: {
       canonical: fullUrl,
     },
     openGraph: {
-      title,
+      title: fullOgTitle,
       description,
       url: fullUrl,
       siteName: 'DevSaathi Labs',
@@ -83,13 +86,13 @@ export function buildPageMetadata({
           url: imageUrl,
           width: 1200,
           height: 630,
-          alt: title,
+          alt: fullOgTitle,
         },
       ],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
+      title: fullOgTitle,
       description,
       images: [imageUrl],
     },

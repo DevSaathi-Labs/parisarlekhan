@@ -2,8 +2,8 @@ import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
 export const metadata = buildPageMetadata({
-  title: `Contact — ${SITE_CONFIG.name}`,
-  description: `Contact and inquiries for ${SITE_CONFIG.name}.`,
+  title: 'Contact & Support',
+  description: 'Contact DevSaathi Labs for support, questions, or feedback about ParisarLekhan browser-local PDF and document tools.',
   path: '/contact',
 });
 

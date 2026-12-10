@@ -41,3 +41,14 @@
 - **Why:** Faster media/icon delivery, zero-CLS font fallback, valid OG previews, safe offline caching, and instant SW rollback.
 - **Verified by:** `npm test` (31/31 files, 305/305 tests), `npm run lint`, `npm run build`, `npm run smoke` (24/24 tools), `verify-sw-offline.mjs` (first/repeat/offline/update/kill switch), and `npm run lhci` (LCP improved on `/tools`, `/tools/merge-pdf`, `/tools/compress-pdf`; CLS = `0`).
 - **How to roll back:** `git revert HEAD` (or use `/sw-kill.js` / `NEXT_PUBLIC_SW_KILL=1` per `ROLLBACK.md`)
+
+### Commit 6: Technical SEO unification (`DevSaathi Labs`), `noindex` for under-dev tools, related links, JSON-LD, & CI SEO gate
+- **What changed:**
+  - Standardized all `<title>`, `og:title`, and `og:site_name` metadata to `DevSaathi Labs` (removing duplicate brand suffixes and keeping `<title>` <= 60 chars and unique meta descriptions ~120-160 chars).
+  - Added `robots: { index: false, follow: true }` to the 4 under-development tools (`word-to-pdf`, `powerpoint-to-pdf`, `excel-to-pdf`, `protect-pdf`) and `404` (`not-found.jsx`), and excluded them from `src/app/sitemap.js` (with real `<lastmod>` `'2026-12-10'`).
+  - Added a "Related Tools" internal navigation section in `ToolShell` linking to 4 related live tools per page.
+  - Added valid JSON-LD structured data: `Organization` + `WebSite` on `/` and `BreadcrumbList` + `WebApplication` (free `$0` offer) on live `/tools/[tool]` pages.
+  - Added `scripts/validate-seo.mjs` (`npm run seo:check`) and wired it into `.github/workflows/ci.yml`.
+- **Why:** Fix duplicate titles, prevent thin under-development pages from indexing, strengthen internal linking, and enforce technical SEO in CI without changing visible page copy.
+- **Verified by:** `npm test`, `npm run lint`, `npm run build`, `npm run seo:check` (28 indexable + 4 noindex pages passed), `npm run smoke`, and `npm run lhci`.
+- **How to roll back:** `git revert HEAD`

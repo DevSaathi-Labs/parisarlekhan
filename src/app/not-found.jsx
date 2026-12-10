@@ -4,7 +4,8 @@ import { Icon } from '@/components/common/icon.jsx';
 import styles from './not-found.module.css';
 
 export const metadata = {
-  title: `Page Not Found — ${SITE_CONFIG.name}`,
+  title: 'Page Not Found',
+  robots: { index: false, follow: true },
 };
 
 export default function NotFound() {

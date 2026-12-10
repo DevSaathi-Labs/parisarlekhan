@@ -2,8 +2,8 @@ import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
 export const metadata = buildPageMetadata({
-  title: `Terms of Service — ${SITE_CONFIG.name}`,
-  description: `Terms of use for ${SITE_CONFIG.name} client-side document utilities.`,
+  title: 'Terms of Service',
+  description: 'Review the Terms of Service governing your use of DevSaathi Labs and ParisarLekhan client-side browser PDF utilities.',
   path: '/terms',
 });
 
