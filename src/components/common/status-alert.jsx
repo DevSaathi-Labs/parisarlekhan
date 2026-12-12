@@ -10,12 +10,22 @@ import styles from './status-alert.module.css';
  * @param {string} props.message
  * @param {() => void} [props.onDismiss]
  */
-export function StatusAlert({ type = 'error', message, onDismiss, toolName, errorId }) {
+export function StatusAlert({
+  type = 'error',
+  title,
+  message,
+  action,
+  onDismiss,
+  toolName,
+  errorId,
+  reportHref: customReportHref,
+}) {
   if (!message) return null;
 
-  const showReport = type === 'error';
-  const reportHref = showReport
-    ? `/feedback?tool=${encodeURIComponent(toolName || 'ParisarLekhan')}${errorId ? `&errorId=${encodeURIComponent(errorId)}` : ''}`
+  const showReport = type === 'error' && customReportHref !== null;
+  const resolvedReportHref = showReport
+    ? customReportHref ||
+      `/feedback?tool=${encodeURIComponent(toolName || 'ParisarLekhan')}${errorId ? `&errorId=${encodeURIComponent(errorId)}` : ''}`
     : null;
 
   return (
@@ -28,19 +38,21 @@ export function StatusAlert({ type = 'error', message, onDismiss, toolName, erro
         <Icon name="alert-circle" size={18} />
       </div>
       <div className={styles.message}>
+        {title && <p style={{ fontWeight: 600, marginBottom: '0.2rem' }}>{title}</p>}
         <p>{message}</p>
-        {showReport && (
+        {showReport && resolvedReportHref && (
           <p style={{ marginTop: '0.25rem', fontSize: '0.8125rem' }}>
             {errorId && (
               <span style={{ marginRight: '0.5rem' }}>
                 Error ID: <code>{errorId}</code>
               </span>
             )}
-            <a href={reportHref} style={{ fontWeight: 600, textDecoration: 'underline' }}>
+            <a href={resolvedReportHref} style={{ fontWeight: 600, textDecoration: 'underline' }}>
               Report Issue
             </a>
           </p>
         )}
+        {action && <div style={{ marginTop: '0.5rem' }}>{action}</div>}
       </div>
       {onDismiss && (
         <button

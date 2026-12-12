@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { HalftoneWordmarkFooter } from '@/components/ui/halftone-wordmark-footer.jsx';
+import studoFooterStyles from './site-footer-studo.module.css';
 
 export const FOOTER_COLUMNS = [
   {
@@ -9,6 +11,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: 'All Products', href: '/#products' },
       { label: 'ParisarLekhan', href: '/tools' },
+      { label: 'Studo', href: '/offers' },
     ],
   },
   {
@@ -63,6 +66,8 @@ function readDocumentTheme() {
  * active document color theme (Dark default, Light, or System).
  */
 export function SiteFooter() {
+  const pathname = usePathname() || '/';
+  const isStudoRoute = pathname.startsWith('/offers');
   const [resolvedTheme, setResolvedTheme] = useState('dark');
 
   useEffect(() => {
@@ -91,6 +96,48 @@ export function SiteFooter() {
       window.removeEventListener('devsaathi-theme-change', syncTheme);
     };
   }, []);
+
+  if (isStudoRoute) {
+    return (
+      <footer className={studoFooterStyles.studoFooter} aria-label="Studo footer">
+        <div className={studoFooterStyles.container}>
+          <div className={studoFooterStyles.identityBlock}>
+            <div className={studoFooterStyles.brandRow}>
+              <img
+                src="/logo.png"
+                alt="Studo"
+                width={22}
+                height={22}
+                className={studoFooterStyles.logo}
+              />
+              <span className={studoFooterStyles.brandName}>Studo</span>
+              <span className={studoFooterStyles.attribution}>
+                by{' '}
+                <a href="/" className={studoFooterStyles.attributionLink}>
+                  DevSaathi Labs
+                </a>
+              </span>
+            </div>
+            <p className={studoFooterStyles.statement}>
+              Providers handle student verification and redemption directly.
+            </p>
+          </div>
+
+          <nav className={studoFooterStyles.linksNav} aria-label="Studo legal and contact links">
+            <a href="/privacy" className={studoFooterStyles.footerLink}>
+              Privacy Policy
+            </a>
+            <a href="/terms" className={studoFooterStyles.footerLink}>
+              Terms
+            </a>
+            <a href="/offers/report" className={studoFooterStyles.footerLink}>
+              Contact
+            </a>
+          </nav>
+        </div>
+      </footer>
+    );
+  }
 
   const activeConfig =
     FOOTER_THEME_PALETTES[resolvedTheme] || FOOTER_THEME_PALETTES.dark;

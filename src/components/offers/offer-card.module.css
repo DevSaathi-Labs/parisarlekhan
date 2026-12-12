@@ -1,0 +1,220 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.card::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  background: linear-gradient(90deg, #0042FF 0%, #0042FF 76%, #DE7356 90%, #FA500F 100%);
+  flex-shrink: 0;
+}
+
+.card:hover {
+  border-color: var(--ds-accent-ink);
+  box-shadow: 0 2px 12px rgba(0, 66, 255, 0.1);
+}
+
+/* Secondary surface (#EEF3FF light / translucent Cobalt dark) framing provider identity */
+.cardHeaderBand {
+  background-color: var(--ds-surface-blue);
+  border-bottom: 1px solid var(--ds-border-subtle);
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Crisp white surface preserves external brand logos across both Light & Dark themes */
+.logoFrame {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  border: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+}
+
+.brandLogo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.logoFallback {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0042FF;
+}
+
+.brandMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.brandName {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ds-text-primary);
+  line-height: 1.25;
+}
+
+.categoryLabel {
+  font-size: 0.72rem;
+  color: var(--ds-text-secondary);
+  line-height: 1.25;
+}
+
+/* Main Content Area */
+.cardBody {
+  flex: 1 1 auto;
+  padding: 1.05rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.offerTitle {
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--ds-text-primary);
+}
+
+.benefitHighlight {
+  margin: 0;
+  font-size: 0.89rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ds-text-secondary);
+}
+
+.metaLineRow {
+  margin-top: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-accent-ink);
+  background-color: var(--ds-surface-blue);
+  border: 1px solid color-mix(in srgb, var(--ds-cobalt-blue) 22%, transparent);
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.restrictionTag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  background-color: var(--ds-surface-soft);
+  border: 1px solid var(--ds-border);
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.restrictionWarn {
+  color: #9A3412;
+  background-color: rgba(222, 115, 86, 0.12);
+  border-color: rgba(222, 115, 86, 0.42);
+}
+
+:global(html[data-theme='dark']) .restrictionWarn {
+  color: #FDBA74;
+  background-color: rgba(222, 115, 86, 0.16);
+}
+
+.eligibilityLine {
+  margin: 0.1rem 0 0;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--ds-text-secondary);
+}
+
+/* Footer bar */
+.cardFooter {
+  background-color: var(--ds-surface-soft);
+  border-top: 1px solid var(--ds-border-subtle);
+  padding: 0.75rem 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.checkedText {
+  font-size: 0.76rem;
+  color: var(--ds-text-secondary);
+}
+
+.viewLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 32px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ds-accent-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.viewArrow {
+  transition: transform 0.15s ease;
+}
+
+.viewLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.viewLink:hover .viewArrow {
+  transform: translateX(2px);
+}
+
+.viewLink:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .viewArrow {
+    transition: none;
+  }
+}

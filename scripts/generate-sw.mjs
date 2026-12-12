@@ -58,12 +58,13 @@ async function buildServiceWorker() {
       'sitemap.xml',
       'robots.txt',
       'sw-kill.js',
+      'admin/**',
     ],
     skipWaiting: false,
     clientsClaim: false,
     cleanupOutdatedCaches: true,
     navigationPreload: false,
-    navigateFallbackDenylist: [/sitemap\.xml$/, /robots\.txt$/, /sw-kill\.js$/],
+    navigateFallbackDenylist: [/sitemap\.xml$/, /robots\.txt$/, /sw-kill\.js$/, /\/admin\//],
     runtimeCaching: [
       {
         urlPattern: ({ url, request }) =>

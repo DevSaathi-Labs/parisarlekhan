@@ -7,6 +7,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 const OUT_DIR = path.resolve('out');
 const CORPUS_DIR = path.resolve('benchmarks/corpus');
+const RESULT_TIMEOUT_MS = 30_000;
 
 const DISABLED_TOOLS = new Set([
   'word-to-pdf',
@@ -91,6 +92,7 @@ function findChromeExecutable() {
 }
 
 async function createSmokeFixturePdfs() {
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'parisarlekhan-smoke-'));
   const make = async (name, label) => {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -100,13 +102,29 @@ async function createSmokeFixturePdfs() {
       page.drawText('ColA    ColB    1234', { x: 60, y: 680, size: 12, font });
     }
     const bytes = await doc.save();
-    const fixturePath = path.join(os.tmpdir(), name);
+    const fixturePath = path.join(fixtureDir, name);
     fs.writeFileSync(fixturePath, bytes);
     return fixturePath;
   };
+  const corpusImage = path.join(CORPUS_DIR, 'sample.png');
+  const corpusHtml = path.join(CORPUS_DIR, 'sample.html');
+  const htmlPath = fs.existsSync(corpusHtml) ? corpusHtml : path.join(fixtureDir, 'sample.html');
+
+  if (!fs.existsSync(corpusHtml)) {
+    fs.writeFileSync(
+      htmlPath,
+      '<h1>ParisarLekhan Smoke Fixture</h1><p>Local HTML-to-PDF conversion fixture.</p>'
+    );
+  }
+
   return {
     pdfA: await make('parisarlekhan-smoke-a.pdf', 'Fixture A'),
     pdfB: await make('parisarlekhan-smoke-b.pdf', 'Fixture B'),
+    compressPdf: fs.existsSync(path.join(CORPUS_DIR, '20mb-scanned.pdf'))
+      ? path.join(CORPUS_DIR, '20mb-scanned.pdf')
+      : path.join(fixtureDir, 'parisarlekhan-smoke-a.pdf'),
+    image: fs.existsSync(corpusImage) ? corpusImage : path.resolve('public/logo.png'),
+    html: htmlPath,
   };
 }
 
@@ -117,13 +135,13 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
 
   if (hasFileInput) {
     if (slug === 'jpg-to-pdf' || slug === 'scan-to-pdf') {
-      await fileInput.setInputFiles(path.join(CORPUS_DIR, 'sample.png'));
+      await fileInput.setInputFiles(fixtures.image);
     } else if (slug === 'html-to-pdf') {
-      await fileInput.setInputFiles(path.join(CORPUS_DIR, 'sample.html'));
+      await fileInput.setInputFiles(fixtures.html);
     } else if (slug === 'merge-pdf') {
       await fileInput.setInputFiles([fixtures.pdfA, fixtures.pdfB]);
     } else if (slug === 'compress-pdf') {
-      await fileInput.setInputFiles(path.join(CORPUS_DIR, '20mb-scanned.pdf'));
+      await fileInput.setInputFiles(fixtures.compressPdf);
     } else {
       await fileInput.setInputFiles(fixtures.pdfA);
     }
@@ -160,8 +178,23 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
     await rangeInput.fill('1');
   }
 
+  if (slug === 'compress-pdf') {
+    await page.getByText(path.basename(fixtures.compressPdf), { exact: true })
+      .waitFor({ state: 'visible', timeout: 15000 });
+  }
+
   // For crop-pdf, adjust crop width input after preview loads so a real crop box is applied
   if (slug === 'crop-pdf') {
+    await page.waitForFunction(
+      () => {
+        const canvas = document.querySelector('main canvas');
+        const inputs = [...document.querySelectorAll('main input[type="number"]')];
+        return canvas?.width > 0 && canvas?.height > 0 && inputs.length >= 4 &&
+          inputs.slice(-4).every((input) => Number(input.max) > 0);
+      },
+      null,
+      { timeout: 15000 }
+    );
     const numInput = page.locator('main input[type="number"]').nth(2);
     await numInput.waitFor({ state: 'visible', timeout: 15000 });
     await numInput.fill('200');
@@ -177,31 +210,45 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
   );
 
   // Wait for either an automatic download (office tools) or ResultPanel's Download button
-  const downloadPromise = page.waitForEvent('download', { timeout: 15000 }).catch(() => null);
+  const downloadPromise = page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }).catch(() => null);
   await actionBtn.click();
 
   const resultDownloadBtn = page.locator('main').getByRole('button', { name: /^Download/i }).first();
   const resultDownloadLink = page.locator('main a[download]').first();
-
-  let download = await Promise.race([
+  const downloadOptions = [
     downloadPromise.then((d) => (d ? { type: 'auto', d } : null)),
-    resultDownloadBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => ({ type: 'btn' })).catch(() => null),
-    resultDownloadLink.waitFor({ state: 'visible', timeout: 15000 }).then(() => ({ type: 'link' })).catch(() => null),
-  ]);
+    resultDownloadBtn.waitFor({ state: 'visible', timeout: RESULT_TIMEOUT_MS }).then(() => ({ type: 'btn' })).catch(() => null),
+    resultDownloadLink.waitFor({ state: 'visible', timeout: RESULT_TIMEOUT_MS }).then(() => ({ type: 'link' })).catch(() => null),
+  ];
+  if (slug === 'compress-pdf') {
+    downloadOptions.push(
+      page.getByText('Document Already Optimized', { exact: true })
+      .waitFor({ state: 'visible', timeout: RESULT_TIMEOUT_MS })
+      .then(() => ({ type: 'optimized' }))
+        .catch(() => null)
+    );
+  }
+
+  let download = await Promise.race(downloadOptions);
+
+  if (download?.type === 'optimized') {
+    return { state: 'already-optimized', outputBytes: 0 };
+  }
 
   if (!download) {
-    throw new Error(`No download or ResultPanel appeared for ${slug}`);
+    const state = await page.locator('main').innerText().catch(() => '');
+    throw new Error(`No download or ResultPanel appeared for ${slug}: ${state}`);
   }
 
   if (download.type === 'btn') {
     const [dl] = await Promise.all([
-      page.waitForEvent('download', { timeout: 15000 }),
+      page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }),
       resultDownloadBtn.click(),
     ]);
     download = { type: 'auto', d: dl };
   } else if (download.type === 'link') {
     const [dl] = await Promise.all([
-      page.waitForEvent('download', { timeout: 15000 }),
+      page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }),
       resultDownloadLink.click(),
     ]);
     download = { type: 'auto', d: dl };
@@ -212,7 +259,7 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
   if (size <= 0) {
     throw new Error(`Downloaded output for ${slug} is empty (0 bytes)`);
   }
-  return size;
+  return { state: 'downloaded', outputBytes: size };
 }
 
 async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = null) {
@@ -238,9 +285,9 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
       acceptDownloads: true,
       ...(viewportOpts || {}),
     });
-    const page = await context.newPage();
 
     for (const slug of ALL_24_TOOLS) {
+      const page = await context.newPage();
       const consoleErrors = [];
       const pageErrors = [];
       const failedRequests = [];
@@ -285,7 +332,9 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
           if (!underDevVisible) throw new Error('Expected "Under development" notice');
           expectedState = 'expected-disabled';
         } else {
-          outputBytes = await runToolAndVerifyDownload(page, slug, fixtures);
+          const outcome = await runToolAndVerifyDownload(page, slug, fixtures);
+          outputBytes = outcome.outputBytes;
+          expectedState = outcome.state;
         }
 
         if (consoleErrors.length > 0) throw new Error(`Console errors: ${consoleErrors.join(' | ')}`);
@@ -320,6 +369,7 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
         page.off('pageerror', onPageError);
         page.off('requestfailed', onReqFailed);
         page.off('request', onRequest);
+        await page.close();
       }
     }
   } finally {

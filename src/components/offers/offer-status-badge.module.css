@@ -1,0 +1,68 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.69rem;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.18rem 0.45rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  flex-shrink: 0;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.cobalt {
+  background-color: var(--ds-surface);
+  border-color: color-mix(in srgb, var(--ds-cobalt-blue) 32%, transparent);
+  color: var(--ds-accent-ink);
+}
+
+.cobalt .dot {
+  background-color: var(--ds-cobalt-blue);
+}
+
+.terracotta {
+  background-color: color-mix(in srgb, var(--ds-saathi-terracotta) 14%, var(--ds-surface));
+  border-color: color-mix(in srgb, var(--ds-saathi-terracotta) 42%, transparent);
+  color: #9A3412;
+}
+
+:global(html[data-theme='dark']) .terracotta {
+  color: #FDBA74;
+}
+
+.terracotta .dot {
+  background-color: var(--ds-saathi-terracotta);
+}
+
+.orange {
+  background-color: color-mix(in srgb, var(--ds-momentum-orange) 14%, var(--ds-surface));
+  border-color: color-mix(in srgb, var(--ds-momentum-orange) 40%, transparent);
+  color: #B42318;
+}
+
+:global(html[data-theme='dark']) .orange {
+  color: #FCA5A5;
+}
+
+.orange .dot {
+  background-color: var(--ds-momentum-orange);
+}
+
+.neutral {
+  background-color: var(--ds-surface-soft);
+  border-color: var(--ds-border);
+  color: var(--ds-text-secondary);
+}
+
+.neutral .dot {
+  background-color: var(--ds-text-secondary);
+}

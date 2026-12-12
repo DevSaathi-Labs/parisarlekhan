@@ -150,6 +150,56 @@
   outline-offset: 2px;
 }
 
+.headerStudo {
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+.studoHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--ds-border-subtle);
+}
+
+.regionContextLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  background-color: var(--ds-surface-blue);
+  color: var(--ds-accent-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.regionContextLink:hover {
+  opacity: 0.88;
+}
+
+.parentLabLink {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.parentLabLink:hover {
+  color: var(--ds-text-primary);
+}
+
+.regionContextLink:focus-visible,
+.parentLabLink:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* Mobile Controls */
 .mobileControls {
   display: none;
@@ -298,6 +348,7 @@
   .navLink,
   .navLink::after,
   .navPrimaryCta,
+  .parentLabLink,
   .mobileMenu {
     transition: none;
     animation: none;

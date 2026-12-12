@@ -8,10 +8,7 @@ import styles from './layout.module.css';
 
 export const metadata = {
   metadataBase: new URL(SITE_CONFIG.canonicalUrl),
-  title: {
-    default: 'DevSaathi Labs',
-    template: '%s | DevSaathi Labs',
-  },
+  title: 'DevSaathi Labs',
   description: SITE_CONFIG.description,
   icons: {
     icon: [

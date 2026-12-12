@@ -24,11 +24,28 @@ const MIME_TYPES = {
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.wasm']);
 
-function findChromeExecutable() {
+function findInstalledChromium() {
+  try {
+    const defaultPath = chromium.executablePath();
+    if (defaultPath && fs.existsSync(defaultPath)) {
+      return { channel: 'chromium' };
+    }
+  } catch {
+    // Fall back to cached local ms-playwright Chromium directories
+  }
+
   const localAppData = process.env.LOCALAPPDATA || '';
-  const candidate = path.join(localAppData, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
-  if (fs.existsSync(candidate)) return candidate;
-  return undefined;
+  const msDir = path.join(localAppData, 'ms-playwright');
+  if (fs.existsSync(msDir)) {
+    for (const entry of fs.readdirSync(msDir).sort().reverse()) {
+      if (entry.startsWith('chromium-')) {
+        const winBin = path.join(msDir, entry, 'chrome-win64', 'chrome.exe');
+        if (fs.existsSync(winBin)) return { executablePath: winBin };
+      }
+    }
+  }
+
+  return { channel: 'chromium' };
 }
 
 function startStaticServer() {
@@ -245,11 +262,10 @@ async function runLighthouseMobile4G(baseUrl, port) {
 }
 
 async function main() {
-  const chromePath = findChromeExecutable();
   const debugPort = 9225;
   const { server, baseUrl } = await startStaticServer();
   const browser = await chromium.launch({
-    executablePath: chromePath,
+    ...findInstalledChromium(),
     headless: true,
     args: [
       `--remote-debugging-port=${debugPort}`,

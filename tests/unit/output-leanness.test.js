@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { describe, it, expect } from 'vitest';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -22,6 +23,55 @@ async function makeLabeledPdf(labels, title = 'User Report', author = 'Student')
   }
   const bytes = await doc.save();
   return new File([bytes], `${title}.pdf`, { type: 'application/pdf' });
+}
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+export function createMinimalPngBytes() {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(2, 0);
+  ihdr.writeUInt32BE(2, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  const raw = Buffer.from([0, 0, 66, 255, 255, 0, 66, 255, 255, 0, 0, 66, 255, 255, 0, 66, 255, 255]);
+  const idat = zlib.deflateSync(raw);
+  return Buffer.concat([sig, pngChunk('IHDR', ihdr), pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0))]);
+}
+
+export async function createCompressibleCorpusFallbackPdf() {
+  const doc = await PDFDocument.create();
+  doc.setTitle('ParisarLekhan Benchmark Text Document');
+  doc.setAuthor('DevSaathi Labs QA Fixture');
+  doc.setSubject('Compressibility and selectable text verification');
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let p = 1; p <= 8; p++) {
+    const page = doc.addPage([595, 842]);
+    for (let line = 0; line < 18; line++) {
+      page.drawText(
+        `Page ${p} Line ${line + 1}: ParisarLekhan browser-first PDF compression keeps selectable text intact.`,
+        { x: 48, y: 780 - line * 28, size: 11, font },
+      );
+    }
+  }
+  const bytes = await doc.save({ useObjectStreams: false });
+  return new Uint8Array(bytes);
 }
 
 async function extractPagesTextWithPdfjs(blob) {
@@ -90,8 +140,11 @@ describe('Lean & Valid PDF Outputs across Core Tools', () => {
     expect(numInfo.numPages).toBe(2);
     expect(numInfo.pagesText[0]).toContain('Page 1');
 
-    // JPG/Image to PDF
-    const pngBytes = fs.readFileSync(path.resolve('benchmarks/corpus/sample.png'));
+    // JPG/Image to PDF (uses corpus fixture when present, otherwise deterministic in-memory PNG for CI)
+    const samplePngPath = path.resolve('benchmarks/corpus/sample.png');
+    const pngBytes = fs.existsSync(samplePngPath)
+      ? fs.readFileSync(samplePngPath)
+      : createMinimalPngBytes();
     const imgFile = new File([pngBytes], 'sample.png', { type: 'image/png' });
     const imgPdf = await imagesToPdf([imgFile], {
       imageProcessor: async () => ({ width: 100, height: 100, pngBytes }),
@@ -102,7 +155,9 @@ describe('Lean & Valid PDF Outputs across Core Tools', () => {
 
   it('Compress PDF keeps text selectable, strips metadata when requested, and never returns a larger output', async () => {
     const corpusPath = path.resolve('benchmarks/corpus/1mb-text.pdf');
-    const corpusBytes = fs.readFileSync(corpusPath);
+    const corpusBytes = fs.existsSync(corpusPath)
+      ? fs.readFileSync(corpusPath)
+      : await createCompressibleCorpusFallbackPdf();
     const file = new File([corpusBytes], '1mb-text.pdf', { type: 'application/pdf' });
 
     const res = await compressPdf(file, {
@@ -115,5 +170,27 @@ describe('Lean & Valid PDF Outputs across Core Tools', () => {
     const info = await extractPagesTextWithPdfjs(res.blob);
     expect(info.numPages).toBeGreaterThan(0);
     expect(info.pagesText.join(' ').trim().length).toBeGreaterThan(20);
+  }, 15000);
+
+  it('handles synthetic PNG and compressible PDF fallback fixtures identically when corpus files are absent', async () => {
+    const pngBytes = createMinimalPngBytes();
+    const imgFile = new File([pngBytes], 'synthetic.png', { type: 'image/png' });
+    const imgPdf = await imagesToPdf([imgFile], {
+      imageProcessor: async () => ({ width: 2, height: 2, pngBytes }),
+    });
+    const imgInfo = await extractPagesTextWithPdfjs(imgPdf.blob);
+    expect(imgInfo.numPages).toBe(1);
+
+    const pdfBytes = await createCompressibleCorpusFallbackPdf();
+    const pdfFile = new File([pdfBytes], 'synthetic-text.pdf', { type: 'application/pdf' });
+    const res = await compressPdf(pdfFile, {
+      mode: 'recommended',
+      preset: 'recommended',
+      stripMetadata: true,
+    });
+    expect(res.compressedSize).toBeLessThanOrEqual(pdfFile.size);
+    const info = await extractPagesTextWithPdfjs(res.blob);
+    expect(info.numPages).toBe(8);
+    expect(info.pagesText.join(' ')).toContain('ParisarLekhan browser-first PDF compression');
   }, 15000);
 });

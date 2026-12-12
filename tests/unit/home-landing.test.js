@@ -172,32 +172,54 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
   });
 
   it('defines COMPANY_PRODUCTS centrally in src/config/products.js and renders reusable ProductCard', () => {
-    expect(COMPANY_PRODUCTS).toHaveLength(1);
-    const [parisar] = COMPANY_PRODUCTS;
+    expect(COMPANY_PRODUCTS).toHaveLength(2);
+    const [parisar, studo] = COMPANY_PRODUCTS;
     expect(parisar.id).toBe('parisarlekhan');
     expect(parisar.number).toBe('01');
     expect(parisar.name).toBe('ParisarLekhan');
-    expect(parisar.category).toBe('Document productivity');
-    expect(parisar.logo).toBe('/logo.png');
-    expect(parisar.image).toBe('/images/products/tools-directory.png');
-    expect(parisar.url).toBe('/tools');
+    expect(parisar.category).toBe('Document Productivity');
+    expect(parisar.websiteUrl).toBe('/tools');
     expect(parisar.status).toBe('live');
-    expect(parisar.statusLabel).toBe('LIVE');
+    expect(parisar.buttonLabel).toBe('Explore ParisarLekhan');
 
-    // Featured card mode (1 live product): single semantic link wrapper, zero nested anchors
+    expect(studo.id).toBe('studo');
+    expect(studo.number).toBe('02');
+    expect(studo.name).toBe('Studo');
+    expect(studo.category).toBe('Student Benefits');
+    expect(studo.providerNote).toBe('Providers handle student verification and redemption directly.');
+    expect(studo.websiteUrl).toBe('/offers/all');
+    expect(studo.status).toBe('live');
+    expect(studo.buttonLabel).toBe('Explore Studo');
+
+    // Featured card mode: ChaiCode Card styling, single CTA anchor, no screenshots, logo, or LIVE badge
     const featuredHtml = renderToStaticMarkup(
       React.createElement(ProductCard, { product: parisar, variant: 'featured' }),
     );
-    expect(featuredHtml).toContain('LIVE');
+    expect(featuredHtml).toContain('card-chai');
+    expect(featuredHtml).toContain('sm:opacity-90');
+    expect(featuredHtml).toContain('sm:hover:opacity-100');
+    expect(featuredHtml).toContain('sm:has-focus-visible:opacity-100');
     expect(featuredHtml).toContain('Explore ParisarLekhan');
+    expect(featuredHtml).not.toContain('LIVE');
+    expect(featuredHtml).not.toContain('/logo.png');
+    expect(featuredHtml).not.toContain('<img');
+    expect(featuredHtml).not.toContain('<figure');
+    expect(featuredHtml).not.toContain('/images/products/');
     expect(featuredHtml).not.toContain('PARISARLEKHAN');
     expect(featuredHtml.match(/<a /g)).toHaveLength(1);
 
-    // Multi-product grid mode (future scalability check)
+    // Multi-product grid mode for ParisarLekhan and Studo
     const gridHtml = renderToStaticMarkup(
-      React.createElement(ProductCard, { product: parisar, variant: 'grid' }),
+      React.createElement(ProductCard, { product: studo, variant: 'grid' }),
     );
-    expect(gridHtml).toContain('ParisarLekhan');
+    expect(gridHtml).toContain('Studo');
+    expect(gridHtml).toContain('card-chai');
+    expect(gridHtml).toContain('Providers handle student verification and redemption directly.');
+    expect(gridHtml).toContain('href="/offers/all"');
+    expect(gridHtml).not.toContain('LIVE');
+    expect(gridHtml).not.toContain('/logo.png');
+    expect(gridHtml).not.toContain('<img');
+    expect(gridHtml).not.toContain('<figure');
     expect(gridHtml.match(/<a /g)).toHaveLength(1);
   });
 
@@ -257,21 +279,26 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
   it('renders complete homepage sections 5-9 with strict zero subtool links and same-tab ParisarLekhan links', () => {
     const html = renderToStaticMarkup(React.createElement(HomePage));
 
-    // Section 5 — Product Discovery (#products)
+    // Section 5 — Product Discovery (#products) ChaiCode cards without screenshots, logo, or LIVE badge
     expect(html).toContain('id="products"');
     expect(html).toContain('OUR PRODUCTS');
     expect(html).toContain('Tools that make everyday work simpler.');
     expect(html).toContain('Practical digital products built for students and professionals.');
+    expect(html).toContain('card-chai');
     expect(html).toContain('ParisarLekhan');
-    expect(html).toContain('LIVE');
+    expect(html).not.toContain('LIVE');
     expect(html).not.toContain('PARISARLEKHAN');
-    expect(html).toContain('Everyday PDF tools');
-    expect(html).toContain('Smart Assignment');
-    expect(html).toContain('/images/products/tools-directory.png');
-    expect(html).toContain('/images/products/smart-assignment.png');
+    expect(html).toContain('guided Smart Assignment workspace');
+    expect(html).not.toContain('<figure');
+    expect(html).not.toContain('/images/products/tools-directory.png');
+    expect(html).not.toContain('/images/products/smart-assignment.png');
     expect(html).toContain('Explore ParisarLekhan');
-    expect(html).toContain('ParisarLekhan is just the first.');
-    expect(html).toContain('More independent digital tools are in development.');
+    expect(html).toContain('Studo');
+    expect(html).toContain('Explore Studo');
+    expect(html).toContain('Providers handle student verification and redemption directly.');
+    expect(html).toContain('href="/offers/all"');
+    expect(html).not.toContain('/images/products/studo-discovery.png');
+    expect(html).not.toContain('ParisarLekhan is just the first.');
 
     // Section 7 — Audience (#audience)
     expect(html).toContain('id="audience"');
@@ -328,14 +355,21 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).not.toContain('href="/smart-assignment');
     expect(html).not.toContain('<canvas');
 
-    // Verify authentic product showcase <img> frames use 1280x820 lazy loading
-    ['tools-directory.png', 'smart-assignment.png'].forEach((filename) => {
+    // Existing screenshot files stay on disk while omitted from product cards; navbar still renders brand logo
+    expect(html).toContain('src="/logo.png"');
+    const productsMatch = html.match(/<section[^>]*id="products"[\s\S]*?<\/section>/);
+    expect(productsMatch?.[0]).not.toContain('/logo.png');
+    expect(productsMatch?.[0]).not.toContain('<img');
+    expect(html).not.toContain('loading="lazy"');
+    ['tools-directory.png', 'studo-discovery.png'].forEach((filename) => {
       expect(
         fs.existsSync(path.resolve(process.cwd(), 'public/images/products', filename)),
       ).toBe(true);
     });
-    expect(html.match(/width="1280" height="820"/g)).toHaveLength(2);
-    expect(html.match(/loading="lazy"/g)).toHaveLength(2);
+    const globalsCss = fs.readFileSync(path.resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
+    expect(globalsCss).toContain('.card-chai');
+    expect(globalsCss).toContain('backdrop-filter: blur(');
+    expect(globalsCss).toContain('box-shadow: none;');
   });
 
   it('returns null from Navbar on / and preserves ParisarLekhan product nav on sub-routes', () => {
@@ -387,6 +421,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(siteFooterHtml).toContain('/#about');
     expect(siteFooterHtml).toContain('/about');
     expect(siteFooterHtml).toContain('/#contact');
+    expect(siteFooterHtml).toContain('Studo');
+    expect(siteFooterHtml).toContain('href="/offers"');
     expect(siteFooterHtml).toContain('href="/tools"');
     expect(siteFooterHtml).toContain('/feedback');
     expect(siteFooterHtml).toContain('/privacy');
@@ -469,6 +505,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
 
     const landingCssFiles = [
       'src/app/page.module.css',
+      'src/components/ui/card.module.css',
       'src/components/home/product-card.module.css',
       'src/components/home/audience-section.module.css',
       'src/components/ui/responsive-hero-banner.module.css',
@@ -481,5 +518,14 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
       expect(content).not.toContain('Georgia');
       expect(content).not.toContain('--font-serif');
     });
+
+    const layoutJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.jsx'), 'utf8');
+    expect(layoutJsx).toContain("title: 'DevSaathi Labs'");
+    expect(layoutJsx).not.toContain("template: '%s | DevSaathi Labs'");
+
+    const pageJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/page.jsx'), 'utf8');
+    expect(pageJsx).toContain("title: 'DevSaathi Labs'");
+    expect(pageJsx).not.toContain('Private, Browser-Based PDF Tools —');
+    expect(pageJsx).not.toContain('DevSaathi Labs — Private, Browser-Based PDF Tools');
   });
 });
