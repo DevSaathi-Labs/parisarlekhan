@@ -31,26 +31,33 @@ async function buildServiceWorker() {
     return;
   }
 
+  const shellHtmlFiles = ['index.html', 'tools.html'].filter((rel) =>
+    fs.existsSync(path.join(OUT_DIR, rel)),
+  );
+  const shellAssetGlobs = new Set([
+    ...shellHtmlFiles,
+    'fonts/*.woff2',
+    'logo.png',
+    'logo.webp',
+    'favicon.ico',
+  ]);
+
+  for (const htmlRel of shellHtmlFiles) {
+    const html = fs.readFileSync(path.join(OUT_DIR, htmlRel), 'utf8');
+    const matches = html.matchAll(/(?:src|href)="\/(_next\/static\/[^"?#]+\.(?:js|css))"/g);
+    for (const match of matches) {
+      const assetRel = decodeURIComponent(match[1]);
+      if (fs.existsSync(path.join(OUT_DIR, assetRel))) {
+        shellAssetGlobs.add(assetRel);
+      }
+    }
+  }
+
   const { count, size, warnings } = await generateSW({
     swDest: path.join(OUT_DIR, 'sw.js'),
     cacheId: `parisarlekhan-${CACHE_VERSION}`,
     globDirectory: OUT_DIR,
-    globPatterns: [
-      'index.html',
-      'tools.html',
-      'fonts/*.woff2',
-      'logo.png',
-      'logo.webp',
-      'favicon.ico',
-      '_next/static/css/*.css',
-      '_next/static/chunks/webpack-*.js',
-      '_next/static/chunks/main-app-*.js',
-      '_next/static/chunks/framework-*.js',
-      '_next/static/chunks/1255-*.js',
-      '_next/static/chunks/4bd1b696-*.js',
-      '_next/static/chunks/app/layout-*.js',
-      '_next/static/chunks/app/tools/page-*.js',
-    ],
+    globPatterns: [...shellAssetGlobs],
     globIgnores: [
       '**/*.br',
       '**/*.map',

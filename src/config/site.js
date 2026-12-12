@@ -98,3 +98,19 @@ export function buildPageMetadata({
     },
   };
 }
+
+/**
+ * Serializes JSON-LD payloads safely for inline <script type="application/ld+json">
+ * by escaping HTML-significant characters so strings cannot break out of the script tag.
+ *
+ * @param {unknown} payload
+ * @returns {string}
+ */
+export function serializeJsonLd(payload) {
+  return JSON.stringify(payload)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
