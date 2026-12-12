@@ -24,13 +24,6 @@ const MIME_TYPES = {
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.wasm']);
 
-function findChromeExecutable() {
-  const localAppData = process.env.LOCALAPPDATA || '';
-  const candidate = path.join(localAppData, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
-  if (fs.existsSync(candidate)) return candidate;
-  return undefined;
-}
-
 function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -245,11 +238,10 @@ async function runLighthouseMobile4G(baseUrl, port) {
 }
 
 async function main() {
-  const chromePath = findChromeExecutable();
   const debugPort = 9225;
   const { server, baseUrl } = await startStaticServer();
   const browser = await chromium.launch({
-    executablePath: chromePath,
+    channel: 'chromium',
     headless: true,
     args: [
       `--remote-debugging-port=${debugPort}`,
