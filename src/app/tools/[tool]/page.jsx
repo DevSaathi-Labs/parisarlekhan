@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getToolBySlug, TOOLS_REGISTRY } from '@/config/tools.js';
-import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata, serializeJsonLd } from '@/config/site.js';
 import { TOOL_SEO_CONTENT } from '@/config/tool-seo-content.js';
 import { ToolShell } from '@/components/common/tool-shell.jsx';
 import { ToolWorkspaceLoader } from '@/components/operations/tool-workspace-loader.jsx';
@@ -100,7 +100,7 @@ export default async function ToolPage({ params }) {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
       <ToolShell tool={tool}>

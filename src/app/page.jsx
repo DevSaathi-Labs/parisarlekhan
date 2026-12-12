@@ -1,4 +1,4 @@
-import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
+import { SITE_CONFIG, buildPageMetadata, serializeJsonLd } from '@/config/site.js';
 import { COMPANY_PRODUCTS } from '@/config/products.js';
 import { ResponsiveHeroBanner } from '@/components/ui/responsive-hero-banner.jsx';
 import { ProductCard } from '@/components/home/product-card.jsx';
@@ -46,7 +46,7 @@ export default function HomePage() {
     <div className={styles.page}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homeJsonLd) }}
       />
       {/* SECTION 1-4 — Header & Hero Banner */}
       <ResponsiveHeroBanner />
