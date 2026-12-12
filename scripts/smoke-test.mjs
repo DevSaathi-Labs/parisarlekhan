@@ -185,6 +185,16 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
 
   // For crop-pdf, adjust crop width input after preview loads so a real crop box is applied
   if (slug === 'crop-pdf') {
+    await page.waitForFunction(
+      () => {
+        const canvas = document.querySelector('main canvas');
+        const inputs = [...document.querySelectorAll('main input[type="number"]')];
+        return canvas?.width > 0 && canvas?.height > 0 && inputs.length >= 4 &&
+          inputs.slice(-4).every((input) => Number(input.max) > 0);
+      },
+      null,
+      { timeout: 15000 }
+    );
     const numInput = page.locator('main input[type="number"]').nth(2);
     await numInput.waitFor({ state: 'visible', timeout: 15000 });
     await numInput.fill('200');
