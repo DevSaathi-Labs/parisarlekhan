@@ -24,11 +24,28 @@ const MIME_TYPES = {
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.wasm']);
 
-function findChromeExecutable() {
+function findInstalledChromium() {
+  try {
+    const defaultPath = chromium.executablePath();
+    if (defaultPath && fs.existsSync(defaultPath)) {
+      return { channel: 'chromium' };
+    }
+  } catch {
+    // Fall back to cached local ms-playwright Chromium directories
+  }
+
   const localAppData = process.env.LOCALAPPDATA || '';
-  const candidate = path.join(localAppData, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
-  if (fs.existsSync(candidate)) return candidate;
-  return undefined;
+  const msDir = path.join(localAppData, 'ms-playwright');
+  if (fs.existsSync(msDir)) {
+    for (const entry of fs.readdirSync(msDir).sort().reverse()) {
+      if (entry.startsWith('chromium-')) {
+        const winBin = path.join(msDir, entry, 'chrome-win64', 'chrome.exe');
+        if (fs.existsSync(winBin)) return { executablePath: winBin };
+      }
+    }
+  }
+
+  return { channel: 'chromium' };
 }
 
 function startStaticServer() {
@@ -56,10 +73,13 @@ function startStaticServer() {
       const ext = path.extname(filePath).toLowerCase();
       res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
       res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
       res.setHeader(
-        'Content-Security-Policy-Report-Only',
-        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+        'Content-Security-Policy',
+        "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob: data:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co blob: data:; worker-src 'self' blob:; frame-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
       );
 
       if (
@@ -245,11 +265,10 @@ async function runLighthouseMobile4G(baseUrl, port) {
 }
 
 async function main() {
-  const chromePath = findChromeExecutable();
   const debugPort = 9225;
   const { server, baseUrl } = await startStaticServer();
   const browser = await chromium.launch({
-    executablePath: chromePath,
+    ...findInstalledChromium(),
     headless: true,
     args: [
       `--remote-debugging-port=${debugPort}`,
