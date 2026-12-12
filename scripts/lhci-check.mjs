@@ -4,6 +4,7 @@ import http from 'node:http';
 import zlib from 'node:zlib';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright-core';
+import { runLighthouseWithRetry } from './lighthouse-retry.mjs';
 
 const OUT_DIR = path.resolve('out');
 
@@ -225,7 +226,7 @@ async function runLighthouseMobile4G(baseUrl, port) {
   let failed = false;
 
   for (const route of routes) {
-    const runnerResult = await lighthouse(`${baseUrl}${route}`, {
+    const runnerResult = await runLighthouseWithRetry(lighthouse, `${baseUrl}${route}`, {
       port,
       logLevel: 'error',
       output: 'json',
