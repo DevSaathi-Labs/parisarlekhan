@@ -1,126 +1,107 @@
-import { Icon } from '@/components/common/icon.jsx';
+import {
+  Card,
+  CardBody,
+  CardTitle,
+  CardText,
+  CardFooter,
+} from '@/components/ui/card.jsx';
 import styles from './product-card.module.css';
 
+function isExternalHttpUrl(href) {
+  return typeof href === 'string' && /^https?:\/\//i.test(href);
+}
+
 /**
- * Reusable DevSaathi Labs product discovery card.
- * Entire card acts as a single semantic keyboard-focusable link with no nested interactive anchors.
- *
- * @param {Object} props
- * @param {import('@/config/products.js').COMPANY_PRODUCTS[number]} props.product
- * @param {'featured' | 'grid'} [props.variant='featured']
+ * Reusable parent-company portfolio card showcasing an independent DevSaathi Labs product.
+ * Follows the restrained ChaiCode Card styling without interface screenshots,
+ * keeping product logo, metadata, concise description, and bottom-aligned primary action.
  */
-export function ProductCard({ product, variant = 'featured' }) {
-  const isFeatured = variant === 'featured';
-  const statusText = product.statusLabel || (product.status === 'live' ? 'LIVE' : 'AVAILABLE');
-  const ctaText = product.ctaLabel || `Explore ${product.name}`;
+export function ProductCard({ product }) {
+  const isLive = product.status === 'live' || product.status === 'available';
+  const destinationUrl = isLive ? (product.websiteUrl || product.url || null) : null;
+  const hasDestination = Boolean(destinationUrl);
+  const externalLink = isExternalHttpUrl(destinationUrl);
+
+  const statusText =
+    product.statusLabel || (isLive ? 'LIVE' : 'IN DEVELOPMENT');
+  const descriptionText = product.shortDescription || product.description || '';
+  const ctaText = product.buttonLabel || product.ctaLabel || `Explore ${product.name}`;
+  const logoSrc = product.logo || '/logo.png';
 
   return (
-    <article
-      className={`${styles.cardShell} ${isFeatured ? styles.cardFeatured : styles.cardGrid}`}
+    <Card
+      className={styles.cardRoot}
       data-product-id={product.id}
+      data-product-status={product.status}
     >
-      <a
-        href={product.url}
-        className={styles.cardAnchor}
-        aria-label={`${ctaText} — ${product.name}`}
-      >
-        <div className={styles.infoCol}>
-          <div className={styles.cardHeaderRow}>
-            <div className={styles.cardTopMeta}>
-              <div className={styles.logoBox}>
-                <picture>
-                  <source type="image/webp" srcSet={product.logo.replace(/\.png$/i, '.webp')} />
-                  <img
-                    src={product.logo}
-                    alt={`${product.name} logo`}
-                    width={32}
-                    height={32}
-                    decoding="async"
-                    className={styles.logoImg}
-                  />
-                </picture>
-              </div>
-              <div className={styles.titleBlock}>
-                <div className={styles.titleMetaRow}>
-                  <span className={styles.productNumber}>{product.number}</span>
-                  <span className={styles.statusPill}>
-                    <span className={styles.statusDot} aria-hidden="true" />
-                    <span>{statusText}</span>
-                  </span>
-                </div>
-                <h3 className={styles.productName}>{product.name}</h3>
-              </div>
-            </div>
-
-            <span className={styles.arrowTrigger} aria-hidden="true">
-              <Icon name="arrow-up-right" size={15} />
-            </span>
+      <CardBody className={styles.cardBody}>
+        <div className={styles.cardTopRow}>
+          <div className={styles.logoBox}>
+            <picture>
+              <source type="image/webp" srcSet={logoSrc.replace(/\.png$/i, '.webp')} />
+              <img
+                src={logoSrc}
+                alt={`${product.name} logo`}
+                width={28}
+                height={28}
+                decoding="async"
+                className={styles.logoImg}
+              />
+            </picture>
           </div>
 
-          <p className={styles.productDescription}>{product.description}</p>
-
-          <div className={styles.ctaRow}>
-            <span className={styles.ctaButton}>
-              <span>{ctaText}</span>
-              <span aria-hidden="true">&rarr;</span>
+          <div className={styles.titleMetaRow}>
+            <span className={styles.productNumber}>{product.number}</span>
+            <span
+              className={`${styles.statusPill} ${
+                isLive ? styles.statusPillLive : styles.statusPillDev
+              }`}
+            >
+              <span
+                className={`${styles.statusDot} ${
+                  isLive ? styles.statusDotLive : styles.statusDotDev
+                }`}
+                aria-hidden="true"
+              />
+              <span>{statusText}</span>
             </span>
           </div>
         </div>
 
-        <div className={styles.mediaCol}>
-          <div className={`${styles.mediaStage} ${isFeatured && product.secondaryImage ? styles.mediaStageDual : ''}`}>
-            <figure className={styles.mediaFrame}>
-              <div className={styles.mediaBar}>
-                <span className={styles.mediaBarDot} aria-hidden="true" />
-                <span className={styles.mediaLabel}>
-                  {isFeatured ? 'Everyday PDF tools' : product.name}
-                </span>
-              </div>
-              <picture>
-                <source
-                  type="image/webp"
-                  srcSet={`${product.image.replace(/\.png$/i, '-560.webp')} 560w, ${product.image.replace(/\.png$/i, '-1120.webp')} 1120w`}
-                  sizes="(max-width: 768px) 100vw, 280px"
-                />
-                <img
-                  src={product.image}
-                  alt={product.imageAlt || `${product.name} interface preview`}
-                  width={1280}
-                  height={820}
-                  loading="lazy"
-                  decoding="async"
-                  className={styles.mediaImg}
-                />
-              </picture>
-            </figure>
-
-            {isFeatured && product.secondaryImage && (
-              <figure className={styles.mediaFrame}>
-                <div className={styles.mediaBar}>
-                  <span className={styles.mediaBarDotAccent} aria-hidden="true" />
-                  <span className={styles.mediaLabel}>Smart Assignment</span>
-                </div>
-                <picture>
-                  <source
-                    type="image/webp"
-                    srcSet={`${product.secondaryImage.replace(/\.png$/i, '-560.webp')} 560w, ${product.secondaryImage.replace(/\.png$/i, '-1120.webp')} 1120w`}
-                    sizes="(max-width: 768px) 100vw, 280px"
-                  />
-                  <img
-                    src={product.secondaryImage}
-                    alt={product.secondaryImageAlt || `${product.name} secondary interface preview`}
-                    width={1280}
-                    height={820}
-                    loading="lazy"
-                    decoding="async"
-                    className={styles.mediaImg}
-                  />
-                </picture>
-              </figure>
-            )}
-          </div>
+        <div className={styles.titleBlock}>
+          <CardTitle className={styles.productName}>{product.name}</CardTitle>
+          {product.category && (
+            <p className={styles.categoryLabel}>{product.category}</p>
+          )}
         </div>
-      </a>
-    </article>
+
+        <div className={styles.copyGroup}>
+          <CardText className={styles.productDescription}>{descriptionText}</CardText>
+          {product.providerNote && (
+            <p className={styles.providerNote}>{product.providerNote}</p>
+          )}
+        </div>
+      </CardBody>
+
+      <CardFooter className={styles.cardFooter}>
+        {hasDestination ? (
+          <a
+            href={destinationUrl}
+            className={styles.ctaButton}
+            aria-label={`${ctaText} — ${product.name}`}
+            {...(externalLink
+              ? { target: '_blank', rel: 'noopener noreferrer' }
+              : {})}
+          >
+            <span>{ctaText}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        ) : (
+          <span className={styles.statusNotice} role="status">
+            In Development — Coming soon
+          </span>
+        )}
+      </CardFooter>
+    </Card>
   );
 }

@@ -138,8 +138,9 @@ export function HtmlToPdfWorkspace() {
         <div className={styles.editorGrid}>
           {/* HTML Source Panel */}
           <div className={styles.panel}>
-            <span className={styles.panelTitle}>HTML Content / Source:</span>
+            <label className={styles.panelTitle} htmlFor="html-source">HTML Content / Source:</label>
             <textarea
+              id="html-source"
               className={styles.textarea}
               value={htmlContent}
               onChange={(e) => setHtmlContent(e.target.value)}
@@ -167,8 +168,9 @@ export function HtmlToPdfWorkspace() {
 
           <div className={styles.settingsGrid}>
             <div className={styles.settingField}>
-              <label className={styles.label}>Page Size:</label>
+              <label className={styles.label} htmlFor="html-page-size">Page Size:</label>
               <select
+                id="html-page-size"
                 value={pageSize}
                 onChange={(e) => setPageSize(e.target.value)}
                 className={styles.select}
@@ -179,8 +181,9 @@ export function HtmlToPdfWorkspace() {
             </div>
 
             <div className={styles.settingField}>
-              <label className={styles.label}>Orientation:</label>
+              <label className={styles.label} htmlFor="html-page-orientation">Orientation:</label>
               <select
+                id="html-page-orientation"
                 value={orientation}
                 onChange={(e) => setOrientation(e.target.value)}
                 className={styles.select}
@@ -191,8 +194,9 @@ export function HtmlToPdfWorkspace() {
             </div>
 
             <div className={styles.settingField}>
-              <label className={styles.label}>Print Margin ({margin} mm):</label>
+              <label className={styles.label} htmlFor="html-print-margin">Print Margin ({margin} mm):</label>
               <input
+                id="html-print-margin"
                 type="range"
                 min="0"
                 max="30"

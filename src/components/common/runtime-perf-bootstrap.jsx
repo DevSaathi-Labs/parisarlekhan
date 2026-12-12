@@ -49,7 +49,13 @@ export function RuntimePerfBootstrap() {
         })
         .catch(() => {});
 
-      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      // The service worker is generated into the static export by the production build.
+      // Skip registration during `next dev`, where /sw.js is intentionally absent.
+      if (
+        process.env.NODE_ENV === 'production' &&
+        'serviceWorker' in navigator &&
+        window.location.protocol.startsWith('http')
+      ) {
         navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
         navigator.serviceWorker
           .register('/sw.js', { scope: '/' })
