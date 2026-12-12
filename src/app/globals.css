@@ -213,3 +213,60 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================================
+   CHAICODE-INSPIRED RESTRAINED CARD SURFACE (.card-chai)
+   ============================================================================ */
+
+.card-chai {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  color: var(--ds-text-primary);
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(222, 115, 86, 0.28);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.card-chai:hover,
+.card-chai:focus-within,
+.card-chai:has(:focus-visible) {
+  border-color: rgba(0, 66, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.96);
+}
+
+html[data-theme='dark'] .card-chai {
+  background-color: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(222, 115, 86, 0.22);
+}
+
+html[data-theme='dark'] .card-chai:hover,
+html[data-theme='dark'] .card-chai:focus-within,
+html[data-theme='dark'] .card-chai:has(:focus-visible) {
+  border-color: rgba(222, 115, 86, 0.44);
+  background-color: rgba(255, 255, 255, 0.042);
+}
+
+@media (min-width: 640px) {
+  .card-chai {
+    opacity: 0.9;
+  }
+
+  .card-chai:hover,
+  .card-chai:focus-within,
+  .card-chai:has(:focus-visible) {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-chai {
+    transition: none;
+  }
+}

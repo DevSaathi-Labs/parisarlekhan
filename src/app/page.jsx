@@ -7,23 +7,24 @@ import styles from './page.module.css';
 
 export const metadata = {
   ...buildPageMetadata({
-    title: 'DevSaathi Labs — Private, Browser-Based PDF Tools',
+    title: 'DevSaathi Labs',
     description:
       'Private, browser-based PDF tools by DevSaathi Labs. Merge, split, compress, convert, and edit PDFs locally with zero uploads.',
     path: '/',
     ogImage: '/og-image.jpg',
   }),
-  title: {
-    absolute: 'DevSaathi Labs — Private, Browser-Based PDF Tools',
-  },
+  title: 'DevSaathi Labs',
 };
 
 export default function HomePage() {
-  const availableProducts = COMPANY_PRODUCTS.filter(
-    (item) => item.status === 'live' || item.status === 'available',
+  const visibleProducts = COMPANY_PRODUCTS.filter(
+    (item) =>
+      item.status === 'live' ||
+      item.status === 'available' ||
+      item.status === 'in_development',
   );
-  const isSingleProduct = availableProducts.length === 1;
-  const hasAdditionalProducts = availableProducts.length > 1;
+  const isSingleProduct = visibleProducts.length === 1;
+  const hasAdditionalProducts = visibleProducts.length > 1;
 
   const homeJsonLd = [
     {
@@ -91,7 +92,7 @@ export default function HomePage() {
               isSingleProduct ? styles.productCatalogFeatured : styles.productCatalogGrid
             }
           >
-            {availableProducts.map((product) => (
+            {visibleProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
