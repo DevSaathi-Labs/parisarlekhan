@@ -63,7 +63,9 @@ function validate() {
     if (rel === '404.html' || rel === '_not-found.html') continue;
 
     const html = fs.readFileSync(filePath, 'utf8');
-    const isUnderDev = rel.startsWith('tools/') && UNDER_DEV_SLUGS.has(rel.replace(/^tools\/|\.html$/g, ''));
+    const isUnderDev =
+      (rel.startsWith('tools/') && UNDER_DEV_SLUGS.has(rel.replace(/^tools\/|\.html$/g, ''))) ||
+      rel.startsWith('admin/');
 
     const lang = getAttr(html, /<html[^>]*\slang="([^"]*)"/i);
     if (lang !== 'en') errors.push(`${rel}: expected <html lang="en">, got "${lang}"`);

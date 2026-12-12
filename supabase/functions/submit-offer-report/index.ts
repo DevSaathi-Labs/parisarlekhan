@@ -1,0 +1,118 @@
+// Public edge endpoint for submitting student offer reports.
+// Enforces offer publication check, sanitization, salted hashing (zero raw IP
+// retention), and hourly rate limiting without granting direct anon DB inserts.
+
+import {
+  buildCorsHeaders,
+  createServiceClient,
+  jsonResponse,
+  sanitizeText,
+} from '../_shared/admin-auth.ts';
+
+const VALID_REASONS = new Set([
+  'expired',
+  'broken_link',
+  'eligibility_changed',
+  'benefit_changed',
+  'inaccurate_terms',
+  'region_restriction',
+  'other',
+]);
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_REPORTS_PER_HOUR = 5;
+
+async function hashReporterIp(ip: string): Promise<string> {
+  const salt = Deno.env.get('REPORT_HASH_SALT') || 'devsaathi-offers-default-salt';
+  const dayBucket = new Date().toISOString().slice(0, 10);
+  const input = new TextEncoder().encode(`${salt}:${dayBucket}:${ip}`);
+  const digest = await crypto.subtle.digest('SHA-256', input);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+Deno.serve(async (req: Request) => {
+  const corsHeaders = buildCorsHeaders(req);
+
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (req.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed.' }, 405, corsHeaders);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON request body.' }, 400, corsHeaders);
+  }
+
+  const offerId = typeof body.offer_id === 'string' ? body.offer_id.trim() : '';
+  const reason = typeof body.report_reason === 'string' ? body.report_reason.trim() : '';
+  const details = sanitizeText(body.details, 1000);
+
+  if (!UUID_REGEX.test(offerId)) {
+    return jsonResponse({ error: 'Valid offer_id is required.' }, 400, corsHeaders);
+  }
+
+  if (!VALID_REASONS.has(reason)) {
+    return jsonResponse({ error: 'Valid report_reason is required.' }, 400, corsHeaders);
+  }
+
+  const serviceClient = createServiceClient();
+
+  // Confirm target offer exists and is published (prevent probing draft slugs/UUIDs)
+  const { data: offerRow, error: offerError } = await serviceClient
+    .from('offers')
+    .select('id')
+    .eq('id', offerId)
+    .eq('publication_status', 'published')
+    .neq('verification_status', 'archived')
+    .maybeSingle();
+
+  if (offerError || !offerRow) {
+    return jsonResponse({ error: 'Target published offer not found.' }, 404, corsHeaders);
+  }
+
+  const clientIp =
+    (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
+    req.headers.get('cf-connecting-ip') ||
+    'unknown';
+  const fingerprint = await hashReporterIp(clientIp);
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+  const { count, error: rateError } = await serviceClient
+    .from('offer_reports')
+    .select('id', { count: 'exact', head: true })
+    .eq('reporter_fingerprint', fingerprint)
+    .gte('created_at', oneHourAgo);
+
+  if (!rateError && typeof count === 'number' && count >= MAX_REPORTS_PER_HOUR) {
+    return jsonResponse(
+      { error: 'Too many reports submitted recently. Please try again later.' },
+      429,
+      corsHeaders,
+    );
+  }
+
+  const { data: inserted, error: insertError } = await serviceClient
+    .from('offer_reports')
+    .insert({
+      offer_id: offerId,
+      report_reason: reason,
+      details,
+      reporter_fingerprint: fingerprint,
+      triage_status: 'open',
+    })
+    .select('id, created_at')
+    .single();
+
+  if (insertError) {
+    return jsonResponse({ error: 'Unable to record offer report.' }, 500, corsHeaders);
+  }
+
+  return jsonResponse({ ok: true, reportId: inserted.id, createdAt: inserted.created_at }, 201, corsHeaders);
+});

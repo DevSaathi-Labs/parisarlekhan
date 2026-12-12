@@ -17,6 +17,15 @@ const PRODUCT_NAV_ITEMS = Object.freeze([
   { label: 'Beta Feedback', href: '/feedback' },
 ]);
 
+const OFFERS_NAV_ITEMS = Object.freeze([
+  { label: 'DevSaathi Home', href: '/' },
+  { label: 'Studo', href: '/offers' },
+  { label: 'All Offers', href: '/offers/all' },
+  { label: 'Categories', href: '/offers/category' },
+  { label: 'How We Verify', href: '/offers/how-we-verify' },
+  { label: 'Report Issue', href: '/offers/report' },
+]);
+
 export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname() || '/';
@@ -43,13 +52,16 @@ export function Navbar() {
     return null;
   }
 
-  const brandName = SITE_CONFIG.name;
+  const isOffersContext = pathname.startsWith('/offers');
+  const brandName = isOffersContext ? 'Studo' : SITE_CONFIG.name;
+  const brandHomeHref = isOffersContext ? '/offers' : '/';
+  const navItems = isOffersContext ? OFFERS_NAV_ITEMS : PRODUCT_NAV_ITEMS;
 
   const isItemActive = (href) => {
-    if (href === '/') {
-      return pathname === '/';
+    if (href === '/' || href === '/offers') {
+      return pathname === href;
     }
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
@@ -57,7 +69,7 @@ export function Navbar() {
       <div className={styles.headerContainer}>
         {/* Brand Identity */}
         <div className={styles.brand}>
-          <a href="/" className={styles.brandLink} aria-label={`${brandName} Home`}>
+          <a href={brandHomeHref} className={styles.brandLink} aria-label={`${brandName} Home`}>
             <picture>
               <source type="image/webp" srcSet="/logo.webp" />
               <img
@@ -76,7 +88,7 @@ export function Navbar() {
         {/* Desktop Navigation */}
         <nav className={styles.desktopNav} aria-label="Main Navigation">
           <ul className={styles.navList}>
-            {PRODUCT_NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isItemActive(item.href);
               return (
                 <li key={item.href}>
@@ -117,7 +129,7 @@ export function Navbar() {
             aria-label="Mobile Navigation"
           >
             <ul className={styles.mobileNavList}>
-              {PRODUCT_NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const active = isItemActive(item.href);
                 return (
                   <li key={item.href}>

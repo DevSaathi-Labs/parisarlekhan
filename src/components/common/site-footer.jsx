@@ -9,6 +9,7 @@ export const FOOTER_COLUMNS = [
     links: [
       { label: 'All Products', href: '/#products' },
       { label: 'ParisarLekhan', href: '/tools' },
+      { label: 'Studo', href: '/offers' },
     ],
   },
   {

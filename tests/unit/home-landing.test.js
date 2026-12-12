@@ -172,8 +172,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
   });
 
   it('defines COMPANY_PRODUCTS centrally in src/config/products.js and renders reusable ProductCard', () => {
-    expect(COMPANY_PRODUCTS).toHaveLength(1);
-    const [parisar] = COMPANY_PRODUCTS;
+    expect(COMPANY_PRODUCTS).toHaveLength(2);
+    const [parisar, studo] = COMPANY_PRODUCTS;
     expect(parisar.id).toBe('parisarlekhan');
     expect(parisar.number).toBe('01');
     expect(parisar.name).toBe('ParisarLekhan');
@@ -184,6 +184,14 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(parisar.status).toBe('live');
     expect(parisar.statusLabel).toBe('LIVE');
 
+    expect(studo.id).toBe('studo');
+    expect(studo.number).toBe('02');
+    expect(studo.name).toBe('Studo');
+    expect(studo.url).toBe('/offers/all');
+    expect(studo.status).toBe('live');
+    expect(studo.statusLabel).toBe('LIVE');
+    expect(studo.ctaLabel).toBe('Explore Studo');
+
     // Featured card mode (1 live product): single semantic link wrapper, zero nested anchors
     const featuredHtml = renderToStaticMarkup(
       React.createElement(ProductCard, { product: parisar, variant: 'featured' }),
@@ -193,11 +201,12 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(featuredHtml).not.toContain('PARISARLEKHAN');
     expect(featuredHtml.match(/<a /g)).toHaveLength(1);
 
-    // Multi-product grid mode (future scalability check)
+    // Multi-product grid mode for ParisarLekhan and Studo
     const gridHtml = renderToStaticMarkup(
-      React.createElement(ProductCard, { product: parisar, variant: 'grid' }),
+      React.createElement(ProductCard, { product: studo, variant: 'grid' }),
     );
-    expect(gridHtml).toContain('ParisarLekhan');
+    expect(gridHtml).toContain('Studo');
+    expect(gridHtml).toContain('href="/offers/all"');
     expect(gridHtml.match(/<a /g)).toHaveLength(1);
   });
 
@@ -265,13 +274,13 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).toContain('ParisarLekhan');
     expect(html).toContain('LIVE');
     expect(html).not.toContain('PARISARLEKHAN');
-    expect(html).toContain('Everyday PDF tools');
-    expect(html).toContain('Smart Assignment');
     expect(html).toContain('/images/products/tools-directory.png');
-    expect(html).toContain('/images/products/smart-assignment.png');
     expect(html).toContain('Explore ParisarLekhan');
-    expect(html).toContain('ParisarLekhan is just the first.');
-    expect(html).toContain('More independent digital tools are in development.');
+    expect(html).toContain('Studo');
+    expect(html).toContain('Explore Studo');
+    expect(html).toContain('href="/offers/all"');
+    expect(html).toContain('/images/products/studo-discovery.png');
+    expect(html).not.toContain('ParisarLekhan is just the first.');
 
     // Section 7 — Audience (#audience)
     expect(html).toContain('id="audience"');
@@ -328,8 +337,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).not.toContain('href="/smart-assignment');
     expect(html).not.toContain('<canvas');
 
-    // Verify authentic product showcase <img> frames use 1280x820 lazy loading
-    ['tools-directory.png', 'smart-assignment.png'].forEach((filename) => {
+    // Verify authentic product showcase <img> frames use 1280x820 lazy loading across both products
+    ['tools-directory.png', 'studo-discovery.png'].forEach((filename) => {
       expect(
         fs.existsSync(path.resolve(process.cwd(), 'public/images/products', filename)),
       ).toBe(true);
@@ -387,6 +396,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(siteFooterHtml).toContain('/#about');
     expect(siteFooterHtml).toContain('/about');
     expect(siteFooterHtml).toContain('/#contact');
+    expect(siteFooterHtml).toContain('Studo');
+    expect(siteFooterHtml).toContain('href="/offers"');
     expect(siteFooterHtml).toContain('href="/tools"');
     expect(siteFooterHtml).toContain('/feedback');
     expect(siteFooterHtml).toContain('/privacy');
