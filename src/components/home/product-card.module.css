@@ -3,46 +3,17 @@
 }
 
 .cardBody {
-  gap: 1.25rem;
+  gap: 1.1rem;
 }
 
 /* ============================================================================
-   TOP AREA — LOGO, NUMBER & STATUS
+   TOP AREA — PRODUCT NUMBER
    ============================================================================ */
 
 .cardTopRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.logoBox {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background-color: var(--ds-surface-soft);
-  border: 1px solid var(--ds-border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  flex-shrink: 0;
-}
-
-.logoImg {
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  display: block;
-  object-fit: cover;
-}
-
-.titleMetaRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
+  gap: 0.75rem;
 }
 
 .productNumber {
@@ -53,42 +24,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--ds-accent-ink);
   flex-shrink: 0;
-}
-
-.statusPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  color: var(--ds-text-primary);
-  background-color: var(--ds-surface-soft);
-  border: 1px solid var(--ds-border-subtle);
-  padding: 0.16rem 0.52rem;
-  border-radius: 6px;
-  white-space: nowrap;
-}
-
-.statusPillDev {
-  color: var(--ds-text-secondary);
-}
-
-.statusDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.statusDotLive {
-  background-color: var(--ds-momentum-orange);
-}
-
-.statusDotDev {
-  background-color: var(--ds-text-secondary);
-  opacity: 0.72;
 }
 
 /* ============================================================================

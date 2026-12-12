@@ -178,13 +178,11 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(parisar.number).toBe('01');
     expect(parisar.name).toBe('ParisarLekhan');
     expect(parisar.category).toBe('Document Productivity');
-    expect(parisar.logo).toBe('/logo.png');
     expect(parisar.websiteUrl).toBe('/tools');
     expect(parisar.status).toBe('live');
-    expect(parisar.statusLabel).toBe('LIVE');
     expect(parisar.buttonLabel).toBe('Explore ParisarLekhan');
 
-    // Featured card mode (1 live product): ChaiCode Card styling, single CTA anchor
+    // Featured card mode (1 live product): ChaiCode Card styling, single CTA anchor, no logo or LIVE badge
     const featuredHtml = renderToStaticMarkup(
       React.createElement(ProductCard, { product: parisar, variant: 'featured' }),
     );
@@ -192,8 +190,10 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(featuredHtml).toContain('sm:opacity-90');
     expect(featuredHtml).toContain('sm:hover:opacity-100');
     expect(featuredHtml).toContain('sm:has-focus-visible:opacity-100');
-    expect(featuredHtml).toContain('LIVE');
     expect(featuredHtml).toContain('Explore ParisarLekhan');
+    expect(featuredHtml).not.toContain('LIVE');
+    expect(featuredHtml).not.toContain('/logo.png');
+    expect(featuredHtml).not.toContain('<img');
     expect(featuredHtml).not.toContain('PARISARLEKHAN');
     expect(featuredHtml).not.toContain('<figure');
     expect(featuredHtml).not.toContain('/images/products/');
@@ -271,7 +271,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).toContain('Practical digital products built for students and professionals.');
     expect(html).toContain('card-chai');
     expect(html).toContain('ParisarLekhan');
-    expect(html).toContain('LIVE');
+    expect(html).not.toContain('LIVE');
     expect(html).not.toContain('PARISARLEKHAN');
     expect(html).toContain('guided Smart Assignment workspace');
     expect(html).not.toContain('Everyday PDF tools');
@@ -337,8 +337,11 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).not.toContain('href="/smart-assignment');
     expect(html).not.toContain('<canvas');
 
-    // Product logo preserved; existing screenshot files stay on disk while omitted from product cards
+    // Existing screenshot files stay on disk while omitted from product cards; navbar still renders brand logo
     expect(html).toContain('src="/logo.png"');
+    const heroMatch = html.match(/<section[^>]*id="products"[\s\S]*?<\/section>/);
+    expect(heroMatch?.[0]).not.toContain('/logo.png');
+    expect(heroMatch?.[0]).not.toContain('<img');
     expect(html).not.toContain('loading="lazy"');
     ['tools-directory.png', 'smart-assignment.png'].forEach((filename) => {
       expect(

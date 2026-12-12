@@ -18,8 +18,6 @@ export const COMPANY_PRODUCTS = Object.freeze([
     websiteUrl: '/tools',
     url: '/tools',
     status: 'live',
-    statusLabel: 'LIVE',
-    logo: '/logo.png',
     buttonLabel: 'Explore ParisarLekhan',
     ctaLabel: 'Explore ParisarLekhan',
   },

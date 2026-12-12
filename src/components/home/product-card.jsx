@@ -14,7 +14,8 @@ function isExternalHttpUrl(href) {
 /**
  * Reusable parent-company portfolio card showcasing an independent DevSaathi Labs product.
  * Follows the restrained ChaiCode Card styling without interface screenshots,
- * keeping product logo, metadata, concise description, and bottom-aligned primary action.
+ * product logo, or status badges — keeping only number, title, category, description,
+ * and bottom-aligned primary action.
  */
 export function ProductCard({ product }) {
   const isLive = product.status === 'live' || product.status === 'available';
@@ -22,11 +23,8 @@ export function ProductCard({ product }) {
   const hasDestination = Boolean(destinationUrl);
   const externalLink = isExternalHttpUrl(destinationUrl);
 
-  const statusText =
-    product.statusLabel || (isLive ? 'LIVE' : 'IN DEVELOPMENT');
   const descriptionText = product.shortDescription || product.description || '';
   const ctaText = product.buttonLabel || product.ctaLabel || `Explore ${product.name}`;
-  const logoSrc = product.logo || '/logo.png';
 
   return (
     <Card
@@ -36,36 +34,7 @@ export function ProductCard({ product }) {
     >
       <CardBody className={styles.cardBody}>
         <div className={styles.cardTopRow}>
-          <div className={styles.logoBox}>
-            <picture>
-              <source type="image/webp" srcSet={logoSrc.replace(/\.png$/i, '.webp')} />
-              <img
-                src={logoSrc}
-                alt={`${product.name} logo`}
-                width={28}
-                height={28}
-                decoding="async"
-                className={styles.logoImg}
-              />
-            </picture>
-          </div>
-
-          <div className={styles.titleMetaRow}>
-            <span className={styles.productNumber}>{product.number}</span>
-            <span
-              className={`${styles.statusPill} ${
-                isLive ? styles.statusPillLive : styles.statusPillDev
-              }`}
-            >
-              <span
-                className={`${styles.statusDot} ${
-                  isLive ? styles.statusDotLive : styles.statusDotDev
-                }`}
-                aria-hidden="true"
-              />
-              <span>{statusText}</span>
-            </span>
-          </div>
+          <span className={styles.productNumber}>{product.number}</span>
         </div>
 
         <div className={styles.titleBlock}>
