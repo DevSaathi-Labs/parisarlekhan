@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Icon } from '@/components/common/icon.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
@@ -185,6 +185,13 @@ export function OffersDirectoryClient({
   const [selectedVerification, setSelectedVerification] = useState(initialVerification);
   const [sortBy, setSortBy] = useState(initialSort);
   const [pageIndex, setPageIndex] = useState(0);
+  const categoryRailRef = useRef(null);
+
+  const scrollCategoryRail = (delta) => {
+    if (categoryRailRef.current && typeof categoryRailRef.current.scrollBy === 'function') {
+      categoryRailRef.current.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+  };
 
   // Mobile drawer state (buffered until Apply filters or cleared directly)
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -509,85 +516,123 @@ export function OffersDirectoryClient({
 
   return (
     <div className={styles.pageWrap}>
-      {/* Compact Header, Search & Horizontal Category Navigation */}
+      {/* Compact Header, Search & Scrollable Category Rail */}
       <section className={styles.heroBand}>
         <div className={styles.container}>
-          <span className={styles.eyebrow}>
-            <span className={styles.brandCase}>Studo</span> · DevSaathi Labs
-          </span>
-          <h1 className={styles.pageTitle}>{headingTitle}</h1>
-          <p className={styles.pageSubtitle}>{headingSubtitle}</p>
-
-          <form
-            className={styles.searchBarForm}
-            role="search"
-            aria-label="Search student offers"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setDebouncedQuery(searchQuery);
-              setPageIndex(0);
-            }}
-          >
-            <div className={styles.searchFieldWrap}>
-              <Icon name="search" size={18} className={styles.searchIcon} />
-              <input
-                id="offers-search"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search tools, companies or offers..."
-                aria-label="Search tools, companies or offers"
-                className={styles.textInput}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setDebouncedQuery('');
-                    setPageIndex(0);
-                  }}
-                  aria-label="Clear search"
-                  className={styles.clearSearchBtn}
-                >
-                  <Icon name="close" size={15} />
-                </button>
-              )}
+          <div className={styles.heroHeaderGrid}>
+            <div className={styles.heroCopyCol}>
+              <span className={styles.eyebrow}>
+                <span className={styles.brandCase}>Studo</span> · DevSaathi Labs
+              </span>
+              <h1 className={styles.pageTitle}>{headingTitle}</h1>
+              <p className={styles.pageSubtitle}>{headingSubtitle}</p>
             </div>
-          </form>
 
-          {/* Compact Scrollable Strip across all 15 Categories */}
-          <div className={styles.categoryStrip} role="group" aria-label="Filter by category">
+            <div className={styles.heroSearchCol}>
+              <form
+                className={styles.searchBarForm}
+                role="search"
+                aria-label="Search student offers"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setDebouncedQuery(searchQuery);
+                  setPageIndex(0);
+                }}
+              >
+                <div className={styles.searchFieldWrap}>
+                  <Icon name="search" size={18} className={styles.searchIcon} />
+                  <input
+                    id="offers-search"
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search tools, companies or offers..."
+                    aria-label="Search tools, companies or offers"
+                    className={styles.textInput}
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setDebouncedQuery('');
+                        setPageIndex(0);
+                      }}
+                      aria-label="Clear search"
+                      className={styles.clearSearchBtn}
+                    >
+                      <Icon name="close" size={15} />
+                    </button>
+                  )}
+                </div>
+              </form>
+              <p className={styles.searchHint}>
+                Official provider websites · Student verification handled directly by providers
+              </p>
+            </div>
+          </div>
+
+          {/* Smooth Horizontal Category Rail (zero visible native scrollbar) */}
+          <div className={styles.categoryRailWrap}>
             <button
               type="button"
-              aria-pressed={selectedCategory === 'all'}
-              onClick={() => {
-                setSelectedCategory('all');
-                setPageIndex(0);
-              }}
-              className={`${styles.categoryStripItem} ${
-                selectedCategory === 'all' ? styles.categoryStripItemActive : ''
-              }`}
+              className={styles.railScrollBtn}
+              aria-label="Scroll categories left"
+              onClick={() => scrollCategoryRail(-260)}
             >
-              <span>All categories</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
             </button>
-            {categories.map((cat) => (
+
+            <div
+              ref={categoryRailRef}
+              className={styles.categoryStrip}
+              role="group"
+              aria-label="Filter by category"
+            >
               <button
-                key={cat.slug}
                 type="button"
-                aria-pressed={selectedCategory === cat.slug}
+                aria-pressed={selectedCategory === 'all'}
                 onClick={() => {
-                  setSelectedCategory(cat.slug);
+                  setSelectedCategory('all');
                   setPageIndex(0);
                 }}
                 className={`${styles.categoryStripItem} ${
-                  selectedCategory === cat.slug ? styles.categoryStripItemActive : ''
+                  selectedCategory === 'all' ? styles.categoryStripItemActive : ''
                 }`}
               >
-                <span>{cat.name}</span>
-                <span className={styles.stripCount}>{cat.active_offer_count ?? 0}</span>
+                <span>All categories</span>
               </button>
-            ))}
+              {categories.map((cat) => (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  aria-pressed={selectedCategory === cat.slug}
+                  onClick={() => {
+                    setSelectedCategory(cat.slug);
+                    setPageIndex(0);
+                  }}
+                  className={`${styles.categoryStripItem} ${
+                    selectedCategory === cat.slug ? styles.categoryStripItemActive : ''
+                  }`}
+                >
+                  <span>{cat.name}</span>
+                  <span className={styles.stripCount}>{cat.active_offer_count ?? 0}</span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={styles.railScrollBtn}
+              aria-label="Scroll categories right"
+              onClick={() => scrollCategoryRail(260)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
           </div>
         </div>
       </section>

@@ -100,7 +100,7 @@ export function Navbar() {
               );
             })}
           </ul>
-          {isOffersContext ? (
+          {isOffersContext && (
             <div className={styles.studoHeaderRight}>
               <a href="/offers/all?country=IN" className={styles.regionContextLink} title="India default offer catalog">
                 India (IN)
@@ -109,20 +109,13 @@ export function Navbar() {
                 DevSaathi Labs
               </a>
             </div>
-          ) : (
-            <ThemeSwitcher />
           )}
+          <ThemeSwitcher />
         </nav>
 
         {/* Mobile Controls */}
         <div className={styles.mobileControls}>
-          {isOffersContext ? (
-            <a href="/offers/all?country=IN" className={styles.regionContextLink}>
-              IN
-            </a>
-          ) : (
-            <ThemeSwitcher />
-          )}
+          <ThemeSwitcher />
           <button
             type="button"
             className={styles.mobileMenuToggle}
@@ -159,15 +152,26 @@ export function Navbar() {
                 );
               })}
               {isOffersContext && (
-                <li>
-                  <a
-                    href="/"
-                    className={styles.mobileNavLink}
-                    onClick={() => setIsOpen(false)}
-                  >
-                    DevSaathi Labs Home
-                  </a>
-                </li>
+                <>
+                  <li>
+                    <a
+                      href="/offers/all?country=IN"
+                      className={styles.mobileNavLink}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Region: India (IN)
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/"
+                      className={styles.mobileNavLink}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      DevSaathi Labs Home
+                    </a>
+                  </li>
+                </>
               )}
             </ul>
           </nav>

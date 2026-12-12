@@ -239,6 +239,8 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     expect(offersNavHtml).toContain('Categories');
     expect(offersNavHtml).toContain('How we verify');
     expect(offersNavHtml).toContain('DevSaathi Labs');
+    expect(offersNavHtml).toContain('role="radiogroup"');
+    expect(offersNavHtml).toContain('Switch to dark theme');
 
     const studoFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
     expect(studoFooterHtml).toContain('Studo');
