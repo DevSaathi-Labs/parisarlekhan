@@ -18,12 +18,9 @@ const PRODUCT_NAV_ITEMS = Object.freeze([
 ]);
 
 const OFFERS_NAV_ITEMS = Object.freeze([
-  { label: 'DevSaathi Home', href: '/' },
-  { label: 'Studo', href: '/offers' },
-  { label: 'All Offers', href: '/offers/all' },
+  { label: 'Explore offers', href: '/offers/all' },
   { label: 'Categories', href: '/offers/category' },
-  { label: 'How We Verify', href: '/offers/how-we-verify' },
-  { label: 'Report Issue', href: '/offers/report' },
+  { label: 'How we verify', href: '/offers/how-we-verify' },
 ]);
 
 export function Navbar() {
@@ -65,7 +62,7 @@ export function Navbar() {
   };
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} ${isOffersContext ? styles.headerStudo : ''}`}>
       <div className={styles.headerContainer}>
         {/* Brand Identity */}
         <div className={styles.brand}>
@@ -103,12 +100,29 @@ export function Navbar() {
               );
             })}
           </ul>
-          <ThemeSwitcher />
+          {isOffersContext ? (
+            <div className={styles.studoHeaderRight}>
+              <a href="/offers/all?country=IN" className={styles.regionContextLink} title="India default offer catalog">
+                India (IN)
+              </a>
+              <a href="/" className={styles.parentLabLink}>
+                DevSaathi Labs
+              </a>
+            </div>
+          ) : (
+            <ThemeSwitcher />
+          )}
         </nav>
 
         {/* Mobile Controls */}
         <div className={styles.mobileControls}>
-          <ThemeSwitcher />
+          {isOffersContext ? (
+            <a href="/offers/all?country=IN" className={styles.regionContextLink}>
+              IN
+            </a>
+          ) : (
+            <ThemeSwitcher />
+          )}
           <button
             type="button"
             className={styles.mobileMenuToggle}
@@ -144,6 +158,17 @@ export function Navbar() {
                   </li>
                 );
               })}
+              {isOffersContext && (
+                <li>
+                  <a
+                    href="/"
+                    className={styles.mobileNavLink}
+                    onClick={() => setIsOpen(false)}
+                  >
+                    DevSaathi Labs Home
+                  </a>
+                </li>
+              )}
             </ul>
           </nav>
         )}

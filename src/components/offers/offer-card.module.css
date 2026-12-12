@@ -1,40 +1,53 @@
 .card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1.25rem;
-  background-color: var(--ds-surface);
-  border: 1px solid var(--ds-border);
-  border-radius: 12px;
-  padding: 1.5rem;
-  transition: border-color 0.16s ease;
+  height: 100%;
+  background-color: #FFFFFF;
+  border: 1px solid #D0D5DD;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.card::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  background: linear-gradient(90deg, #0042FF 0%, #0042FF 76%, #DE7356 90%, #FA500F 100%);
+  flex-shrink: 0;
 }
 
 .card:hover {
-  border-color: var(--ds-accent-ink);
+  border-color: #0042FF;
+  box-shadow: 0 2px 10px rgba(0, 66, 255, 0.06);
 }
 
-.cardTop {
+/* Soft #EEF3FF secondary surface header pairing Primary & Secondary brand palette */
+.cardHeaderBand {
+  background-color: #EEF3FF;
+  border-bottom: 1px solid rgba(0, 66, 255, 0.12);
+  padding: 0.85rem 1rem;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .brandGroup {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.55rem;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
-/* Neutral white surface keeps third-party brand logos unmodified and crisp */
 .logoFrame {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: 8px;
-  background-color: var(--ds-white);
-  border: 1px solid var(--ds-border);
+  background-color: #FFFFFF;
+  border: 1px solid #D0D5DD;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,127 +56,140 @@
 }
 
 .brandLogo {
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   display: block;
 }
 
 .logoFallback {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--ds-black);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0042FF;
 }
 
 .brandMeta {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
   min-width: 0;
 }
 
 .brandName {
-  font-size: 0.875rem;
+  font-size: 0.84rem;
   font-weight: 600;
-  color: var(--ds-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: #101828;
+  line-height: 1.25;
 }
 
 .categoryLabel {
-  font-size: 0.75rem;
-  color: var(--ds-text-secondary);
+  font-size: 0.72rem;
+  color: #667085;
+  line-height: 1.25;
 }
 
+/* Main Content Area */
 .cardBody {
+  flex: 1 1 auto;
+  padding: 1.05rem 1.15rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 .offerTitle {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.06rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.28;
   letter-spacing: -0.02em;
-  color: var(--ds-text-primary);
+  color: #101828;
 }
 
 .benefitHighlight {
   margin: 0;
-  font-size: 0.925rem;
+  font-size: 0.89rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #344054;
+}
+
+.metaLineRow {
+  margin-top: 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #0042FF;
+  background-color: #EEF3FF;
+  border: 1px solid rgba(0, 66, 255, 0.14);
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+.restrictionTag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
   font-weight: 500;
-  color: var(--ds-accent-ink);
-  line-height: 1.45;
+  color: #667085;
+  background-color: #F5F7FA;
+  border: 1px solid #D0D5DD;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+}
+
+/* Selective warm secondary/orange highlight (1-3% brand ratio) */
+.restrictionWarn {
+  color: #9A3412;
+  background-color: #FFF7F4;
+  border-color: rgba(222, 115, 86, 0.45);
 }
 
 .eligibilityLine {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--ds-text-secondary);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin: 0.1rem 0 0;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: #667085;
 }
 
-.checkedLine {
-  margin: 0.15rem 0 0;
-  font-size: 0.78rem;
-  color: var(--ds-text-secondary);
-}
-
+/* Subtle footer bar */
 .cardFooter {
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--ds-border-subtle);
+  background-color: #F5F7FA;
+  border-top: 1px solid #E4E7EC;
+  padding: 0.75rem 1.15rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.footerActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.85rem;
-}
-
-.reportLink {
-  font-size: 0.78rem;
-  color: var(--ds-text-secondary);
-  text-decoration: none;
-}
-
-.reportLink:hover {
-  color: var(--ds-text-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.reportLink:focus-visible {
-  outline: 2px solid var(--ds-focus-ring);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-.countryText {
-  font-size: 0.8rem;
-  color: var(--ds-text-secondary);
+.checkedText {
+  font-size: 0.76rem;
+  color: #667085;
 }
 
 .viewLink {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--ds-accent-ink);
+  gap: 0.3rem;
+  min-height: 32px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0042FF;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.viewArrow {
+  transition: transform 0.15s ease;
 }
 
 .viewLink:hover {
@@ -171,14 +197,19 @@
   text-underline-offset: 3px;
 }
 
+.viewLink:hover .viewArrow {
+  transform: translateX(2px);
+}
+
 .viewLink:focus-visible {
-  outline: 2px solid var(--ds-focus-ring);
+  outline: 2px solid #0042FF;
   outline-offset: 3px;
   border-radius: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card {
+  .card,
+  .viewArrow {
     transition: none;
   }
 }

@@ -18,7 +18,7 @@ export const metadata = {
 function OfferDetailFallback() {
   return (
     <div className={styles.pageWrap}>
-      <section className={styles.heroBand}>
+      <section className={styles.heroBandPlain}>
         <div className={styles.container}>
           <span className={styles.eyebrow}>
             <span className={styles.brandCase}>Studo</span> · OFFER DETAILS

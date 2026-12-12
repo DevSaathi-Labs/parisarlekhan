@@ -147,18 +147,18 @@ describe('Studo — 15 Categories, Data Model, Trust Labels, India-First & Candi
 
   it('renders Studo homepage with all 15 categories, India-first directory, and Phase 6 detail fields', () => {
     const homeHtml = renderToStaticMarkup(React.createElement(OffersHomeClient));
-    expect(homeHtml).toContain('Student benefits, all in one place.');
+    expect(homeHtml).toContain('Find offers worth claiming.');
+    expect(homeHtml).toContain('Explore student plans, useful credits and discounts from official providers.');
     for (const cat of STUDO_CATEGORIES) {
       expect(homeHtml.replace(/&amp;/g, '&')).toContain(cat.name);
     }
-    expect(homeHtml).toContain('0 active offers');
-    expect(homeHtml).toContain('How Studo checks sources before listing');
     expect(homeHtml).not.toContain('LabhSetu');
 
     const dirHtml = renderToStaticMarkup(React.createElement(OffersDirectoryClient, { mode: 'all' }));
-    expect(dirHtml).toContain('India default');
+    expect(dirHtml).toContain('Country');
     expect(dirHtml).toContain('Recently checked');
     expect(dirHtml).toContain('Offer type');
+    expect(dirHtml).toContain('Eligibility');
     expect(dirHtml).toContain('Verification method');
 
     const singleRow = {
@@ -203,7 +203,7 @@ describe('Studo — 15 Categories, Data Model, Trust Labels, India-First & Candi
     expect(detailHtml).toContain('Continue to official offer');
     expect(detailHtml).toContain('Available in India');
     expect(detailHtml).toContain('Credit benefit');
-    expect(detailHtml).toContain('Studo does not issue discounts, redeem offers, or guarantee provider approval.');
+    expect(detailHtml).toContain('Providers handle student verification and redemption directly. Studo does not issue offers or guarantee approval.');
     expect(detailHtml).not.toContain('LabhSetu');
   });
 

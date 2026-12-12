@@ -150,6 +150,69 @@
   outline-offset: 2px;
 }
 
+.headerStudo {
+  --ds-bg: #F5F7FA;
+  --ds-surface: #FFFFFF;
+  --ds-surface-soft: #F5F7FA;
+  --ds-surface-blue: #EEF3FF;
+  --ds-text-primary: #101828;
+  --ds-text-secondary: #667085;
+  --ds-border: #D0D5DD;
+  --ds-control-outline: #98A2B3;
+  --ds-primary: #0042FF;
+  --ds-primary-hover: #0036D6;
+  --ds-accent-ink: #0042FF;
+  --ds-focus-ring: #0042FF;
+  background-color: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid #D0D5DD;
+}
+
+.studoHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid #D0D5DD;
+}
+
+.regionContextLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  background-color: #EEF3FF;
+  color: #0042FF;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.regionContextLink:hover {
+  background-color: #E0E8FF;
+}
+
+.parentLabLink {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #667085;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.parentLabLink:hover {
+  color: #101828;
+}
+
+.regionContextLink:focus-visible,
+.parentLabLink:focus-visible {
+  outline: 2px solid #0042FF;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* Mobile Controls */
 .mobileControls {
   display: none;
@@ -298,6 +361,7 @@
   .navLink,
   .navLink::after,
   .navPrimaryCta,
+  .parentLabLink,
   .mobileMenu {
     transition: none;
     animation: none;

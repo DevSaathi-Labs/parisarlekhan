@@ -299,7 +299,7 @@ describe('Phase 4 — Offer Trust, Source Verification & Scheduled Recheck', () 
     expect(overdueCardHtml).toContain('Last checked:');
     expect(overdueCardHtml).toContain('India, United States');
     expect(overdueCardHtml).toContain('Valid .edu email required.');
-    expect(overdueCardHtml).toContain('Report issue');
+    expect(overdueCardHtml).toContain('View offer');
 
     const missingCheckBadge = renderToStaticMarkup(
       React.createElement(OfferStatusBadge, {
@@ -329,8 +329,8 @@ describe('Phase 4 — Offer Trust, Source Verification & Scheduled Recheck', () 
     const vercelText = fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8');
     const robotsText = fs.readFileSync(path.resolve(process.cwd(), 'src/app/robots.js'), 'utf8');
     const nextConfigText = fs.readFileSync(path.resolve(process.cwd(), 'next.config.js'), 'utf8');
-    const homeClientText = fs.readFileSync(
-      path.resolve(process.cwd(), 'src/components/offers/offers-home-client.jsx'),
+    const dirClientText = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/offers/offers-directory-client.jsx'),
       'utf8',
     );
     const detailClientText = fs.readFileSync(
@@ -348,8 +348,8 @@ describe('Phase 4 — Offer Trust, Source Verification & Scheduled Recheck', () 
     expect(robotsText).toContain("disallow: ['/admin/']");
     expect(nextConfigText).toContain('productionBrowserSourceMaps: false');
     expect(nextConfigText).toContain('poweredByHeader: false');
-    expect(homeClientText).toContain('DEVSAATHI LABS');
-    expect(homeClientText).not.toContain('DEVSATHI LABS');
+    expect(dirClientText).toContain('DevSaathi Labs');
+    expect(dirClientText).not.toContain('DEVSATHI LABS');
     expect(detailClientText).toContain('styles.srOnly');
   });
 });

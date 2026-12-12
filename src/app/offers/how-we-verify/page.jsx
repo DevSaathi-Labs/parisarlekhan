@@ -16,7 +16,7 @@ export const metadata = {
 export default function HowWeVerifyPage() {
   return (
     <div className={styles.pageWrap}>
-      <section className={styles.heroBand}>
+      <section className={styles.heroBandPlain}>
         <div className={styles.container}>
           <span className={styles.eyebrow}>VERIFICATION &amp; TRANSPARENCY</span>
           <h1 className={styles.pageTitle}>How we verify student offers</h1>

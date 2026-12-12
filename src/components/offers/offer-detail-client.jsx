@@ -69,7 +69,7 @@ export function OfferDetailClient({
   if (loading) {
     return (
       <div className={styles.pageWrap}>
-        <section className={styles.heroBand}>
+        <section className={styles.heroBandPlain}>
           <div className={styles.container}>
             <span className={styles.eyebrow}>
               <span className={styles.brandCase}>Studo</span> · OFFER DETAILS
@@ -77,7 +77,7 @@ export function OfferDetailClient({
             <h1 className={styles.pageTitle}>Loading offer details&hellip;</h1>
             <h2 className={styles.srOnly}>Offer loading status</h2>
             <p className={styles.pageSubtitle}>
-              Retrieving eligibility rules, official claim links, and verification records.
+              Retrieving eligibility rules, official claim links, and source records.
             </p>
           </div>
         </section>
@@ -88,7 +88,7 @@ export function OfferDetailClient({
   if (!configured || !slug || error || !record) {
     return (
       <div className={styles.pageWrap}>
-        <section className={styles.heroBand}>
+        <section className={styles.heroBandPlain}>
           <div className={styles.container}>
             <span className={styles.eyebrow}>
               <span className={styles.brandCase}>Studo</span> · OFFER DETAILS
@@ -99,10 +99,10 @@ export function OfferDetailClient({
             <h2 className={styles.srOnly}>Offer status details</h2>
             <p className={styles.pageSubtitle}>
               {error
-                ? error
+                ? "Offers couldn't be loaded. Please try again."
                 : !configured
-                  ? 'Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to load live offer records.'
-                  : 'The requested offer could not be found, is paused, expired, or is still awaiting administrative approval.'}
+                  ? 'Connect NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to load offer records.'
+                  : 'The requested offer could not be found, is paused, expired, or awaiting review.'}
             </p>
             <div className={styles.heroQuickLinks}>
               <a href="/offers/all" className={styles.primaryActionBtn}>
@@ -150,37 +150,25 @@ export function OfferDetailClient({
 
   return (
     <div className={styles.pageWrap}>
-      <section className={styles.heroBand}>
+      <section className={styles.heroBandPlain}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
             <a href="/offers" className={styles.inlineTextLink}>Studo</a>
             <span aria-hidden="true">/</span>
-            <a href="/offers/all" className={styles.inlineTextLink}>All Offers</a>
+            <a href="/offers/all" className={styles.inlineTextLink}>Explore offers</a>
             <span aria-hidden="true">/</span>
             <span>{offer.name}</span>
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+          <div className={styles.detailIdentityRow}>
             {safeLogoCheck.valid && (
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 8,
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid var(--ds-border)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 5,
-                }}
-              >
+              <div className={styles.detailLogoFrame}>
                 <img
                   src={safeLogoCheck.url}
                   alt={`${brandName} logo`}
-                  width={36}
-                  height={36}
-                  style={{ objectFit: 'contain', display: 'block' }}
+                  width={32}
+                  height={32}
+                  className={styles.detailLogoImg}
                 />
               </div>
             )}
@@ -208,7 +196,7 @@ export function OfferDetailClient({
               <StatusAlert
                 type="warning"
                 title="Official claim URL unavailable"
-                message="No verified HTTPS claim link is active for this offer."
+                message="No active HTTPS claim link is listed for this offer."
               />
             )}
             <a href={reportHref} className={styles.secondaryActionBtn}>
@@ -217,8 +205,8 @@ export function OfferDetailClient({
           </div>
 
           <p className={styles.disclaimerNote}>
-            You will verify eligibility and claim directly on {brandName}&rsquo;s official website.
-            Studo does not issue discounts, redeem offers, or guarantee provider approval.
+            Providers handle student verification and redemption directly. Studo does not issue
+            offers or guarantee approval.
           </p>
         </div>
       </section>
@@ -238,8 +226,8 @@ export function OfferDetailClient({
                 }
                 message={
                   verificationDisplay.status === 'expired'
-                    ? 'Confirmed expiry has passed or the offer ended. Verify current status on the official provider page.'
-                    : 'This record is overdue for scheduled recheck, changed at source, or awaiting confirmation. Verified presentation has been removed until re-reviewed.'
+                    ? 'Confirmed expiry has passed or the offer ended. Check the official provider page.'
+                    : 'This record is overdue for review or changed at source until re-checked.'
                 }
                 reportHref={reportHref}
               />
@@ -250,7 +238,7 @@ export function OfferDetailClient({
             {/* Primary Details */}
             <div className={styles.detailCard}>
               <div>
-                <h2 className={styles.infoHeading}>What you receive ({formatOfferType(offer.offer_type)})</h2>
+                <h2 className={styles.infoHeading}>Main benefit ({formatOfferType(offer.offer_type)})</h2>
                 <p className={styles.infoText} style={{ marginTop: '0.45rem' }}>
                   {offer.full_description || offer.description}
                 </p>
@@ -264,8 +252,47 @@ export function OfferDetailClient({
               </div>
 
               <div className={styles.infoBlock}>
-                <h2 className={styles.infoHeading}>Eligibility conditions</h2>
+                <h2 className={styles.infoHeading}>Who can claim it</h2>
                 <p className={styles.infoText}>{offer.eligibility_conditions}</p>
+                {(offer.minimum_age || offer.institution_partnership_required) && (
+                  <ul className={styles.simpleList}>
+                    {offer.minimum_age && <li>Minimum age stated: {offer.minimum_age}+</li>}
+                    {offer.institution_partnership_required && (
+                      <li>
+                        Institution restriction: Access depends on your college/university holding an
+                        active institutional agreement with {brandName}.
+                      </li>
+                    )}
+                  </ul>
+                )}
+                {institutions.length > 0 && (
+                  <ul className={styles.simpleList}>
+                    {institutions.map((item, idx) => (
+                      <li key={item.institutions?.id || idx}>
+                        {item.institutions?.name}
+                        {item.institutions?.country_code ? ` (${item.institutions.country_code})` : ''}
+                        {item.eligibility_note ? ` — ${item.eligibility_note}` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className={styles.infoBlock}>
+                <h2 className={styles.infoHeading}>Country availability</h2>
+                <p className={styles.infoText}>
+                  <strong>{formatAvailabilityStatus(offer.availability_status)}</strong> —{' '}
+                  {formatCountryList(offer.country_availability, offer.is_global)}
+                </p>
+                {Array.isArray(offer.excluded_countries) && offer.excluded_countries.length > 0 && (
+                  <p className={styles.infoText}>
+                    Explicitly excluded countries: {offer.excluded_countries.join(', ')}
+                  </p>
+                )}
+              </div>
+
+              <div className={styles.infoBlock}>
+                <h2 className={styles.infoHeading}>Student verification requirements</h2>
                 <ul className={styles.simpleList}>
                   {offer.student_email_required !== null && (
                     <li>
@@ -285,44 +312,20 @@ export function OfferDetailClient({
                   {offer.verification_provider && (
                     <li>Third-party verification network: {offer.verification_provider}</li>
                   )}
-                  {offer.minimum_age && <li>Minimum age stated: {offer.minimum_age}+</li>}
-                  {offer.institution_partnership_required && (
-                    <li>
-                      Institution restriction: Access depends on your college/university holding an
-                      active institutional agreement with {brandName}.
-                    </li>
-                  )}
                 </ul>
-                {institutions.length > 0 && (
-                  <ul className={styles.simpleList}>
-                    {institutions.map((item, idx) => (
-                      <li key={item.institutions?.id || idx}>
-                        {item.institutions?.name}
-                        {item.institutions?.country_code ? ` (${item.institutions.country_code})` : ''}
-                        {item.eligibility_note ? ` — ${item.eligibility_note}` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
 
               <div className={styles.infoBlock}>
-                <h2 className={styles.infoHeading}>Countries where it applies</h2>
-                <p className={styles.infoText}>
-                  <strong>{formatAvailabilityStatus(offer.availability_status)}</strong> —{' '}
-                  {formatCountryList(offer.country_availability, offer.is_global)}
-                </p>
-                {Array.isArray(offer.excluded_countries) && offer.excluded_countries.length > 0 && (
-                  <p className={styles.infoText}>
-                    Explicitly excluded countries: {offer.excluded_countries.join(', ')}
-                  </p>
+                <h2 className={styles.infoHeading}>Payment, renewal &amp; cancellation conditions</h2>
+                {(offer.auto_renewal || offer.payment_card_required || offer.price_after_offer != null) && (
+                  <div className={styles.renewalNoticeBox} role="note">
+                    {renewalSummary}
+                  </div>
                 )}
-              </div>
-
-              <div className={styles.infoBlock}>
-                <h2 className={styles.infoHeading}>Cost, payment method &amp; renewal conditions</h2>
                 <ul className={styles.simpleList}>
-                  <li>{renewalSummary}</li>
+                  {!(offer.auto_renewal || offer.payment_card_required || offer.price_after_offer != null) && (
+                    <li>{renewalSummary}</li>
+                  )}
                   {offer.payment_method_required !== null && (
                     <li>
                       Payment method required: {offer.payment_method_required ? 'Yes' : 'No'}
@@ -346,13 +349,11 @@ export function OfferDetailClient({
                       Cancellation required before billing: {offer.cancellation_required ? 'Yes' : 'No'}
                     </li>
                   )}
-                  {offer.usage_limits && <li>Usage limits: {offer.usage_limits}</li>}
-                  {offer.credit_expiry && <li>Credit expiry rule: {offer.credit_expiry}</li>}
                 </ul>
               </div>
 
               <div className={styles.infoBlock}>
-                <h2 className={styles.infoHeading}>Duration, expiry &amp; limitations</h2>
+                <h2 className={styles.infoHeading}>Offer duration &amp; important limitations</h2>
                 <ul className={styles.simpleList}>
                   {offer.benefit_duration && <li>Duration: {offer.benefit_duration}</li>}
                   {offer.free_trial_duration && <li>Free trial length: {offer.free_trial_duration}</li>}
@@ -365,6 +366,8 @@ export function OfferDetailClient({
                       Expiry status: {offer.expiry_reason_none || 'No fixed expiry confirmed; subject to current official policy.'}
                     </li>
                   )}
+                  {offer.usage_limits && <li>Usage limits: {offer.usage_limits}</li>}
+                  {offer.credit_expiry && <li>Credit expiry rule: {offer.credit_expiry}</li>}
                   {safeTermsCheck.valid && (
                     <li>
                       Official terms:{' '}

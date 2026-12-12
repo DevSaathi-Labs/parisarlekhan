@@ -1,0 +1,108 @@
+.studoFooter {
+  background-color: #FFFFFF;
+  border-top: 1px solid #D0D5DD;
+  color: #101828;
+  padding: 2rem 0;
+  margin-top: auto;
+}
+
+.container {
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+}
+
+.identityBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.brandRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.logo {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  display: block;
+  object-fit: cover;
+}
+
+.brandName {
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #101828;
+}
+
+.attribution {
+  font-size: 0.8rem;
+  color: #667085;
+}
+
+.attributionLink {
+  color: #0042FF;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.attributionLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.statement {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #667085;
+  line-height: 1.5;
+}
+
+.linksNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.footerLink {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #667085;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footerLink:hover {
+  color: #0042FF;
+}
+
+.footerLink:focus-visible,
+.attributionLink:focus-visible {
+  outline: 2px solid #0042FF;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 720px) {
+  .container {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footerLink {
+    transition: none;
+  }
+}

@@ -9,10 +9,22 @@ import {
 import { OfferStatusBadge } from '@/components/offers/offer-status-badge.jsx';
 import styles from './offer-card.module.css';
 
+function getShortCountryLabel(offer) {
+  if (offer.availability_status === 'US_ONLY') return 'Country restricted · US only';
+  if (offer.availability_status === 'UNAVAILABLE_IN_INDIA') return 'Unavailable in India';
+  if (offer.availability_status === 'INSTITUTION_ONLY' || offer.institution_partnership_required) {
+    return 'Institution required';
+  }
+  if (offer.country_availability && offer.country_availability.length > 0) {
+    return formatCountryList(offer.country_availability, offer.is_global);
+  }
+  return formatAvailabilityStatus(offer.availability_status);
+}
+
 /**
- * Clean, calm Studo Offer Card displaying real verified provider data,
- * offer type label, regional availability, cost/card condition, last checked
- * timestamp, and report issue action.
+ * Clean, information-focused Studo Offer Card using the DevSaathi Labs light
+ * brand system (#FFFFFF / #F5F7FA canvas, #EEF3FF secondary surface header wash,
+ * #0042FF primary accents, and selective #FA500F / #DE7356 restriction highlights).
  */
 export function OfferCard({ offer }) {
   const safeLogoCheck = offer?.brand_logo_url
@@ -24,33 +36,37 @@ export function OfferCard({ offer }) {
   const offerTypeLabel = offer.offer_type
     ? formatOfferType(offer.offer_type)
     : formatBenefitType(offer.benefit_type);
-  const countryLabel = offer.availability_status
-    ? formatAvailabilityStatus(offer.availability_status)
-    : formatCountryList(offer.country_availability, offer.is_global);
+  const countryLabel = getShortCountryLabel(offer);
   const lastCheckedLabel = formatDisplayDate(offer.last_checked_at);
   const detailHref = `/offers/detail?slug=${encodeURIComponent(offer.slug)}`;
-  const reportHref = `/offers/report?offer=${encodeURIComponent(offer.id || '')}&slug=${encodeURIComponent(offer.slug || '')}`;
 
-  const costNote =
-    offer.payment_card_required
-      ? 'Payment card required'
-      : offer.auto_renewal
-        ? 'Auto-renewal terms apply'
-        : offer.offer_is_completely_free
-          ? 'No card listed for verified tier'
-          : null;
+  const isRestrictedOrWarn =
+    offer.availability_status === 'US_ONLY' ||
+    offer.availability_status === 'UNAVAILABLE_IN_INDIA' ||
+    offer.institution_partnership_required ||
+    offer.payment_card_required;
+
+  const eligibilitySummary =
+    offer.verification_provider
+      ? `${offer.verification_provider} verification`
+      : offer.student_email_required
+        ? 'Student email verification'
+        : offer.payment_card_required
+          ? 'Payment card required'
+          : offer.eligibility_conditions;
 
   return (
     <article className={styles.card}>
-      <div className={styles.cardTop}>
+      {/* Secondary-surface (#EEF3FF) header band framing authentic provider identity */}
+      <div className={styles.cardHeaderBand}>
         <div className={styles.brandGroup}>
           <div className={styles.logoFrame}>
             {safeLogoCheck.valid ? (
               <img
                 src={safeLogoCheck.url}
                 alt={`${brandName} logo`}
-                width={36}
-                height={36}
+                width={32}
+                height={32}
                 loading="lazy"
                 decoding="async"
                 className={styles.brandLogo}
@@ -63,35 +79,51 @@ export function OfferCard({ offer }) {
           </div>
           <div className={styles.brandMeta}>
             <span className={styles.brandName}>{brandName}</span>
-            <span className={styles.categoryLabel}>
-              {offer.category_name || formatBenefitType(offer.benefit_type)} · {offerTypeLabel}
-            </span>
+            {offer.category_name && (
+              <span className={styles.categoryLabel}>{offer.category_name}</span>
+            )}
           </div>
         </div>
 
         <OfferStatusBadge offer={offer} />
       </div>
 
+      {/* Main offer identity & clear benefit summary */}
       <div className={styles.cardBody}>
         <h3 className={styles.offerTitle}>{offer.name}</h3>
         <p className={styles.benefitHighlight}>{offer.benefit_details}</p>
-        <p className={styles.eligibilityLine}>{offer.eligibility_conditions}</p>
-        <p className={styles.checkedLine}>
-          {costNote ? `${costNote} · ` : ''}Last checked: {lastCheckedLabel || 'Pending review'}
-        </p>
+
+        <div className={styles.metaLineRow}>
+          <span className={styles.typeTag}>{offerTypeLabel}</span>
+          <span
+            className={`${styles.restrictionTag} ${
+              isRestrictedOrWarn ? styles.restrictionWarn : ''
+            }`}
+          >
+            {countryLabel}
+          </span>
+        </div>
+
+        {eligibilitySummary && (
+          <p className={styles.eligibilityLine}>{eligibilitySummary}</p>
+        )}
       </div>
 
+      {/* Clean light footer with evidence date and primary Cobalt Blue CTA link */}
       <div className={styles.cardFooter}>
-        <span className={styles.countryText}>{countryLabel}</span>
-        <div className={styles.footerActions}>
-          <a href={reportHref} className={styles.reportLink}>
-            Report issue
-          </a>
-          <a href={detailHref} className={styles.viewLink}>
-            <span>View offer</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        </div>
+        <span className={styles.checkedText}>
+          {lastCheckedLabel ? `Last checked: ${lastCheckedLabel}` : 'Pending review'}
+        </span>
+        <a
+          href={detailHref}
+          className={styles.viewLink}
+          aria-label={`View offer: ${offer.name}`}
+        >
+          <span>View offer</span>
+          <span className={styles.viewArrow} aria-hidden="true">
+            &rarr;
+          </span>
+        </a>
       </div>
     </article>
   );

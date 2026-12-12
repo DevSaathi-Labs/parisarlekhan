@@ -16,6 +16,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import { Navbar } from '@/components/common/navbar.jsx';
+import { SiteFooter } from '@/components/common/site-footer.jsx';
 import { OfferStatusBadge } from '@/components/offers/offer-status-badge.jsx';
 import { OfferCard } from '@/components/offers/offer-card.jsx';
 import {
@@ -234,9 +235,18 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     const offersNavHtml = renderToStaticMarkup(React.createElement(Navbar));
     expect(offersNavHtml).toContain('Studo');
     expect(offersNavHtml).not.toContain('LabhSetu');
-    expect(offersNavHtml).toContain('All Offers');
-    expect(offersNavHtml).toContain('How We Verify');
-    expect(offersNavHtml).toContain('Report Issue');
+    expect(offersNavHtml).toContain('Explore offers');
+    expect(offersNavHtml).toContain('Categories');
+    expect(offersNavHtml).toContain('How we verify');
+    expect(offersNavHtml).toContain('DevSaathi Labs');
+
+    const studoFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
+    expect(studoFooterHtml).toContain('Studo');
+    expect(studoFooterHtml).toContain('Providers handle student verification and redemption directly.');
+    expect(studoFooterHtml).toContain('Privacy Policy');
+    expect(studoFooterHtml).toContain('Terms');
+    expect(studoFooterHtml).toContain('Contact');
+    expect(studoFooterHtml).toContain('DevSaathi Labs');
 
     mockUsePathname.mockReturnValue('/tools');
     const toolsNavHtml = renderToStaticMarkup(React.createElement(Navbar));
@@ -262,6 +272,13 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
       expect((html.match(/<h1\b/gi) || []).length).toBe(1);
     }
 
+    const homeHtml = renderToStaticMarkup(React.createElement(StudentOffersHomePage));
+    expect(homeHtml).toContain('Find offers worth claiming.');
+    expect(homeHtml).toContain('Explore student plans, useful credits and discounts from official providers.');
+    expect(homeHtml).toContain('Search tools, companies or offers...');
+    expect(homeHtml).toContain('id="offers-eligibility"');
+    expect(homeHtml).toContain('Filters');
+
     const verifyHtml = renderToStaticMarkup(React.createElement(HowWeVerifyPage));
     expect(verifyHtml).toContain('How we verify student offers');
     expect(verifyHtml).toContain('DevSaathi Labs does not issue software licenses');
@@ -269,6 +286,7 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     for (const cssRel of [
       'src/components/offers/offers-pages.module.css',
       'src/components/offers/offer-card.module.css',
+      'src/components/common/site-footer-studo.module.css',
     ]) {
       const css = fs.readFileSync(path.resolve(process.cwd(), cssRel), 'utf8');
       expect(css).toContain('@media (prefers-reduced-motion: reduce)');

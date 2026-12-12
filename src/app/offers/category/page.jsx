@@ -18,22 +18,17 @@ export const metadata = {
 function CategoryOffersFallback() {
   return (
     <div className={styles.pageWrap}>
-      <section className={styles.heroBand}>
+      <section className={styles.heroBandPlain}>
         <div className={styles.container}>
           <span className={styles.eyebrow}>
-            <span className={styles.brandCase}>Studo</span> · CATEGORY VIEW
+            <span className={styles.brandCase}>Studo</span> · CATEGORIES
           </span>
-          <h1 className={styles.pageTitle}>Offers by category</h1>
+          <h1 className={styles.pageTitle}>Find offers worth claiming.</h1>
           <p className={styles.pageSubtitle}>
-            Loading offer categories and verified student discounts.
+            Explore student plans, useful credits and discounts from official providers.
           </p>
         </div>
       </section>
-      <div className={styles.contentBand}>
-        <div className={styles.container}>
-          <h2 className={styles.sectionHeading}>Category results</h2>
-        </div>
-      </div>
     </div>
   );
 }
