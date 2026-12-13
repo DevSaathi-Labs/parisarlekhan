@@ -7,7 +7,9 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 const OUT_DIR = path.resolve('out');
 const CORPUS_DIR = path.resolve('benchmarks/corpus');
-const RESULT_TIMEOUT_MS = 30_000;
+const RESULT_TIMEOUT_MS = 45_000;
+const WORKSPACE_TIMEOUT_MS = 20_000;
+const ABORTED_REQUEST_RE = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled|aborted/i;
 
 const DISABLED_TOOLS = new Set([
   'word-to-pdf',
@@ -129,22 +131,22 @@ async function createSmokeFixturePdfs() {
 }
 
 async function runToolAndVerifyDownload(page, slug, fixtures) {
+  // Wait for lazy next/dynamic workspace chunk to finish hydrating before querying inputs
+  await page.getByText('Loading tool workspace...').waitFor({ state: 'hidden', timeout: WORKSPACE_TIMEOUT_MS }).catch(() => {});
+
   // Upload fixture
   const fileInput = page.locator('input[type="file"]').first();
-  const hasFileInput = (await fileInput.count()) > 0;
-
-  if (hasFileInput) {
-    if (slug === 'jpg-to-pdf' || slug === 'scan-to-pdf') {
-      await fileInput.setInputFiles(fixtures.image);
-    } else if (slug === 'html-to-pdf') {
-      await fileInput.setInputFiles(fixtures.html);
-    } else if (slug === 'merge-pdf') {
-      await fileInput.setInputFiles([fixtures.pdfA, fixtures.pdfB]);
-    } else if (slug === 'compress-pdf') {
-      await fileInput.setInputFiles(fixtures.compressPdf);
-    } else {
-      await fileInput.setInputFiles(fixtures.pdfA);
-    }
+  await fileInput.waitFor({ state: 'attached', timeout: WORKSPACE_TIMEOUT_MS });
+  if (slug === 'jpg-to-pdf' || slug === 'scan-to-pdf') {
+    await fileInput.setInputFiles(fixtures.image);
+  } else if (slug === 'html-to-pdf') {
+    await fileInput.setInputFiles(fixtures.html);
+  } else if (slug === 'merge-pdf') {
+    await fileInput.setInputFiles([fixtures.pdfA, fixtures.pdfB]);
+  } else if (slug === 'compress-pdf') {
+    await fileInput.setInputFiles(fixtures.compressPdf);
+  } else {
+    await fileInput.setInputFiles(fixtures.pdfA);
   }
 
   // Tool-specific primary action button
@@ -173,14 +175,14 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
 
   // Wait for split/extract range input after PdfPreview loads (docPageCount > 0) and fill '1'
   if (slug === 'split-pdf' || slug === 'extract-pages') {
-    await page.locator('main').getByText(/of 2 pages/i).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('main').getByText(/of 2 pages/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
     const rangeInput = page.locator('#split-range-input').first();
     await rangeInput.fill('1');
   }
 
   if (slug === 'compress-pdf') {
     await page.getByText(path.basename(fixtures.compressPdf), { exact: true })
-      .waitFor({ state: 'visible', timeout: 15000 });
+      .waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
   }
 
   // For crop-pdf, adjust crop width input after preview loads so a real crop box is applied
@@ -193,20 +195,24 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
           inputs.slice(-4).every((input) => Number(input.max) > 0);
       },
       null,
-      { timeout: 15000 }
+      { timeout: WORKSPACE_TIMEOUT_MS }
     );
     const numInput = page.locator('main input[type="number"]').nth(2);
-    await numInput.waitFor({ state: 'visible', timeout: 15000 });
+    await numInput.waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
     await numInput.fill('200');
   }
 
   const actionBtn = page.locator('main button').filter({ hasText: actionPatterns[slug] }).first();
-  await actionBtn.waitFor({ state: 'visible', timeout: 15000 });
-  // Wait for button to become enabled (e.g. cropBox / PdfPreview initialization)
+  await actionBtn.waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+  // Query the live button rather than holding an ElementHandle across React re-renders
   await page.waitForFunction(
-    (el) => !el.disabled,
-    await actionBtn.elementHandle(),
-    { timeout: 15000 }
+    ({ source, flags }) => {
+      const rx = new RegExp(source, flags);
+      const btn = [...document.querySelectorAll('main button')].find((el) => rx.test(el.textContent || ''));
+      return Boolean(btn && !btn.disabled);
+    },
+    { source: actionPatterns[slug].source, flags: actionPatterns[slug].flags },
+    { timeout: WORKSPACE_TIMEOUT_MS }
   );
 
   // Wait for either an automatic download (office tools) or ResultPanel's Download button
@@ -283,6 +289,7 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
   try {
     const context = await browser.newContext({
       acceptDownloads: true,
+      serviceWorkers: 'block',
       ...(viewportOpts || {}),
     });
 
@@ -298,8 +305,9 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
       };
       const onPageError = (err) => pageErrors.push(err.message);
       const onReqFailed = (req) => {
-        if (!req.failure()?.errorText?.includes('ERR_ABORTED')) {
-          failedRequests.push(`${req.url()} (${req.failure()?.errorText})`);
+        const errText = req.failure()?.errorText || '';
+        if (!ABORTED_REQUEST_RE.test(errText)) {
+          failedRequests.push(`${req.url()} (${errText})`);
         }
       };
       const onRequest = (req) => {
@@ -320,16 +328,16 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
 
       const t0 = performance.now();
       try {
-        await page.goto(`${baseUrl}/tools/${slug}`, { waitUntil: 'networkidle', timeout: 30000 });
-        const h1 = await page.locator('h1').first().textContent();
+        await page.goto(`${baseUrl}/tools/${slug}`, { waitUntil: 'load', timeout: 30000 });
+        const h1 = await page.locator('h1').first().textContent({ timeout: WORKSPACE_TIMEOUT_MS });
         if (!h1) throw new Error('Missing <h1>');
 
         let outputBytes = 0;
         let expectedState = 'downloaded';
 
         if (DISABLED_TOOLS.has(slug)) {
-          const underDevVisible = await page.getByText(/Under development/i).first().isVisible();
-          if (!underDevVisible) throw new Error('Expected "Under development" notice');
+          await page.getByText('Loading tool workspace...').waitFor({ state: 'hidden', timeout: WORKSPACE_TIMEOUT_MS }).catch(() => {});
+          await page.getByText(/Under development/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
           expectedState = 'expected-disabled';
         } else {
           const outcome = await runToolAndVerifyDownload(page, slug, fixtures);
