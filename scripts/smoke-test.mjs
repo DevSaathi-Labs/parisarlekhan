@@ -202,6 +202,16 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
     await numInput.fill('200');
   }
 
+  // For edit-pdf, wait for PdfPageEditor to mount its 2-page canvas so layout doesn't shift mid-click in WebKit
+  if (slug === 'edit-pdf') {
+    await page.locator('main').getByText(/\(2 Pages\)/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('main canvas')].some((c) => c.width > 0 && c.height > 0),
+      null,
+      { timeout: WORKSPACE_TIMEOUT_MS }
+    );
+  }
+
   const actionBtn = page.locator('main button').filter({ hasText: actionPatterns[slug] }).first();
   await actionBtn.waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
   // Query the live button rather than holding an ElementHandle across React re-renders
@@ -216,6 +226,7 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
   );
 
   // Wait for either an automatic download (office tools) or ResultPanel's Download button
+  await actionBtn.scrollIntoViewIfNeeded();
   const downloadPromise = page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }).catch(() => null);
   await actionBtn.click();
 
@@ -269,7 +280,7 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
 }
 
 const MAX_TRANSIENT_TOOL_RETRIES = 1;
-const TRANSIENT_ERROR_RE = /Timeout|Execution context was destroyed|Target .*closed/i;
+const TRANSIENT_ERROR_RE = /Timeout|Execution context was destroyed|Target .*closed|No download or ResultPanel appeared/i;
 
 async function runSingleTool(context, label, baseUrl, slug, fixtures) {
   const page = await context.newPage();
