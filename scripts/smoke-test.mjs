@@ -268,6 +268,84 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
   return { state: 'downloaded', outputBytes: size };
 }
 
+const MAX_TRANSIENT_TOOL_RETRIES = 1;
+const TRANSIENT_ERROR_RE = /Timeout|Execution context was destroyed|Target .*closed/i;
+
+async function runSingleTool(context, label, baseUrl, slug, fixtures) {
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const pageErrors = [];
+  const failedRequests = [];
+  const networkViolations = [];
+
+  const onConsole = (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  };
+  const onPageError = (err) => pageErrors.push(err.message);
+  const onReqFailed = (req) => {
+    const errText = req.failure()?.errorText || '';
+    if (!ABORTED_REQUEST_RE.test(errText)) {
+      failedRequests.push(`${req.url()} (${errText})`);
+    }
+  };
+  const onRequest = (req) => {
+    const url = req.url();
+    if ((url.startsWith('http://') || url.startsWith('https://')) && !url.startsWith(baseUrl)) {
+      networkViolations.push(`External request: ${url}`);
+    }
+    const postBuf = req.postDataBuffer();
+    if (postBuf && postBuf.length > 0) {
+      networkViolations.push(`Upload payload (${postBuf.length} bytes) to ${url}`);
+    }
+  };
+
+  page.on('console', onConsole);
+  page.on('pageerror', onPageError);
+  page.on('requestfailed', onReqFailed);
+  page.on('request', onRequest);
+
+  const t0 = performance.now();
+  try {
+    await page.goto(`${baseUrl}/tools/${slug}`, { waitUntil: 'load', timeout: 30000 });
+    const h1 = await page.locator('h1').first().textContent({ timeout: WORKSPACE_TIMEOUT_MS });
+    if (!h1) throw new Error('Missing <h1>');
+
+    let outputBytes = 0;
+    let expectedState = 'downloaded';
+
+    if (DISABLED_TOOLS.has(slug)) {
+      await page.getByText('Loading tool workspace...').waitFor({ state: 'hidden', timeout: WORKSPACE_TIMEOUT_MS }).catch(() => {});
+      await page.getByText(/Under development/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+      expectedState = 'expected-disabled';
+    } else {
+      const outcome = await runToolAndVerifyDownload(page, slug, fixtures);
+      outputBytes = outcome.outputBytes;
+      expectedState = outcome.state;
+    }
+
+    if (consoleErrors.length > 0) throw new Error(`Console errors: ${consoleErrors.join(' | ')}`);
+    if (pageErrors.length > 0) throw new Error(`Page errors: ${pageErrors.join(' | ')}`);
+    if (failedRequests.length > 0) throw new Error(`Failed requests: ${failedRequests.join(' | ')}`);
+    if (networkViolations.length > 0) throw new Error(`Zero-upload violations: ${networkViolations.join(' | ')}`);
+
+    return {
+      browser: label,
+      slug,
+      state: expectedState,
+      outputBytes,
+      zeroUploads: true,
+      ms: Math.round(performance.now() - t0),
+      ok: true,
+    };
+  } finally {
+    page.off('console', onConsole);
+    page.off('pageerror', onPageError);
+    page.off('requestfailed', onReqFailed);
+    page.off('request', onRequest);
+    await page.close();
+  }
+}
+
 async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = null) {
   let browser;
   try {
@@ -294,90 +372,41 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
     });
 
     for (const slug of ALL_24_TOOLS) {
-      const page = await context.newPage();
-      const consoleErrors = [];
-      const pageErrors = [];
-      const failedRequests = [];
-      const networkViolations = [];
+      let lastErr = null;
+      let outcome = null;
 
-      const onConsole = (msg) => {
-        if (msg.type() === 'error') consoleErrors.push(msg.text());
-      };
-      const onPageError = (err) => pageErrors.push(err.message);
-      const onReqFailed = (req) => {
-        const errText = req.failure()?.errorText || '';
-        if (!ABORTED_REQUEST_RE.test(errText)) {
-          failedRequests.push(`${req.url()} (${errText})`);
+      for (let attempt = 0; attempt <= MAX_TRANSIENT_TOOL_RETRIES; attempt += 1) {
+        try {
+          outcome = await runSingleTool(context, label, baseUrl, slug, fixtures);
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < MAX_TRANSIENT_TOOL_RETRIES && TRANSIENT_ERROR_RE.test(err.message)) {
+            console.warn(`[smoke:${label}] RETRY ${slug} (${attempt + 1}/${MAX_TRANSIENT_TOOL_RETRIES}): ${err.message}`);
+            continue;
+          }
+          break;
         }
-      };
-      const onRequest = (req) => {
-        const url = req.url();
-        if ((url.startsWith('http://') || url.startsWith('https://')) && !url.startsWith(baseUrl)) {
-          networkViolations.push(`External request: ${url}`);
-        }
-        const postBuf = req.postDataBuffer();
-        if (postBuf && postBuf.length > 0) {
-          networkViolations.push(`Upload payload (${postBuf.length} bytes) to ${url}`);
-        }
-      };
+      }
 
-      page.on('console', onConsole);
-      page.on('pageerror', onPageError);
-      page.on('requestfailed', onReqFailed);
-      page.on('request', onRequest);
-
-      const t0 = performance.now();
-      try {
-        await page.goto(`${baseUrl}/tools/${slug}`, { waitUntil: 'load', timeout: 30000 });
-        const h1 = await page.locator('h1').first().textContent({ timeout: WORKSPACE_TIMEOUT_MS });
-        if (!h1) throw new Error('Missing <h1>');
-
-        let outputBytes = 0;
-        let expectedState = 'downloaded';
-
-        if (DISABLED_TOOLS.has(slug)) {
-          await page.getByText('Loading tool workspace...').waitFor({ state: 'hidden', timeout: WORKSPACE_TIMEOUT_MS }).catch(() => {});
-          await page.getByText(/Under development/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
-          expectedState = 'expected-disabled';
-        } else {
-          const outcome = await runToolAndVerifyDownload(page, slug, fixtures);
-          outputBytes = outcome.outputBytes;
-          expectedState = outcome.state;
-        }
-
-        if (consoleErrors.length > 0) throw new Error(`Console errors: ${consoleErrors.join(' | ')}`);
-        if (pageErrors.length > 0) throw new Error(`Page errors: ${pageErrors.join(' | ')}`);
-        if (failedRequests.length > 0) throw new Error(`Failed requests: ${failedRequests.join(' | ')}`);
-        if (networkViolations.length > 0) throw new Error(`Zero-upload violations: ${networkViolations.join(' | ')}`);
-
-        results.push({
-          browser: label,
-          slug,
-          state: expectedState,
-          outputBytes,
-          zeroUploads: true,
-          ms: Math.round(performance.now() - t0),
-          ok: true,
-        });
-        console.log(`[smoke:${label}] PASS ${slug} (${expectedState}, ${outputBytes} B, ${Math.round(performance.now() - t0)} ms)`);
-      } catch (err) {
+      if (outcome) {
+        results.push(outcome);
+        console.log(`[smoke:${label}] PASS ${slug} (${outcome.state}, ${outcome.outputBytes} B, ${outcome.ms} ms)`);
+      } else {
         failed = true;
         results.push({
           browser: label,
           slug,
-          state: `FAIL: ${err.message}`,
+          state: `FAIL: ${lastErr.message}`,
           outputBytes: 0,
-          zeroUploads: networkViolations.length === 0,
-          ms: Math.round(performance.now() - t0),
+          zeroUploads: false,
+          ms: 0,
           ok: false,
         });
-        console.error(`[smoke:${label}] FAIL ${slug}: ${err.message}`);
-      } finally {
-        page.off('console', onConsole);
-        page.off('pageerror', onPageError);
-        page.off('requestfailed', onReqFailed);
-        page.off('request', onRequest);
-        await page.close();
+        console.error(`[smoke:${label}] FAIL ${slug}: ${lastErr.message}`);
+        if (process.env.GITHUB_ACTIONS) {
+          console.error(`::error title=Smoke ${label}/${slug}::${lastErr.message.replace(/\r?\n/g, ' ')}`);
+        }
       }
     }
   } finally {

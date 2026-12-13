@@ -48,9 +48,9 @@ export function triggerBlobDownload(blob, filename) {
   link.click();
   perfEnd(perfToken, { sizeBytes: blob.size });
 
-  // Clean up element and revoke URL to prevent memory leaks
+  // Clean up element and revoke URL after giving WebKit/Firefox time to initiate the blob download
   setTimeout(() => {
     document.body.removeChild(link);
     URL.revokeObjectURL(objectUrl);
-  }, 200);
+  }, 2000);
 }
