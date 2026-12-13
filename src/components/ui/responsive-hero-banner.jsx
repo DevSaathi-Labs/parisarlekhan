@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Icon } from '@/components/common/icon.jsx';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher.jsx';
 import { HeroParticleSphere } from '@/components/ui/hero-particle-sphere.jsx';
@@ -22,6 +22,9 @@ const HERO_NAV_LINKS = Object.freeze([
 export function ResponsiveHeroBanner() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuToggleRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const headerRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -33,15 +36,58 @@ export function ResponsiveHeroBanner() {
   }, []);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const getFocusable = () => {
+      const scopeEl = headerRef.current;
+      if (!scopeEl) return [];
+      return [...scopeEl.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => el.offsetParent !== null);
+    };
+
+    const rafFocus = window.requestAnimationFrame(() => {
+      const firstLink = mobileMenuRef.current?.querySelector('a[href], button:not([disabled])');
+      firstLink?.focus();
+    });
+
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && mobileMenuOpen) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
         setMobileMenuOpen(false);
+        menuToggleRef.current?.focus();
+        return;
+      }
+
+      if (event.key === 'Tab') {
+        const focusable = getFocusable();
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(rafFocus);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileMenuOpen]);
+
+  const closeMenu = () => {
+    setMobileMenuOpen(false);
+    menuToggleRef.current?.focus();
+  };
 
   return (
     <section id="home" className={styles.heroSection} aria-labelledby="company-hero-heading">
@@ -127,6 +173,7 @@ export function ResponsiveHeroBanner() {
 
           {/* Atmospheric Glow Aura Along Both Ridge Crests */}
           <path
+            className={styles.ridgeAuraPath}
             d="M -20 90 C 125 235, 225 495, 415 685 C 525 785, 640 805, 740 835"
             stroke="url(#sideRimLeft)"
             strokeWidth="22"
@@ -135,6 +182,7 @@ export function ResponsiveHeroBanner() {
             fill="none"
           />
           <path
+            className={styles.ridgeAuraPath}
             d="M 1460 90 C 1315 235, 1215 495, 1025 685 C 915 785, 800 805, 700 835"
             stroke="url(#sideRimRight)"
             strokeWidth="22"
@@ -161,7 +209,7 @@ export function ResponsiveHeroBanner() {
       </div>
 
       {/* Fixed Top Header (Logo Left + Floating Pill Navigation Right) */}
-      <header className={`${styles.header} ${scrolled ? styles.headerScrolled : ''}`}>
+      <header ref={headerRef} className={`${styles.header} ${scrolled ? styles.headerScrolled : ''}`}>
         <div className={styles.headerContainer}>
           <a href="/" className={styles.brandLink} aria-label="DevSaathi Labs Home">
             <picture>
@@ -196,8 +244,8 @@ export function ResponsiveHeroBanner() {
           </nav>
 
           <div className={styles.mobileHeaderControls}>
-            <ThemeSwitcher />
             <button
+              ref={menuToggleRef}
               type="button"
               className={styles.mobileMenuToggle}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -208,9 +256,17 @@ export function ResponsiveHeroBanner() {
               <Icon name={mobileMenuOpen ? 'close' : 'menu'} size={20} />
             </button>
           </div>
+        </div>
 
-          {mobileMenuOpen && (
+        {mobileMenuOpen && (
+          <>
+            <div
+              className={styles.mobileBackdrop}
+              aria-hidden="true"
+              onClick={closeMenu}
+            />
             <nav
+              ref={mobileMenuRef}
               id="hero-mobile-navigation"
               className={styles.mobileMenu}
               aria-label="Mobile Navigation"
@@ -228,9 +284,23 @@ export function ResponsiveHeroBanner() {
                   </li>
                 ))}
               </ul>
+
+              <div className={styles.mobileMenuFooter}>
+                <div className={styles.mobileThemeRow}>
+                  <span className={styles.mobileThemeLabel}>Appearance</span>
+                  <ThemeSwitcher />
+                </div>
+                <a
+                  href="/contact"
+                  className={styles.mobileContactCta}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Write directly to us &rarr;
+                </a>
+              </div>
             </nav>
-          )}
-        </div>
+          </>
+        )}
       </header>
 
       {/* Centered Atmospheric Hero Stage */}

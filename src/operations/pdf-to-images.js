@@ -93,10 +93,14 @@ export async function pdfToImages(pdfFile, options = {}) {
       let completedPages = 0;
       const totalPages = pageNumbers.length;
 
+      const shardBuffers = buckets.map((_, idx) =>
+        idx === buckets.length - 1 ? buffer : buffer.slice(0)
+      );
+
       const shardResults = await measureAsync('pdf-to-images', 'process', () =>
         Promise.all(
           buckets.map((bucketPages, idx) => {
-            const shardBuf = idx === 0 ? buffer : buffer.slice(0);
+            const shardBuf = shardBuffers[idx];
             return pool.run(
               'render-pdf-to-images',
               { buffer: shardBuf, options: { format, scale: boundedScale, quality, pageNumbers: bucketPages, skipZip: true }, baseName },

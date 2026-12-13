@@ -6,20 +6,20 @@
 
 .audienceSection {
   background-color: var(--ds-bg);
-  padding: clamp(4.75rem, 8vw, 7.5rem) 0;
+  padding: var(--ds-section-py, clamp(56px, 8vw, 110px)) 0;
   scroll-margin-top: 76px;
 }
 
 .container {
-  max-width: 1440px;
+  max-width: var(--ds-container-max, 1240px);
   margin: 0 auto;
-  padding-left: clamp(1.25rem, 3vw, 2.5rem);
-  padding-right: clamp(1.25rem, 3vw, 2.5rem);
+  padding-left: max(var(--ds-gutter, 16px), env(safe-area-inset-left));
+  padding-right: max(var(--ds-gutter, 16px), env(safe-area-inset-right));
 }
 
 .header {
-  max-width: 740px;
-  margin-bottom: clamp(2.5rem, 4.5vw, 3.5rem);
+  max-width: 680px;
+  margin-bottom: clamp(2rem, 4.5vw, 3.5rem);
 }
 
 .eyebrow {
@@ -36,28 +36,36 @@
 .heading {
   margin: 0 0 0.85rem;
   font-family: var(--font-sans);
-  font-size: clamp(2.1rem, 3.8vw, 3.25rem);
+  font-size: var(--ds-h2-size, clamp(1.75rem, 3.5vw + 0.5rem, 2.75rem));
   font-weight: 500;
-  line-height: 1.04;
-  letter-spacing: -0.038em;
+  line-height: 1.06;
+  letter-spacing: -0.036em;
+  text-wrap: balance;
   color: var(--ds-text-primary);
 }
 
 .subcopy {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 1.05rem;
+  font-size: clamp(1rem, 1.2vw, 1.05rem);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ds-text-secondary);
   max-width: 54ch;
 }
 
-/* Surface-Stepped Two-Column Panels (Light Surface in Light, Lifted Dark in Dark) */
+/* Surface-Stepped Cards: 1 column below md, 2 columns from md up */
 .panelsGroup {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .panelsGroup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
 }
 
 .panel {
@@ -68,7 +76,7 @@
   background-color: var(--ds-surface-soft);
   border: 1px solid var(--ds-border-subtle);
   border-radius: 16px;
-  padding: clamp(2.25rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
   transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
@@ -76,19 +84,21 @@
   background-color: var(--ds-surface);
 }
 
-.panel:hover {
-  border-color: var(--ds-accent-ink);
+@media (hover: hover) {
+  .panel:hover {
+    border-color: var(--ds-accent-ink);
+  }
 }
 
 .panelIndex {
   font-family: var(--font-sans);
-  font-size: clamp(2.25rem, 3.4vw, 3.25rem);
+  font-size: clamp(2rem, 3.4vw, 3.25rem);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--ds-accent-ink);
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.15rem;
 }
 
 .panelLabel {
@@ -104,10 +114,11 @@
 .panelHeading {
   margin: 0 0 0.75rem;
   font-family: var(--font-sans);
-  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-size: clamp(1.4rem, 2.2vw, 2rem);
   font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.025em;
+  text-wrap: balance;
   color: var(--ds-text-primary);
 }
 
@@ -116,32 +127,9 @@
   font-family: var(--font-sans);
   font-size: 1rem;
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--ds-text-secondary);
   max-width: 44ch;
-}
-
-/* Responsive Breakpoints */
-@media (max-width: 768px) {
-  .container {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-  }
-
-  .panelsGroup {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-}
-
-@media (max-width: 540px) {
-  .audienceSection {
-    padding: 3.5rem 0;
-  }
-
-  .panel {
-    padding: 1.75rem 1.35rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

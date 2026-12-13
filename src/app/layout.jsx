@@ -6,6 +6,12 @@ import { SvgSprite } from '@/components/common/icon.jsx';
 import { RuntimePerfBootstrap } from '@/components/common/runtime-perf-bootstrap.jsx';
 import styles from './layout.module.css';
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export const metadata = {
   metadataBase: new URL(SITE_CONFIG.canonicalUrl),
   title: 'DevSaathi Labs',

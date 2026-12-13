@@ -86,6 +86,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 44px;
+  width: 100%;
   padding: 0.7rem 1.35rem;
   border-radius: 8px;
   background-color: var(--ds-cobalt-blue);
@@ -98,8 +99,10 @@
   transition: background-color 0.16s ease;
 }
 
-.ctaButton:hover {
-  background-color: var(--ds-primary-hover);
+@media (hover: hover) {
+  .ctaButton:hover {
+    background-color: var(--ds-primary-hover);
+  }
 }
 
 .ctaButton:focus-visible {
@@ -110,7 +113,9 @@
 .statusNotice {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
+  width: 100%;
   padding: 0.65rem 1.15rem;
   border-radius: 8px;
   background-color: var(--ds-surface-soft);
@@ -123,11 +128,11 @@
   user-select: none;
 }
 
-@media (max-width: 640px) {
+@media (min-width: 480px) {
   .ctaButton,
   .statusNotice {
-    width: 100%;
-    justify-content: center;
+    width: auto;
+    justify-content: flex-start;
   }
 }
 

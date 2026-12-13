@@ -42,8 +42,30 @@
   transition: color 0.18s ease;
 }
 
-.optionBtn:hover {
-  color: var(--ds-white);
+@media (max-width: 1023px), (pointer: coarse) {
+  .radiogroup {
+    --ts-gap: 8px;
+    gap: var(--ts-gap);
+    padding: 3px;
+  }
+
+  .activeIndicator {
+    top: 3px;
+    left: 3px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .optionBtn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (hover: hover) {
+  .optionBtn:hover {
+    color: var(--ds-white);
+  }
 }
 
 .optionBtn:focus-visible {
@@ -72,8 +94,10 @@
   color: var(--ds-text-secondary);
 }
 
-:global(html[data-theme='light']) .optionBtn:hover {
-  color: var(--ds-black);
+@media (hover: hover) {
+  :global(html[data-theme='light']) .optionBtn:hover {
+    color: var(--ds-black);
+  }
 }
 
 :global(html[data-theme='light']) .optionActive,

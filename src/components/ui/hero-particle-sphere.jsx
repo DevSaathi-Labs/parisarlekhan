@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-const DOT_COUNT = 540;
+const DESKTOP_DOT_COUNT = 540;
+const MOBILE_DOT_COUNT = 160;
+
+function isLowPowerOrReducedMotion() {
+  if (typeof window === 'undefined') return true;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  if (typeof navigator !== 'undefined') {
+    if (navigator.connection?.saveData) return true;
+    if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2) return true;
+    if (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2) return true;
+  }
+  return false;
+}
 
 function buildFibonacciSphere(count) {
   const points = [];
@@ -32,9 +44,30 @@ function buildFibonacciSphere(count) {
 export function HeroParticleSphere({ className = '' }) {
   const canvasRef = useRef(null);
   const [mounted, setMounted] = useState(false);
+  const [disabled, setDisabled] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    if (isLowPowerOrReducedMotion()) {
+      setDisabled(true);
+      return undefined;
+    }
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setMounted(true);
+    };
+    let idleId;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(activate, { timeout: 600 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback?.(idleId);
+      };
+    }
+    idleId = window.setTimeout(activate, 180);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(idleId);
+    };
   }, []);
 
   useEffect(() => {
@@ -44,8 +77,15 @@ export function HeroParticleSphere({ className = '' }) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
-    const points = buildFibonacciSphere(DOT_COUNT);
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isLowPowerOrReducedMotion()) {
+      setDisabled(true);
+      return undefined;
+    }
+
+    let points = buildFibonacciSphere(window.innerWidth < 768 ? MOBILE_DOT_COUNT : DESKTOP_DOT_COUNT);
+    let currentIsMobile = window.innerWidth < 768;
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const hoverCapable = window.matchMedia('(hover: hover)').matches;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -61,7 +101,14 @@ export function HeroParticleSphere({ className = '' }) {
       const rect = parent.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width));
       height = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const isMobile = width < 768;
+      if (isMobile !== currentIsMobile) {
+        currentIsMobile = isMobile;
+        points = buildFibonacciSphere(isMobile ? MOBILE_DOT_COUNT : DESKTOP_DOT_COUNT);
+      }
+      dpr = isMobile
+        ? Math.min(window.devicePixelRatio || 1, 1.25)
+        : Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -138,10 +185,6 @@ export function HeroParticleSphere({ className = '' }) {
     let angleY = 0.4;
     let angleX = 0.22;
 
-    if (reducedMotion) {
-      drawFrame(angleY, angleX);
-    }
-
     const onPointerMove = (event) => {
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -150,20 +193,29 @@ export function HeroParticleSphere({ className = '' }) {
     };
 
     const tick = () => {
-      if (!visible || reducedMotion) return;
+      if (!visible) return;
       angleY += 0.0024 + pointerX * 0.004;
       angleX += (0.22 + pointerY - angleX) * 0.03;
       drawFrame(angleY, angleX);
       rafId = window.requestAnimationFrame(tick);
     };
 
-    if (!reducedMotion) {
-      rafId = window.requestAnimationFrame(tick);
+    rafId = window.requestAnimationFrame(tick);
+
+    const onMotionChange = (event) => {
+      if (event.matches) {
+        window.cancelAnimationFrame(rafId);
+        setDisabled(true);
+      }
+    };
+
+    if (typeof motionQuery.addEventListener === 'function') {
+      motionQuery.addEventListener('change', onMotionChange);
     }
 
     const themeObserver = new MutationObserver(() => {
       theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-      if (reducedMotion || !visible) {
+      if (!visible) {
         drawFrame(angleY, angleX);
       }
     });
@@ -177,7 +229,7 @@ export function HeroParticleSphere({ className = '' }) {
         ? new IntersectionObserver(
             ([entry]) => {
               visible = Boolean(entry && entry.isIntersecting);
-              if (visible && !reducedMotion) {
+              if (visible) {
                 window.cancelAnimationFrame(rafId);
                 rafId = window.requestAnimationFrame(tick);
               }
@@ -191,18 +243,25 @@ export function HeroParticleSphere({ className = '' }) {
     }
 
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    if (hoverCapable) {
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      if (typeof motionQuery.removeEventListener === 'function') {
+        motionQuery.removeEventListener('change', onMotionChange);
+      }
       themeObserver.disconnect();
       if (intersectionObserver) intersectionObserver.disconnect();
       window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onPointerMove);
+      if (hoverCapable) {
+        window.removeEventListener('pointermove', onPointerMove);
+      }
     };
-  }, [mounted]);
+  }, [mounted, disabled]);
 
-  if (!mounted) return null;
+  if (!mounted || disabled) return null;
 
   return <canvas ref={canvasRef} className={className} aria-hidden="true" />;
 }

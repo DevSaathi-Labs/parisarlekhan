@@ -120,7 +120,7 @@ export function ThemeSwitcher() {
     >
       <span
         className={styles.activeIndicator}
-        style={{ transform: `translateX(${activeIndex * 100}%)` }}
+        style={{ transform: `translateX(calc(${activeIndex} * (100% + var(--ts-gap, 0px))))` }}
         aria-hidden="true"
       />
       {THEME_OPTIONS.map((option) => {
