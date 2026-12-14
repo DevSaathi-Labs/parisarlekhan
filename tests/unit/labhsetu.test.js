@@ -209,14 +209,15 @@ describe('Studo — 15 Categories, Data Model, Trust Labels, India-First & Candi
 
   it('validates historical student-offer migrations 0006 and 0007 preserve unpublished candidate invariant and real SQL view counts', () => {
     const schemaSql = fs.readFileSync(
-      path.resolve(process.cwd(), 'supabase/migrations/0006_labhsetu_schema_and_categories.sql'),
+      path.resolve(process.cwd(), 'supabase/migrations/20261212134240_0006_labhsetu_schema_and_categories.sql'),
       'utf8',
     );
-    const seedSql = fs
-      .readFileSync(
-        path.resolve(process.cwd(), 'supabase/migrations/0007_labhsetu_seed_candidates.sql'),
-        'utf8',
-      )
+    const seedSql = [
+      'supabase/migrations/20261212134805_0007a_brands_and_proc.sql',
+      'supabase/migrations/20261212140228_0007b_seed_candidate_offers.sql',
+    ]
+      .map((rel) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8'))
+      .join('\n')
       .replace(/\r\n/g, '\n');
 
     for (const cat of STUDO_CATEGORIES) {
@@ -233,10 +234,13 @@ describe('Studo — 15 Categories, Data Model, Trust Labels, India-First & Candi
     expect(seedSql).toContain('apple-music-tv-student-india');
     expect(seedSql).toContain('indigo-student-fare-india');
 
-    const remediationSql = fs.readFileSync(
-      path.resolve(process.cwd(), 'supabase/migrations/0008_labhsetu_remediation_and_missing_offers.sql'),
-      'utf8',
-    );
+    const remediationSql = [
+      'supabase/migrations/20261212140305_0008a_brands_and_remediation.sql',
+      'supabase/migrations/20261212140445_0008b_proc_import_v2.sql',
+      'supabase/migrations/20261212140604_0008c_seed_v2_and_countries.sql',
+    ]
+      .map((rel) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8'))
+      .join('\n');
     expect(remediationSql).not.toContain("'ACTIVE'");
     expect(remediationSql).toContain("review_status = 'EXPIRED'");
     expect(remediationSql).toContain('spotify-student-india');

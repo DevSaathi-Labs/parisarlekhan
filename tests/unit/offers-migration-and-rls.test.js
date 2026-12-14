@@ -9,14 +9,21 @@ function readMigration(filename) {
 }
 
 describe('Phase 1 — SQL Migrations, Constraints, Indexes & RLS Policies', () => {
-  const schemaSql = readMigration('0001_student_offers_schema.sql');
-  const rlsSql = readMigration('0002_student_offers_rls.sql');
-  const seedSql = readMigration('0003_seed_categories.sql');
-  const phase3Sql = readMigration('0004_phase3_verification_workflow.sql');
-  const phase4Sql = readMigration('0005_phase4_trust_and_rechecks.sql');
-  const labhsetuSchemaSql = readMigration('0006_labhsetu_schema_and_categories.sql');
-  const labhsetuSeedSql = readMigration('0007_labhsetu_seed_candidates.sql');
-  const labhsetuRemediationSql = readMigration('0008_labhsetu_remediation_and_missing_offers.sql');
+  const schemaSql = readMigration('20261212133937_0001_student_offers_schema.sql');
+  const rlsSql = readMigration('20261212134042_0002_student_offers_rls.sql');
+  const seedSql = readMigration('20261212134122_0003_seed_categories.sql');
+  const phase3Sql = readMigration('20261212134144_0004_phase3_verification_workflow.sql');
+  const phase4Sql = readMigration('20261212134206_0005_phase4_trust_and_rechecks.sql');
+  const labhsetuSchemaSql = readMigration('20261212134240_0006_labhsetu_schema_and_categories.sql');
+  const labhsetuSeedSql = [
+    readMigration('20261212134805_0007a_brands_and_proc.sql'),
+    readMigration('20261212140228_0007b_seed_candidate_offers.sql'),
+  ].join('\n');
+  const labhsetuRemediationSql = [
+    readMigration('20261212140305_0008a_brands_and_remediation.sql'),
+    readMigration('20261212140445_0008b_proc_import_v2.sql'),
+    readMigration('20261212140604_0008c_seed_v2_and_countries.sql'),
+  ].join('\n');
 
   const expectedTables = [
     'brands',

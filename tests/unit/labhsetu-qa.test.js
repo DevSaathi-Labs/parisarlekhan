@@ -17,14 +17,19 @@ import { OfferDetailClient } from '@/components/offers/offer-detail-client.jsx';
 
 describe('Studo Senior QA & Data-Quality Suite', () => {
   it('validates 0007 + 0008 SQL records: 154 unique offers, fixed 404 URLs, zero hyperbole, and strict renewal honesty', () => {
-    const sql7 = fs.readFileSync(
-      path.resolve(process.cwd(), 'supabase/migrations/0007_labhsetu_seed_candidates.sql'),
-      'utf8',
-    );
-    const sql8 = fs.readFileSync(
-      path.resolve(process.cwd(), 'supabase/migrations/0008_labhsetu_remediation_and_missing_offers.sql'),
-      'utf8',
-    );
+    const sql7 = [
+      'supabase/migrations/20261212134805_0007a_brands_and_proc.sql',
+      'supabase/migrations/20261212140228_0007b_seed_candidate_offers.sql',
+    ]
+      .map((rel) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8'))
+      .join('\n');
+    const sql8 = [
+      'supabase/migrations/20261212140305_0008a_brands_and_remediation.sql',
+      'supabase/migrations/20261212140445_0008b_proc_import_v2.sql',
+      'supabase/migrations/20261212140604_0008c_seed_v2_and_countries.sql',
+    ]
+      .map((rel) => fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8'))
+      .join('\n');
 
     const slugs7 = [...sql7.matchAll(/CALL import_candidate\('([^']+)'/g)].map((m) => m[1]);
     const slugs8 = [...sql8.matchAll(/CALL import_candidate_v2\(\s*'([^']+)'/g)].map((m) => m[1]);
