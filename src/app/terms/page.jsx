@@ -1,9 +1,12 @@
+{/* TODO: legal review */}
+import Link from 'next/link';
 import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import styles from '../static-page.module.css';
 
 export const metadata = buildPageMetadata({
-  title: 'Terms of Service',
-  description: 'Review the Terms of Service governing your use of DevSaathi Labs and ParisarLekhan client-side browser PDF utilities.',
+  title: 'Terms of Service — DevSaathi Labs',
+  description:
+    'Review the DevSaathi Labs Terms of Service for our parent website and product-specific terms for Parisar Lekhan and Studo.',
   path: '/terms',
 });
 
@@ -11,45 +14,63 @@ export default function TermsPage() {
   return (
     <article className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.pill}>Terms of Use</div>
+        <div className={styles.pill}>DevSaathi Labs · Terms</div>
         <h1 className={styles.title}>Terms of Service</h1>
         <p className={styles.subtitle}>
-          Guidelines and terms governing your use of the ParisarLekhan website and browser tools.
+          Last updated: 2026-12-14. General terms for DevSaathi Labs websites and products.
         </p>
       </header>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>1. Nature of the Service</h2>
+        <h2 className={styles.sectionTitle}>1. Scope &amp; Product Terms</h2>
         <p className={styles.paragraph}>
-          ParisarLekhan provides browser-based, client-side document processing tools (including PDF merging, splitting, reordering, resizing, and conversion). All document parsing, manipulation, and output generation execute solely within your browser using local device memory.
+          These terms apply to the DevSaathi Labs website. Product-specific rules also apply when you use our individual tools:
+        </p>
+        <ul className={styles.bulletList}>
+          <li>
+            <Link href="/tools/terms" className={styles.inlineLink}>
+              Parisar Lekhan Terms
+            </Link>{' '}
+            — browser-side PDF utilities and Smart Assignment.
+          </li>
+          <li>
+            <Link href="/offers/terms" className={styles.inlineLink}>
+              Studo Terms
+            </Link>{' '}
+            — student-offer discovery directory and external provider links.
+          </li>
+        </ul>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>2. Acceptable Use</h2>
+        <p className={styles.paragraph}>
+          You agree to use DevSaathi Labs websites lawfully and not to attempt automated abuse, unauthorized access, or disruption of hosting infrastructure.
         </p>
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>2. User Responsibility &amp; Input Ownership</h2>
+        <h2 className={styles.sectionTitle}>3. Disclaimer &amp; Governing Law</h2>
         <p className={styles.paragraph}>
-          You retain full ownership, copyright, and responsibility for all files and content processed using ParisarLekhan. Because the platform does not transmit, store, or inspect your documents, you are solely responsible for ensuring you have the legal right to view, modify, merge, or convert the documents you supply.
+          All DevSaathi Labs websites and tools are provided on an &ldquo;AS IS&rdquo; and &ldquo;AS AVAILABLE&rdquo; basis without warranties of any kind. [TO CONFIRM: legal entity name and governing jurisdiction]
         </p>
       </section>
 
       <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>3. Local Memory &amp; Platform Boundaries</h2>
+        <h2 className={styles.sectionTitle}>4. Contact</h2>
         <p className={styles.paragraph}>
-          To maintain browser responsiveness and prevent memory crashes, ParisarLekhan enforces local processing thresholds (e.g. 50 MB per file, 100 MB combined batch, and 300 pages per document). You acknowledge that browser memory is governed by your device hardware and operating system constraints.
-        </p>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>4. Disclaimer of Warranty</h2>
-        <p className={styles.paragraph}>
-          ParisarLekhan is provided on an &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; basis without warranties of any kind, whether express or implied. While tools are engineered with defensive validation and immutability checks, we do not warrant that operation will be uninterrupted, error-free, or compatible with corrupt or non-standard third-party PDF files. Always maintain original backups of your critical documents.
-        </p>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={styles.sectionTitle}>5. Contact &amp; Inquiries</h2>
-        <p className={styles.paragraph}>
-          Questions or inquiries regarding these terms may be directed through our <a href="/contact" className={styles.inlineLink}>contact page</a> or sent to <code>{SITE_CONFIG.supportEmail}</code>.
+          Questions about these terms may be sent to{' '}
+          <a
+            href={`mailto:${SITE_CONFIG.supportEmail}?subject=${encodeURIComponent('[DevSaathi Labs] ')}`}
+            className={styles.inlineLink}
+          >
+            {SITE_CONFIG.supportEmail}
+          </a>{' '}
+          or via our{' '}
+          <Link href="/contact" className={styles.inlineLink}>
+            contact page
+          </Link>
+          .
         </p>
       </section>
     </article>

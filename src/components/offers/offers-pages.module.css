@@ -36,13 +36,11 @@
 
 .heroBand {
   background-color: var(--ds-bg);
-  border-bottom: 1px solid var(--ds-border-subtle);
   padding: clamp(1.75rem, 3vw, 2.35rem) 0 0;
 }
 
 .heroBandPlain {
   background-color: var(--ds-bg);
-  border-bottom: 1px solid var(--ds-border-subtle);
   padding: clamp(1.75rem, 3vw, 2.35rem) 0;
 }
 
@@ -104,8 +102,21 @@
 }
 
 /* Primary Search Field */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .searchBarForm {
   width: 100%;
+  max-width: 640px;
 }
 
 .searchFieldWrap {
@@ -117,52 +128,79 @@
 
 .searchIcon {
   position: absolute;
-  left: 0.95rem;
+  left: 14px;
   color: var(--ds-text-secondary);
   pointer-events: none;
 }
 
 .textInput {
   width: 100%;
-  min-height: 46px;
+  height: 44px;
+  min-height: 44px;
   font-family: inherit;
-  font-size: 0.95rem;
-  padding: 0.625rem 2.75rem 0.625rem 2.65rem;
+  font-size: 0.9375rem;
+  padding: 0 44px;
   border: 1px solid var(--ds-border);
   border-radius: 8px;
-  background-color: var(--ds-surface);
+  background-color: var(--ds-surface-soft);
   color: var(--ds-text-primary);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textInput::-webkit-search-decoration,
+.textInput::-webkit-search-cancel-button,
+.textInput::-webkit-search-results-button,
+.textInput::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .textInput::placeholder {
   color: var(--ds-text-secondary);
 }
 
-.searchHint {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--ds-text-secondary);
+.searchShortcutBadge {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .searchShortcutBadge {
+    position: absolute;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    border: 1px solid var(--ds-border);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--ds-text-secondary);
+    pointer-events: none;
+  }
 }
 
 .clearSearchBtn {
   position: absolute;
-  right: 0.55rem;
+  right: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: none;
-  border-radius: 6px;
-  background-color: var(--ds-surface-soft);
+  border-radius: 9999px;
+  background-color: transparent;
   color: var(--ds-text-secondary);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .clearSearchBtn:hover {
-  background-color: var(--ds-surface-blue);
-  color: var(--ds-accent-ink);
+  background-color: var(--ds-surface);
+  color: var(--ds-text-primary);
 }
 
 .clearSearchBtn:focus-visible {
@@ -378,8 +416,8 @@
 .selectInput:focus,
 .textareaInput:focus {
   outline: none;
-  border-color: var(--ds-focus-ring);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-cobalt-blue) 18%, transparent);
+  border-color: var(--ds-cobalt-blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ds-cobalt-blue) 25%, transparent);
 }
 
 /* Results Area & Toolbar */
@@ -571,11 +609,11 @@
   gap: 0.65rem;
 }
 
-/* Offer Cards Grid (3 -> 2 -> 1) */
+/* Offer Cards Grid (auto-fill 320px: 3 cols desktop, 2 tablet, 1 mobile) */
 .offersGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -622,21 +660,122 @@
 }
 
 /* Pagination */
-.paginationBar {
+.paginationNav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-  padding-top: 1.15rem;
-  border-top: 1px solid var(--ds-border-subtle);
+  justify-content: center;
+  gap: 8px;
+  margin-top: 40px;
+  margin-bottom: 64px;
 }
 
-.pageIndicator {
-  font-size: 0.84rem;
+.paginationDesktopList {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .paginationDesktopList {
+    display: inline-flex;
+  }
+}
+
+.paginationMobileIndicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  padding: 0 8px;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ds-text-secondary);
+}
+
+@media (min-width: 640px) {
+  .paginationMobileIndicator {
+    display: none;
+  }
+}
+
+.paginationBtn,
+.paginationPage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  user-select: none;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.paginationBtn {
+  background-color: transparent;
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+}
+
+.paginationBtn:hover:not(:disabled) {
+  background-color: var(--ds-surface-soft);
+  color: var(--ds-text);
+}
+
+.paginationBtnDisabled,
+.paginationBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.paginationBtnDisabled:hover,
+.paginationBtn:disabled:hover {
+  background-color: transparent;
+  color: var(--ds-text-secondary);
+}
+
+.paginationPage {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--ds-text-secondary);
+  cursor: pointer;
+}
+
+.paginationPage:hover {
+  background-color: var(--ds-surface-soft);
+  color: var(--ds-text);
+}
+
+.paginationPageActive,
+.paginationPageActive:hover {
+  background-color: var(--ds-cobalt-blue);
+  border-color: var(--ds-cobalt-blue);
+  color: var(--ds-white);
+}
+
+.paginationBtn:focus-visible,
+.paginationPage:focus-visible {
+  outline: 2px solid var(--ds-cobalt-blue);
+  outline-offset: 2px;
+}
+
+.paginationEllipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 40px;
+  font-size: 0.875rem;
+  color: var(--ds-text-secondary);
+  user-select: none;
+}
+
+.resultsGridAnchor {
+  outline: none;
 }
 
 /* Buttons & Links */
@@ -717,6 +856,21 @@
 }
 
 /* Empty & Error States */
+.emptySearchPlain {
+  padding: 3rem 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.emptySearchText {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--ds-text-secondary);
+}
+
 .statePanel {
   background-color: var(--ds-surface);
   border: 1px solid var(--ds-border);

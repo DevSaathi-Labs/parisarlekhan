@@ -334,6 +334,10 @@
   background: transparent;
 }
 
+.headerSpacer {
+  height: calc(max(0.85rem, env(safe-area-inset-top)) + 48px + 0.85rem);
+}
+
 .headerContainer {
   max-width: var(--ds-container-max, 1240px);
   margin: 0 auto;
@@ -370,7 +374,7 @@
 }
 
 .headerScrolled .brandLink {
-  background-color: rgba(6, 8, 13, 0.88);
+  background-color: rgba(0, 0, 0, 0.88);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -426,7 +430,7 @@
   gap: 0.5rem;
   padding: 0.35rem 0.5rem 0.35rem 1.1rem;
   border-radius: 9999px;
-  background-color: rgba(10, 13, 20, 0.72);
+  background-color: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.1);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -434,7 +438,7 @@
 }
 
 .headerScrolled .navPillBar {
-  background-color: rgba(6, 8, 13, 0.9);
+  background-color: rgba(0, 0, 0, 0.9);
   border-color: rgba(255, 255, 255, 0.14);
 }
 
@@ -501,7 +505,7 @@
 }
 
 .headerScrolled .mobileMenuToggle {
-  background-color: rgba(6, 8, 13, 0.92);
+  background-color: rgba(0, 0, 0, 0.92);
   border-color: rgba(255, 255, 255, 0.16);
 }
 
@@ -517,7 +521,7 @@
   min-width: 44px;
   min-height: 44px;
   border-radius: 8px;
-  background-color: rgba(10, 13, 20, 0.78);
+  background-color: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: var(--ds-brand-white);
   cursor: pointer;
@@ -552,7 +556,7 @@
   right: max(var(--ds-gutter, 16px), env(safe-area-inset-right));
   max-height: calc(100dvh - max(0.85rem, env(safe-area-inset-top)) - 44px - 1.75rem);
   overflow-y: auto;
-  background-color: rgba(6, 8, 13, 0.98);
+  background-color: rgba(0, 0, 0, 0.98);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 16px;
   padding: 1rem;
@@ -585,7 +589,7 @@
 
 @media (hover: hover) {
   .mobileNavLink:hover {
-    background-color: #0A0D14;
+    background-color: rgba(255, 255, 255, 0.06);
     color: var(--ds-brand-white);
   }
 }

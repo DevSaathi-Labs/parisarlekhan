@@ -100,7 +100,7 @@ export function RuntimePerfBootstrap() {
         gap: '0.75rem',
         padding: '0.75rem 1rem',
         borderRadius: '0.5rem',
-        background: '#0b1020',
+        background: 'var(--ds-surface, #0E0E10)',
         color: '#ffffff',
         border: '1px solid #315eff',
         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',

@@ -22,6 +22,12 @@ export default function sitemap() {
     '/privacy',
     '/terms',
     '/contact',
+    '/tools/privacy',
+    '/tools/terms',
+    '/tools/contact',
+    '/offers/privacy',
+    '/offers/terms',
+    '/offers/contact',
     '/feedback',
   ].map((route) => ({
     url: `${baseUrl}${route}`,

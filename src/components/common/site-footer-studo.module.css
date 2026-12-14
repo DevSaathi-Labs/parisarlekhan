@@ -1,18 +1,18 @@
 .studoFooter {
-  background-color: var(--ds-surface);
-  border-top: 1px solid var(--ds-border-subtle);
+  background-color: var(--ds-bg);
   color: var(--ds-text-primary);
-  padding: 2rem 0;
+  padding: 2.25rem 0;
   margin-top: auto;
 }
 
 .container {
-  max-width: 1280px;
+  max-width: var(--ds-container-max, 1240px);
   width: 100%;
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1.25rem 2rem;
@@ -21,49 +21,22 @@
 .identityBlock {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 6px;
+  min-width: 0;
 }
 
-.brandRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.logo {
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  display: block;
-  object-fit: cover;
-}
-
-.brandName {
-  font-size: 0.96rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ds-text-primary);
-}
-
-.attribution {
-  font-size: 0.8rem;
-  color: var(--ds-text-secondary);
-}
-
-.attributionLink {
-  color: var(--ds-accent-ink);
+.copyright {
+  margin: 0;
+  font-size: 0.8125rem;
   font-weight: 500;
-  text-decoration: none;
-}
-
-.attributionLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: var(--ds-text-secondary);
+  line-height: 1.5;
 }
 
 .statement {
   margin: 0;
-  font-size: 0.85rem;
+  max-width: 560px;
+  font-size: 0.78rem;
   color: var(--ds-text-secondary);
   line-height: 1.5;
 }
@@ -72,11 +45,11 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1.25rem;
+  gap: 12px 24px;
 }
 
 .footerLink {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 500;
   color: var(--ds-text-secondary);
   text-decoration: none;
@@ -84,20 +57,29 @@
 }
 
 .footerLink:hover {
-  color: var(--ds-accent-ink);
+  color: var(--ds-text-primary);
 }
 
-.footerLink:focus-visible,
-.attributionLink:focus-visible {
+.footerLinkActive {
+  color: var(--ds-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.footerLink:focus-visible {
   outline: 2px solid var(--ds-focus-ring);
   outline-offset: 3px;
   border-radius: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 639px) {
   .container {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .linksNav {
+    order: -1;
   }
 }
 

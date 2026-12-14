@@ -133,11 +133,11 @@
   color-scheme: light;
 }
 
-/* Dark theme tokens (default appearance matching landing page obsidian & cobalt palette) */
+/* Dark theme tokens (pure #000000 page/section background + neutral elevated surfaces) */
 html[data-theme='dark'] {
   --ds-bg: var(--ds-black);
-  --ds-surface: #0A0D14;
-  --ds-surface-soft: #06080D;
+  --ds-surface: #0E0E10;
+  --ds-surface-soft: var(--ds-bg);
   --ds-surface-blue: rgba(0, 66, 255, 0.16);
   --ds-text-primary: var(--ds-white);
   --ds-text-secondary: #AAB4C8;
@@ -152,7 +152,7 @@ html[data-theme='dark'] {
   --ds-focus-ring: #6B92FF;
 
   --color-slate-900: var(--ds-white);
-  --color-slate-800: #0A0D14;
+  --color-slate-800: #0E0E10;
   --color-slate-700: #AAB4C8;
   --color-cobalt: #6B92FF;
   --color-accent: #6B92FF;

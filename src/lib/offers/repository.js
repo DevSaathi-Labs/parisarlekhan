@@ -224,12 +224,24 @@ export async function listPublicOffers(filters = {}, client = null) {
   const search = normalizeSearchTerms(filters.searchQuery || '');
   if (search) {
     query = query.or(
-      `name.ilike.%${search}%,provider_name.ilike.%${search}%,brand_name.ilike.%${search}%,benefit_details.ilike.%${search}%,description.ilike.%${search}%`,
+      `name.ilike.%${search}%,provider_name.ilike.%${search}%,brand_name.ilike.%${search}%,category_name.ilike.%${search}%,benefit_details.ilike.%${search}%,description.ilike.%${search}%`,
     );
   }
 
   const { data, error, count } = await query;
-  if (error) throw new Error(`Failed to fetch public offers: ${error.message}`);
+  if (error) {
+    if (
+      offset > 0 &&
+      (error.code === 'PGRST103' || /range not satisfiable/i.test(error.message || ''))
+    ) {
+      if (typeof count === 'number') {
+        return { items: [], total: count };
+      }
+      const fallback = await listPublicOffers({ ...filters, offset: 0 }, client);
+      return { items: [], total: fallback.total };
+    }
+    throw new Error(`Failed to fetch public offers: ${error.message}`);
+  }
 
   const nowMs = Date.now();
   const safeItems = (data || []).filter((row) => {

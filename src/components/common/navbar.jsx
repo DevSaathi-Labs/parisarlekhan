@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from './icon.jsx';
+import { CompanyHeader } from './company-header.jsx';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher.jsx';
 import { SITE_CONFIG } from '@/config/site.js';
+import { resolveRouteProduct } from '@/lib/route-product.js';
 import styles from './navbar.module.css';
 
 /**
@@ -49,7 +51,12 @@ export function Navbar() {
     return null;
   }
 
-  const isOffersContext = pathname.startsWith('/offers');
+  const product = resolveRouteProduct(pathname);
+  if (product === 'company') {
+    return <CompanyHeader withSpacer />;
+  }
+
+  const isOffersContext = product === 'studo';
   const brandName = isOffersContext ? 'Studo' : SITE_CONFIG.name;
   const brandHomeHref = isOffersContext ? '/offers' : '/';
   const navItems = isOffersContext ? OFFERS_NAV_ITEMS : PRODUCT_NAV_ITEMS;

@@ -5,9 +5,13 @@
    ============================================================================ */
 
 .audienceSection {
-  background-color: var(--ds-bg);
+  background-color: transparent;
   padding: var(--ds-section-py, clamp(56px, 8vw, 110px)) 0;
   scroll-margin-top: 76px;
+}
+
+:global(html[data-theme='light']) .audienceSection {
+  background-color: var(--ds-bg);
 }
 
 .container {
@@ -81,7 +85,7 @@
 }
 
 :global(html[data-theme='dark']) .panel {
-  background-color: var(--ds-surface);
+  background-color: rgba(255, 255, 255, 0.03);
 }
 
 @media (hover: hover) {

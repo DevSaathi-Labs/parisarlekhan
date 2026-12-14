@@ -16,9 +16,17 @@ import { isSupabaseConfigured } from '@/lib/supabase/client.js';
 import { listPublicCategories, listPublicOffers } from '@/lib/offers/repository.js';
 import { formatOfferType } from '@/lib/offers/formatters.js';
 import { OfferCard } from '@/components/offers/offer-card.jsx';
+import { OffersPagination } from '@/components/offers/offers-pagination.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
 const PAGE_LIMIT = 24;
+
+function parsePageParam(rawValue) {
+  if (!rawValue) return 1;
+  const parsed = Number.parseInt(String(rawValue), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return parsed;
+}
 
 const SORT_LABELS = Object.freeze({
   recently_checked: 'Recently checked',
@@ -175,6 +183,7 @@ export function OffersDirectoryClient({
   const initialSort = OFFER_SORT_OPTIONS.includes(searchParams?.get('sort'))
     ? searchParams.get('sort')
     : 'recently_checked';
+  const initialPage = parsePageParam(searchParams?.get('page'));
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
@@ -184,8 +193,14 @@ export function OffersDirectoryClient({
   const [selectedEligibility, setSelectedEligibility] = useState(initialEligibility);
   const [selectedVerification, setSelectedVerification] = useState(initialVerification);
   const [sortBy, setSortBy] = useState(initialSort);
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pageIndex, setPageIndex] = useState(initialPage - 1);
   const categoryRailRef = useRef(null);
+  const resultsGridRef = useRef(null);
+  const searchInputRef = useRef(null);
+  const shouldFocusGridRef = useRef(false);
+  const hasLoadedOnceRef = useRef(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const basePath = mode === 'category' ? '/offers/category' : '/offers/all';
 
   const scrollCategoryRail = (delta) => {
     if (categoryRailRef.current && typeof categoryRailRef.current.scrollBy === 'function') {
@@ -212,13 +227,117 @@ export function OffersDirectoryClient({
   const [error, setError] = useState(null);
   const [configured, setConfigured] = useState(true);
 
+  const buildOffersHref = useCallback(
+    (targetPage = 1) => {
+      const params = new URLSearchParams(
+        typeof window !== 'undefined' ? window.location.search : searchParams?.toString() || '',
+      );
+      if (debouncedQuery.trim()) {
+        params.set('q', debouncedQuery.trim());
+      } else {
+        params.delete('q');
+      }
+      if (mode === 'category') {
+        if (selectedCategory !== 'all') params.set('slug', selectedCategory);
+        else params.delete('slug');
+        params.delete('category');
+      } else {
+        if (selectedCategory !== 'all') params.set('category', selectedCategory);
+        else params.delete('category');
+      }
+      if (selectedCountry && selectedCountry !== STUDO_BRAND.defaultCountry) {
+        params.set('country', selectedCountry);
+      } else {
+        params.delete('country');
+      }
+      if (selectedOfferType !== 'all') params.set('offerType', selectedOfferType);
+      else params.delete('offerType');
+      if (selectedEligibility !== 'all') params.set('mode', selectedEligibility);
+      else params.delete('mode');
+      if (selectedVerification !== 'all') params.set('verify', selectedVerification);
+      else params.delete('verify');
+      if (sortBy !== 'recently_checked') params.set('sort', sortBy);
+      else params.delete('sort');
+
+      if (targetPage > 1) {
+        params.set('page', String(targetPage));
+      } else {
+        params.delete('page');
+      }
+      const qs = params.toString();
+      return qs ? `${basePath}?${qs}` : basePath;
+    },
+    [
+      basePath,
+      debouncedQuery,
+      mode,
+      searchParams,
+      selectedCategory,
+      selectedCountry,
+      selectedEligibility,
+      selectedOfferType,
+      selectedVerification,
+      sortBy,
+    ],
+  );
+
+  const syncPageUrl = useCallback(
+    (targetPage, method = 'pushState') => {
+      if (typeof window === 'undefined' || !window.history?.[method]) return;
+      const nextUrl = buildOffersHref(targetPage);
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl !== currentUrl) {
+        window.history[method]({ page: targetPage }, '', nextUrl);
+      }
+    },
+    [buildOffersHref],
+  );
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-      setPageIndex(0);
-    }, 180);
+      setDebouncedQuery((prev) => {
+        if (prev !== searchQuery) {
+          setPageIndex(0);
+          if (typeof window !== 'undefined' && window.history?.replaceState) {
+            const params = new URLSearchParams(window.location.search);
+            const trimmed = searchQuery.trim();
+            if (trimmed) params.set('q', trimmed);
+            else params.delete('q');
+            params.delete('page');
+            const qs = params.toString();
+            const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+            window.history.replaceState(null, '', nextUrl);
+          }
+        }
+        return searchQuery;
+      });
+    }, 250);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  // Global "/" shortcut to focus search input when not typing in another field
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onGlobalKeyDown = (e) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target;
+      const tag = target?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (searchInputRef.current) {
+        e.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     const nextCat =
@@ -227,6 +346,7 @@ export function OffersDirectoryClient({
         : searchParams?.get('category') || 'all';
     const nextQ = searchParams?.get('q') || '';
     const nextCountry = searchParams?.get('country');
+    const nextPage = parsePageParam(searchParams?.get('page'));
     if (searchParams?.get('slug') || searchParams?.get('category')) {
       setSelectedCategory(nextCat);
     }
@@ -237,7 +357,30 @@ export function OffersDirectoryClient({
     if (nextCountry) {
       setSelectedCountry(nextCountry);
     }
+    setPageIndex(nextPage - 1);
   }, [mode, searchParams]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      setPageIndex(parsePageParam(params.get('page')) - 1);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (pageIndex === 0 && typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('page')) {
+        params.delete('page');
+        const qs = params.toString();
+        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        window.history.replaceState(null, '', nextUrl);
+      }
+    }
+  }, [pageIndex]);
 
   // Close mobile drawer on Escape
   useEffect(() => {
@@ -301,6 +444,7 @@ export function OffersDirectoryClient({
       );
       setOffers(offersRes.items || []);
       setTotal(offersRes.total || 0);
+      hasLoadedOnceRef.current = true;
     } catch {
       setError("Offers couldn't be loaded. Please try again.");
     } finally {
@@ -452,6 +596,41 @@ export function OffersDirectoryClient({
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_LIMIT));
+  const currentPage = pageIndex + 1;
+
+  useEffect(() => {
+    if (!loading && hasLoadedOnceRef.current && total > 0 && pageIndex + 1 > totalPages) {
+      setPageIndex(totalPages - 1);
+      syncPageUrl(totalPages, 'replaceState');
+    }
+  }, [loading, total, pageIndex, totalPages, syncPageUrl]);
+
+  useEffect(() => {
+    if (!loading && offers.length > 0 && shouldFocusGridRef.current && resultsGridRef.current) {
+      shouldFocusGridRef.current = false;
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      resultsGridRef.current.scrollIntoView({
+        behavior: reducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      if (typeof resultsGridRef.current.focus === 'function') {
+        resultsGridRef.current.focus({ preventScroll: true });
+      }
+    }
+  }, [loading, offers]);
+
+  const handlePageChange = useCallback(
+    (targetPage) => {
+      const clamped = Math.min(Math.max(1, targetPage), totalPages);
+      shouldFocusGridRef.current = true;
+      setPageIndex(clamped - 1);
+      syncPageUrl(clamped, 'pushState');
+    },
+    [totalPages, syncPageUrl],
+  );
 
   // Empty state resolution following exact Phase 10 messaging
   const getEmptyStateInfo = () => {
@@ -532,24 +711,65 @@ export function OffersDirectoryClient({
               <form
                 className={styles.searchBarForm}
                 role="search"
-                aria-label="Search student offers"
+                aria-label="Search offers"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setDebouncedQuery(searchQuery);
                   setPageIndex(0);
+                  if (typeof window !== 'undefined' && window.history?.replaceState) {
+                    const params = new URLSearchParams(window.location.search);
+                    const trimmed = searchQuery.trim();
+                    if (trimmed) params.set('q', trimmed);
+                    else params.delete('q');
+                    params.delete('page');
+                    const qs = params.toString();
+                    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+                    window.history.replaceState(null, '', nextUrl);
+                  }
                 }}
               >
                 <div className={styles.searchFieldWrap}>
+                  <label htmlFor="offers-search" className={styles.srOnly}>
+                    Search offers
+                  </label>
                   <Icon name="search" size={18} className={styles.searchIcon} />
                   <input
+                    ref={searchInputRef}
                     id="offers-search"
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search tools, companies or offers..."
-                    aria-label="Search tools, companies or offers"
+                    onFocus={() => setIsSearchFocused(true)}
+                    onBlur={() => setIsSearchFocused(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        if (searchQuery) {
+                          e.preventDefault();
+                          setSearchQuery('');
+                          setDebouncedQuery('');
+                          setPageIndex(0);
+                          if (typeof window !== 'undefined' && window.history?.replaceState) {
+                            const params = new URLSearchParams(window.location.search);
+                            params.delete('q');
+                            params.delete('page');
+                            const qs = params.toString();
+                            const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+                            window.history.replaceState(null, '', nextUrl);
+                          }
+                        } else {
+                          searchInputRef.current?.blur();
+                        }
+                      }
+                    }}
+                    placeholder="Search offers or companies"
+                    aria-controls="offers-results-grid"
                     className={styles.textInput}
                   />
+                  {!isSearchFocused && !searchQuery && (
+                    <kbd className={styles.searchShortcutBadge} aria-hidden="true">
+                      /
+                    </kbd>
+                  )}
                   {searchQuery && (
                     <button
                       type="button"
@@ -557,18 +777,24 @@ export function OffersDirectoryClient({
                         setSearchQuery('');
                         setDebouncedQuery('');
                         setPageIndex(0);
+                        if (typeof window !== 'undefined' && window.history?.replaceState) {
+                          const params = new URLSearchParams(window.location.search);
+                          params.delete('q');
+                          params.delete('page');
+                          const qs = params.toString();
+                          const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+                          window.history.replaceState(null, '', nextUrl);
+                        }
+                        searchInputRef.current?.focus();
                       }}
                       aria-label="Clear search"
                       className={styles.clearSearchBtn}
                     >
-                      <Icon name="close" size={15} />
+                      <Icon name="close" size={16} />
                     </button>
                   )}
                 </div>
               </form>
-              <p className={styles.searchHint}>
-                Official provider websites · Student verification handled directly by providers
-              </p>
             </div>
           </div>
 
@@ -687,10 +913,12 @@ export function OffersDirectoryClient({
             <div className={styles.resultsColumn}>
               <div className={styles.resultsToolbar}>
                 <div className={styles.toolbarTopRow}>
-                  <span className={styles.resultsCountText}>
+                  <span className={styles.resultsCountText} aria-live="polite">
                     {loading
-                      ? 'Loading active published offers...'
-                      : `Showing ${offers.length} of ${total} active offer${total === 1 ? '' : 's'} (${selectedCountry === 'ALL' ? 'All regions' : selectedCountry})`}
+                      ? 'Loading offers...'
+                      : `${total} ${total === 1 ? 'offer' : 'offers'}${
+                          debouncedQuery.trim() ? ` for "${debouncedQuery.trim()}"` : ''
+                        }`}
                   </span>
 
                   <div className={styles.toolbarControlsRow}>
@@ -783,45 +1011,56 @@ export function OffersDirectoryClient({
 
               {!loading && !error && offers.length > 0 && (
                 <>
-                  <div className={styles.offersGrid}>
+                  <div
+                    ref={resultsGridRef}
+                    tabIndex={-1}
+                    id="offers-results-grid"
+                    className={`${styles.offersGrid} ${styles.resultsGridAnchor}`}
+                  >
                     {offers.map((offer) => (
                       <OfferCard key={offer.id} offer={offer} />
                     ))}
                   </div>
 
-                  {total > PAGE_LIMIT && (
-                    <nav className={styles.paginationBar} aria-label="Offers pagination">
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        disabled={pageIndex === 0}
-                        onClick={() => {
-                          setPageIndex((p) => Math.max(0, p - 1));
-                          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      >
-                        &larr; Previous page
-                      </button>
-                      <span className={styles.pageIndicator}>
-                        Page {pageIndex + 1} of {totalPages}
-                      </span>
-                      <button
-                        type="button"
-                        className={styles.secondaryActionBtn}
-                        disabled={pageIndex + 1 >= totalPages}
-                        onClick={() => {
-                          setPageIndex((p) => p + 1);
-                          if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                      >
-                        Next page &rarr;
-                      </button>
-                    </nav>
-                  )}
+                  <OffersPagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    buildHref={buildOffersHref}
+                    onPageChange={handlePageChange}
+                  />
                 </>
               )}
 
               {!loading && !error && offers.length === 0 && (() => {
+                if (debouncedQuery.trim()) {
+                  return (
+                    <div className={styles.emptySearchPlain} role="status">
+                      <p className={styles.emptySearchText}>
+                        No offers match &ldquo;{debouncedQuery.trim()}&rdquo;.
+                      </p>
+                      <button
+                        type="button"
+                        className={styles.textClearBtn}
+                        onClick={() => {
+                          setSearchQuery('');
+                          setDebouncedQuery('');
+                          setPageIndex(0);
+                          if (typeof window !== 'undefined' && window.history?.replaceState) {
+                            const params = new URLSearchParams(window.location.search);
+                            params.delete('q');
+                            params.delete('page');
+                            const qs = params.toString();
+                            const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+                            window.history.replaceState(null, '', nextUrl);
+                          }
+                          searchInputRef.current?.focus();
+                        }}
+                      >
+                        Clear search
+                      </button>
+                    </div>
+                  );
+                }
                 const empty = getEmptyStateInfo();
                 return (
                   <div className={styles.statePanel} role="status">

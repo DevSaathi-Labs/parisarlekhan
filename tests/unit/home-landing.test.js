@@ -376,6 +376,17 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     mockUsePathname.mockReturnValue('/');
     expect(renderToStaticMarkup(React.createElement(Navbar))).toBe('');
 
+    for (const companyRoute of ['/privacy', '/terms', '/contact', '/about']) {
+      mockUsePathname.mockReturnValue(companyRoute);
+      const companyNavbarHtml = renderToStaticMarkup(React.createElement(Navbar));
+      expect(companyNavbarHtml).toContain('DevSaathi Labs');
+      expect(companyNavbarHtml).toContain('Who we build for');
+      expect(companyNavbarHtml).toContain('Products');
+      expect(companyNavbarHtml).toContain('href="/"');
+      expect(companyNavbarHtml).not.toContain('aria-current="page"');
+      expect(companyNavbarHtml).not.toContain('ParisarLekhan');
+    }
+
     mockUsePathname.mockReturnValue('/tools');
     const toolsNavbarHtml = renderToStaticMarkup(React.createElement(Navbar));
     expect(toolsNavbarHtml).toContain('ParisarLekhan');
@@ -404,7 +415,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(layoutJsx).not.toContain('Oslo');
     expect(layoutJsx).not.toContain('next/font/google');
 
-    expect(FOOTER_THEME_PALETTES.dark.palette.background).toBe('#06080D');
+    expect(FOOTER_THEME_PALETTES.dark.palette.background).toBe('#000000');
     expect(FOOTER_THEME_PALETTES.dark.palette.ink).toBe('#FFFFFF');
     expect(FOOTER_THEME_PALETTES.dark.palette.warm).toBe('#0042FF');
     expect(FOOTER_THEME_PALETTES.light.palette.background).toBe('#F5F7FA');
@@ -415,7 +426,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(siteFooterHtml).toContain('hwf-root hwf-theme-sync');
     expect(siteFooterHtml).toContain('devsaathi');
     expect(siteFooterHtml).toContain('DevSaathi Labs');
-    expect(siteFooterHtml).toContain('with you, with your dreams.');
+    expect(siteFooterHtml).toContain('With you, with your dreams.');
     expect(siteFooterHtml).toContain('/#products');
     expect(siteFooterHtml).toContain('/#audience');
     expect(siteFooterHtml).toContain('/#about');
@@ -424,7 +435,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(siteFooterHtml).toContain('Studo');
     expect(siteFooterHtml).toContain('href="/offers"');
     expect(siteFooterHtml).toContain('href="/tools"');
-    expect(siteFooterHtml).toContain('/feedback');
+    expect(siteFooterHtml).toContain('mailto:feedback.devsaathilabs@gmail.com?subject=%5BBeta%20feedback%5D%20');
     expect(siteFooterHtml).toContain('/privacy');
     expect(siteFooterHtml).toContain('/terms');
     expect(siteFooterHtml).not.toContain('href="#"');
@@ -481,17 +492,11 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     });
 
     const privacyHtml = renderToStaticMarkup(React.createElement(PrivacyPage));
-    expect(privacyHtml).toContain('Privacy &amp; Data Transparency');
-    expect(privacyHtml).toContain('1. How Your Documents Are Processed');
-    expect(privacyHtml).toContain('2. Information We May Collect');
-    expect(privacyHtml).toContain('3. Cookies and Browser Storage');
-    expect(privacyHtml).toContain('4. Third-Party Services');
-    expect(privacyHtml).toContain('5. Your Privacy and File Safety');
-    expect(privacyHtml).toContain('6. Changes to This Policy');
-    expect(privacyHtml).toContain('7. Contact Us');
-    expect(privacyHtml).toContain('href="mailto:feedback.devsaathilabs@gmail.com"');
-    expect(privacyHtml).toContain('ParisarLekhan is developed by DevSaathi Labs.');
-    expect(privacyHtml).toContain('with you, with your dreams.');
+    expect(privacyHtml).toContain('DevSaathi Labs · Privacy');
+    expect(privacyHtml).toContain('Last updated: 2026-12-14');
+    expect(privacyHtml).toContain('/tools/privacy');
+    expect(privacyHtml).toContain('/offers/privacy');
+    expect(privacyHtml).toContain('href="mailto:feedback.devsaathilabs@gmail.com?subject=%5BDevSaathi%20Labs%5D%20"');
 
     const mergeShell = renderToStaticMarkup(
       React.createElement(ToolShell, { tool: getToolBySlug('merge-pdf') }),

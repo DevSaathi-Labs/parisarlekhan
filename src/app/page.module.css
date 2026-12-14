@@ -92,9 +92,15 @@
    ============================================================================ */
 
 .productsSection {
-  background-color: var(--ds-surface-soft);
-  padding: var(--ds-section-py, clamp(56px, 8vw, 110px)) 0;
+  background-color: transparent;
+  margin-top: -1px;
+  padding: calc(var(--ds-section-py, clamp(56px, 8vw, 110px)) + 1px) 0
+    var(--ds-section-py, clamp(56px, 8vw, 110px));
   scroll-margin-top: 76px;
+}
+
+:global(html[data-theme='light']) .productsSection {
+  background-color: var(--ds-surface-soft);
 }
 
 .productCatalogFeatured {
@@ -152,9 +158,8 @@
    ============================================================================ */
 
 .aboutSection {
-  background-color: var(--ds-bg);
+  background-color: transparent;
   color: var(--ds-text-primary);
-  border-top: 1px solid var(--ds-border-subtle);
   padding: var(--ds-section-py, clamp(56px, 8vw, 110px)) 0;
   scroll-margin-top: 76px;
 }
@@ -246,9 +251,13 @@
    ============================================================================ */
 
 .contactSection {
-  background-color: var(--ds-surface-soft);
+  background-color: transparent;
   padding: var(--ds-section-py, clamp(56px, 8vw, 110px)) 0;
   scroll-margin-top: 76px;
+}
+
+:global(html[data-theme='light']) .contactSection {
+  background-color: var(--ds-surface-soft);
 }
 
 .contactGrid {

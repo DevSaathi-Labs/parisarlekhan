@@ -226,7 +226,7 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     });
     expect(capturedFilters).toContainEqual({
       op: 'or',
-      expr: 'name.ilike.%Atlas%,provider_name.ilike.%Atlas%,brand_name.ilike.%Atlas%,benefit_details.ilike.%Atlas%,description.ilike.%Atlas%',
+      expr: 'name.ilike.%Atlas%,provider_name.ilike.%Atlas%,brand_name.ilike.%Atlas%,category_name.ilike.%Atlas%,benefit_details.ilike.%Atlas%,description.ilike.%Atlas%',
     });
   });
 
@@ -244,13 +244,18 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
 
     const studoFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
     expect(studoFooterHtml).toContain('Studo');
-    expect(studoFooterHtml).toContain('Providers handle student verification and redemption directly.');
-    expect(studoFooterHtml).toContain('Privacy Policy');
-    expect(studoFooterHtml).toContain('Terms');
-    expect(studoFooterHtml).toContain('Contact');
+    expect(studoFooterHtml).toContain('Studo links to official provider websites. Student verification is handled directly by each provider.');
+    expect(studoFooterHtml).toContain('/offers/privacy');
+    expect(studoFooterHtml).toContain('/offers/terms');
+    expect(studoFooterHtml).toContain('/offers/contact');
     expect(studoFooterHtml).toContain('DevSaathi Labs');
 
     mockUsePathname.mockReturnValue('/tools');
+    const toolsFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
+    expect(toolsFooterHtml).toContain('Parisar Lekhan');
+    expect(toolsFooterHtml).toContain('/tools/privacy');
+    expect(toolsFooterHtml).toContain('/tools/terms');
+    expect(toolsFooterHtml).toContain('/tools/contact');
     const toolsNavHtml = renderToStaticMarkup(React.createElement(Navbar));
     expect(toolsNavHtml).toContain('ParisarLekhan');
     expect(toolsNavHtml).toContain('Smart Assignment');
@@ -277,7 +282,7 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     const homeHtml = renderToStaticMarkup(React.createElement(StudentOffersHomePage));
     expect(homeHtml).toContain('Find offers worth claiming.');
     expect(homeHtml).toContain('Explore student plans, useful credits and discounts from official providers.');
-    expect(homeHtml).toContain('Search tools, companies or offers...');
+    expect(homeHtml).toContain('Search offers or companies');
     expect(homeHtml).toContain('id="offers-eligibility"');
     expect(homeHtml).toContain('Filters');
 

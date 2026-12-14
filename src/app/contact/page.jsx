@@ -1,9 +1,13 @@
-import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
+{/* TODO: legal review */}
+import Link from 'next/link';
+import { buildPageMetadata } from '@/config/site.js';
+import { EmailContactCard } from '@/components/common/email-contact-card.jsx';
 import styles from '../static-page.module.css';
 
 export const metadata = buildPageMetadata({
-  title: 'Contact & Support',
-  description: 'Contact DevSaathi Labs for support, questions, or feedback about ParisarLekhan browser-local PDF and document tools.',
+  title: 'Contact — DevSaathi Labs',
+  description:
+    'Contact DevSaathi Labs directly by email for general inquiries, product feedback, or support for Parisar Lekhan and Studo.',
   path: '/contact',
 });
 
@@ -11,33 +15,38 @@ export default function ContactPage() {
   return (
     <article className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.pill}>Get in Touch</div>
-        <h1 className={styles.title}>Contact &amp; Support</h1>
+        <div className={styles.pill}>DevSaathi Labs · Contact</div>
+        <h1 className={styles.title}>Contact</h1>
         <p className={styles.subtitle}>
-          Have feedback, question, or need assistance? Reach out to the ParisarLekhan team.
+          Have a question, idea, or feedback? Write directly to the DevSaathi Labs team.
         </p>
       </header>
 
       <section className={styles.section}>
-        <div className={styles.contactCard}>
-          <h2 className={styles.sectionTitle}>Support Inquiries</h2>
-          <p className={styles.paragraph}>
-            For general questions, bug reports, and browser compatibility inquiries, you can reach out via our designated contact channel:
-          </p>
-          <div className={styles.contactDetails}>
-            <span className={styles.contactLabel}>Contact the team by email (not anonymous):</span>
-            <a href={`mailto:${SITE_CONFIG.supportEmail}`} className={styles.inlineLink}>
-              {SITE_CONFIG.supportEmail}
-            </a>
-          </div>
-          <div className={styles.contactDetails} style={{ marginTop: '0.5rem' }}>
-            <span className={styles.contactLabel}>Anonymous Pilot Feedback:</span>
-            <a href="/feedback" className={styles.inlineLink}>Open Pilot Feedback Form</a>
-          </div>
-          <p className={styles.contactNote}>
-            Note: Emailing us exposes your email address and is not anonymous. As ParisarLekhan runs locally in your browser without file uploads, never attach confidential documents or student records to support emails.
-          </p>
-        </div>
+        <EmailContactCard
+          subjectPrefix="[DevSaathi Labs] "
+          heading="General &amp; Company Inquiries"
+          description="Use the email address below to reach the DevSaathi Labs team directly."
+          note="Response times vary depending on inquiry volume. [TO CONFIRM: expected support response time]"
+        />
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Product-Specific Contact</h2>
+        <ul className={styles.bulletList}>
+          <li>
+            <Link href="/tools/contact" className={styles.inlineLink}>
+              Contact Parisar Lekhan
+            </Link>{' '}
+            — PDF tools and Smart Assignment support.
+          </li>
+          <li>
+            <Link href="/offers/contact" className={styles.inlineLink}>
+              Contact Studo
+            </Link>{' '}
+            — Student offer listings and directory feedback.
+          </li>
+        </ul>
       </section>
     </article>
   );
