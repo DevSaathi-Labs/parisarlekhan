@@ -149,3 +149,33 @@
 ### Remaining / `BLOCKED`
 - **CSP `'unsafe-inline'` & `'wasm-unsafe-eval'` (`SEC-007`, `OPEN`):** Required by Next.js `output: 'export'` inline hydration/theme scripts and WebAssembly (`tesseract.js`) because static export has no server to inject per-request nonces.
 - **Headless Browser CSP Console Check (`BLOCKED`):** Headless Chromium/Edge launch fails in the Windows AppContainer sandbox (`TransactNamedPipe: The pipe has been ended (0x6D)`).
+
+---
+
+## Phase 6: Availability & Infrastructure
+
+### IN-REPO Status
+- **Reverse proxy / Dockerfile / IaC (`NOT-APPLICABLE`):** Static Next.js export (`output: 'export'`) hosted on Vercel CDN; no `Dockerfile`, custom proxy, or Terraform/IaC files exist in the repo (`trivy`, `checkov` not applicable).
+- **Zip-Bomb & Memory Guards (`FIXED-VERIFIED`):** `src/utils/zip-budget.js`, `src/utils/file-validator.js` (50 MB max), `src/utils/memory-guard.js`, `src/utils/concurrency-guard.js` (1 active heavy job per tab).
+- **Paid Third-Party AI/SMS APIs (`NOT-APPLICABLE`):** Zero paid third-party APIs; all PDF/OCR processing runs client-side.
+- **Localhost Load Test (`k6` / `autocannon` NOT INSTALLED; measured via Node `fetch`):**
+  - Target: `http://127.0.0.1:57863/` (`out/index.html`), `concurrency: 50`, `totalRequests: 1000`
+  - Result: `errors: 0`, `elapsedSec: 0.85`, `rps: 1176`, `p50Ms: 36.98`, `p95Ms: 79.35`, `p99Ms: 104.29`, `maxMs: 113.82`. (Static-file serving only; does not test Supabase Edge Functions.)
+
+### `NEEDS-HUMAN` Infrastructure Checklist
+1. **CDN / WAF / DDoS (Vercel / Cloudflare):**
+   - Enable Vercel Attack Challenge Mode / WAF OWASP rules or place Cloudflare Pro/Free WAF in front with Managed Rulesets, Bot Fight Mode, and rate-limiting rules on `/offers/report` and `/admin/*`.
+   - Enable Vercel **Skew Protection** and purge edge cache after deploying.
+2. **Origin IP & Firewalls:**
+   - Not applicable if hosted solely on Vercel/Cloudflare Pages (no exposed origin VM); if using a custom origin, restrict inbound 80/443 to CDN IP ranges only and default-deny all other ports (SSH via bastion/VPN only).
+3. **Cloud IAM & MFA:**
+   - Enforce hardware/TOTP MFA on GitHub (`DevSaathi-Labs`), Vercel, Supabase, and your domain registrar; never use root/owner accounts for daily CI/deploy tokens.
+4. **DNS & Email Security:**
+   - Enable **Registrar Lock** and **DNSSEC** on `devsaathilabs.com`.
+   - Configure `SPF` (`v=spf1 -all` if not sending from custom domain), `DKIM`, and `DMARC` (`v=DMARC1; p=reject;`) and remove any dangling `CNAME`/`A` records.
+5. **TLS & Domain Expiry Monitoring:**
+   - Verify auto-renewal on Vercel/Cloudflare TLS certs and set calendar/registrar alerts for `devsaathilabs.com` renewal.
+6. **Billing Alerts & Caps:**
+   - Set spend/usage caps and billing alerts in **Vercel** (Usage -> Spend Management) and **Supabase** (Organization -> Billing -> Spend Cap).
+7. **Supabase DB Networking & Encryption:**
+   - Confirm Postgres SSL/TLS enforcement, encryption-at-rest, and no public storage buckets in Supabase Dashboard -> Database & Storage settings.
