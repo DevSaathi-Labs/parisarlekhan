@@ -1,6 +1,5 @@
 import { StatusBadge } from '@/components/common/status-badge.jsx';
 import { Button } from '@/components/common/button.jsx';
-import { Icon } from '@/components/common/icon.jsx';
 import styles from './protect-pdf-notice.module.css';
 
 /**
@@ -12,11 +11,8 @@ export function ProtectPdfNotice() {
   return (
     <div className={styles.container} role="region" aria-label="Protect PDF Status and Advisory">
       <div className={styles.header}>
-        <div className={styles.iconWrapper}>
-          <Icon name="shield" size={36} />
-        </div>
         <StatusBadge status="in-development" />
-        <h2 className={styles.title}>Password Protection Is Under development</h2>
+        <h2 className={styles.title}>Password protection is under development</h2>
         <p className={styles.lead}>
           This tool is under development and is not available in the pilot.
         </p>
@@ -26,7 +22,7 @@ export function ProtectPdfNotice() {
         <div className={styles.advisoryCard}>
           <h3 className={styles.cardHeading}>Why isn&apos;t this available online?</h3>
           <p className={styles.cardText}>
-            True PDF password protection requires <strong>ISO 32000-1 / ISO 32000-2 Standard AES-256 encryption</strong>. Most online &ldquo;PDF protect&rdquo; websites upload your confidential documents and passwords to remote third-party cloud servers to run native server software—exposing your data to network interception, remote logging, and storage risks.
+            True PDF password protection requires <strong>ISO 32000-1 / ISO 32000-2 Standard AES-256 encryption</strong>. Most online &ldquo;PDF protect&rdquo; websites upload your confidential documents and passwords to remote third-party cloud servers to run native server software, exposing your data to network interception, remote logging, and storage risks.
           </p>
         </div>
 

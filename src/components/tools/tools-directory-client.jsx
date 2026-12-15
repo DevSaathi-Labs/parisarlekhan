@@ -29,10 +29,9 @@ export function ToolsDirectoryClient() {
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <div className={styles.badge}>Tool Directory</div>
         <h1 className={styles.title}>All PDF &amp; Document Tools</h1>
         <p className={styles.subtitle}>
-          Browse the complete collection of privacy-first PDF utilities. Every tool executes directly on your machine.
+          Every tool executes directly on your machine.
         </p>
       </header>
 
@@ -43,7 +42,7 @@ export function ToolsDirectoryClient() {
           <input
             type="search"
             className={styles.searchInput}
-            placeholder="Search by name, capability, or file format..."
+            placeholder="Search by name, capability, or file format"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search tools"
@@ -103,7 +102,6 @@ export function ToolsDirectoryClient() {
         </div>
       ) : (
         <div className={styles.emptyState} role="status">
-          <Icon name="alert-circle" size={32} className={styles.emptyIcon} />
           <h2 className={styles.emptyTitle}>No matching tools found</h2>
           <p className={styles.emptyText}>
             No utilities matched &ldquo;{searchQuery}&rdquo;. Try checking for typos or searching for general keywords like &ldquo;split&rdquo; or &ldquo;merge&rdquo;.
