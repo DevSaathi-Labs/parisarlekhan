@@ -60,9 +60,6 @@ export default function HomePage() {
               <h2 id="products-heading" className={styles.sectionTitle}>
                 Tools that make everyday work simpler.
               </h2>
-              <p className={styles.sectionCopy}>
-                Practical digital products built for students and professionals.
-              </p>
             </header>
 
             {/* Subtle Geometric Network Graphic */}
@@ -104,7 +101,7 @@ export default function HomePage() {
           {/* Future Product Collection */}
           {!hasAdditionalProducts && (
             <div className={styles.futureCollection}>
-              <h3 className={styles.futureHeading}>ParisarLekhan is just the first.</h3>
+              <h3 className={styles.futureHeading}>ParisarLekhan is the first.</h3>
               <p className={styles.futureText}>
                 More independent digital tools are in development.
               </p>
@@ -129,7 +126,7 @@ export default function HomePage() {
 
             <div className={styles.aboutBodyCol}>
               <p className={styles.aboutBody}>
-                We build practical digital tools for students and professionals. Each product starts with an everyday task worth making easier. Our goal is simple: reduce unnecessary effort, save time, and make room for what matters.
+                We build practical digital tools for students and professionals. Each product starts with an everyday task worth making easier.
               </p>
               <div className={styles.aboutSignatureRow}>
                 <span className={styles.aboutAccentRule} aria-hidden="true" />
@@ -145,13 +142,9 @@ export default function HomePage() {
         <div className={styles.container}>
           <div className={styles.contactGrid}>
             <div className={styles.contactCopyCol}>
-              <span className={styles.contactEyebrow}>Write directly to us.</span>
               <h2 id="contact-heading" className={styles.contactHeading}>
-                Do you want tool for your problem/questions or feedback?
+                Questions or feedback?
               </h2>
-              <p className={styles.contactLead}>
-                We&apos;d like to hear from you. Write directly to the DevSaathi Labs team.
-              </p>
             </div>
 
             <div className={styles.contactActions}>

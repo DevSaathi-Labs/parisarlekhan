@@ -37,14 +37,14 @@ export default function ContactPage() {
           <li>
             <Link href="/tools/contact" className={styles.inlineLink}>
               Contact Parisar Lekhan
-            </Link>{' '}
-            — PDF tools and Smart Assignment support.
+            </Link>
+            : PDF tools and Smart Assignment support.
           </li>
           <li>
             <Link href="/offers/contact" className={styles.inlineLink}>
               Contact Studo
-            </Link>{' '}
-            — Student offer listings and directory feedback.
+            </Link>
+            : Student offer listings and directory feedback.
           </li>
         </ul>
       </section>

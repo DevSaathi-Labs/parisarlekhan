@@ -61,9 +61,6 @@ export function ResponsiveHeroBanner() {
               </span>
             </a>
             <a href="/tools" className={styles.secondaryBtn}>
-              <span className={styles.secondaryIcon} aria-hidden="true">
-                <Icon name="layers" size={16} />
-              </span>
               <span className={styles.btnLabel}>Meet ParisarLekhan</span>
             </a>
           </div>
