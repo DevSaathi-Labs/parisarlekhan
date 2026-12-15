@@ -5,6 +5,7 @@ import zlib from 'node:zlib';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright-core';
 import { runLighthouseWithRetry } from './lighthouse-retry.mjs';
+import { SITE_URL } from '../src/lib/seo.js';
 
 const OUT_DIR = path.resolve('out');
 
@@ -91,7 +92,7 @@ function startStaticServer() {
       ) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       } else if (cleanUrl === '/sw.js') {
-        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       } else if (
         cleanUrl === '/logo.png' ||
         cleanUrl.startsWith('/favicon') ||
@@ -149,12 +150,12 @@ async function verifySeoAndWebVitals(baseUrl, browser) {
         webVitals: window.__webVitals || {},
       }));
 
-      const expectedCanonical = `https://devsaathilabs.com${route === '/' ? '' : route}`;
+      const expectedCanonical = `${SITE_URL}${route === '/' ? '' : route}`;
       const seoOk =
         meta.canonical === expectedCanonical &&
         meta.ogUrl === expectedCanonical &&
         !meta.canonical.includes('example.com') &&
-        meta.ogImage.startsWith('https://devsaathilabs.com/') &&
+        meta.ogImage.startsWith(`${SITE_URL}/`) &&
         meta.title.length > 0 &&
         meta.desc.length > 0 &&
         !seenCanonicals.has(meta.canonical);
@@ -179,13 +180,15 @@ async function verifySeoAndWebVitals(baseUrl, browser) {
 
     await page.goto(`${baseUrl}/tools`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(500);
-    const swActive = await page.evaluate(async () => {
-      if (!('serviceWorker' in navigator)) return false;
-      const reg = await navigator.serviceWorker.getRegistration('/');
-      return Boolean(reg);
+    const swStatus = await page.evaluate(async () => {
+      const resp = await fetch('/sw.js', { cache: 'no-store' });
+      const reg = 'serviceWorker' in navigator
+        ? await navigator.serviceWorker.getRegistration('/')
+        : null;
+      return { killSwitchStatus: resp.status, swRegistered: Boolean(reg) };
     });
-    console.log('[SW] ServiceWorker registered on /tools:', swActive);
-    if (!swActive) failed = true;
+    console.log('[SW] Kill-switch status on /tools:', swStatus);
+    if (swStatus.killSwitchStatus !== 200 || swStatus.swRegistered) failed = true;
   } finally {
     await context.close();
   }
