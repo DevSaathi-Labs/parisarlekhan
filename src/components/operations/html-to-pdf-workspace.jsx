@@ -205,7 +205,7 @@ export function HtmlToPdfWorkspace() {
           </div>
 
           <div className={styles.disclaimer}>
-            <strong>Security &amp; Rendering Notice:</strong> All input is strictly sanitized to strip scripts, executable handlers, and unsafe origins before rendering inside an isolated sandbox. Modern CSS Paged Media rules (@page) are injected to format page breaks cleanly.
+            <strong>Security &amp; Export Modes:</strong> Imported HTML is sanitized to remove scripts, event handlers, and unsafe URLs before rendering in a network-isolated sandboxed iframe. <strong>Native Print / Save PDF</strong> preserves full CSS layouts and <code>@page</code> rules; <strong>Download Direct PDF</strong> extracts text blocks into a standalone PDF and supports a simpler layout subset, so the two outputs may differ.
           </div>
         </div>
 

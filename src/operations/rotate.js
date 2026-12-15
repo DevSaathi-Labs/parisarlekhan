@@ -25,6 +25,10 @@ export async function rotatePdfPages(file, options = {}) {
 
   if (!file) throw AppError.validation('Source PDF file is required.');
 
+  if (signal?.aborted) {
+    throw AppError.cancellation('Rotate operation was cancelled.');
+  }
+
   if (!pageRotations) {
     if (![90, 180, 270].includes(rotationAngle)) {
       throw AppError.validation('Rotation angle must be 90, 180, or 270 degrees.');

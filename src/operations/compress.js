@@ -34,6 +34,9 @@ export async function compressPdf(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Compression was cancelled.');
+  }
 
   const startMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const originalSize = pdfFile.size;
@@ -106,6 +109,9 @@ export async function compressPdf(pdfFile, options = {}) {
       }
     }
     isSmaller = outputBlob.size < originalSize;
+    if (!isSmaller) {
+      outputBlob = pdfFile;
+    }
   } else if (mode === 'structure') {
     let buffer = await measureAsync('compress-pdf', 'file_read', () => pdfFile.arrayBuffer(), { sizeBytes: pdfFile.size, mode });
 
@@ -138,6 +144,9 @@ export async function compressPdf(pdfFile, options = {}) {
       outputBlob = new Blob([outputBytes], { type: 'application/pdf' });
     }
     isSmaller = outputBlob.size < originalSize;
+    if (!isSmaller) {
+      outputBlob = pdfFile;
+    }
   } else {
     // Smart image-stream recompression + object-stream optimization (preserves selectable text)
     let buffer = await measureAsync('compress-pdf', 'file_read', () => pdfFile.arrayBuffer(), { sizeBytes: pdfFile.size, preset });
@@ -164,6 +173,9 @@ export async function compressPdf(pdfFile, options = {}) {
       } else {
         outputBlob = new Blob([res.buffer], { type: 'application/pdf' });
         isSmaller = outputBlob.size < originalSize;
+    if (!isSmaller) {
+      outputBlob = pdfFile;
+    }
       }
     } else {
       const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);

@@ -10,7 +10,7 @@ import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
 import { LOAD_OPTIONS, SAVE_OPTIONS } from '@/utils/pdf-lib-helpers.js';
 
 export function mapPreviewToPdfCoordinates(previewCrop, dimensions) {
-  const { previewWidth, previewHeight, pdfWidth, pdfHeight } = dimensions;
+  const { previewWidth, previewHeight, pdfWidth, pdfHeight, rotation = 0 } = dimensions;
 
   if (!previewWidth || !previewHeight || !pdfWidth || !pdfHeight) {
     throw AppError.validation('Invalid dimensions provided for coordinate mapping.');
@@ -24,16 +24,42 @@ export function mapPreviewToPdfCoordinates(previewCrop, dimensions) {
   const targetX = previewCrop.x * scaleX;
   const targetY = pdfHeight - (previewCrop.y + previewCrop.height) * scaleY;
 
-  const clampedX = Math.max(0, Math.min(pdfWidth - 5, targetX));
-  const clampedY = Math.max(0, Math.min(pdfHeight - 5, targetY));
-  const clampedW = Math.max(5, Math.min(pdfWidth - clampedX, targetW));
-  const clampedH = Math.max(5, Math.min(pdfHeight - clampedY, targetH));
+  const vx = Math.max(0, Math.min(pdfWidth - 5, targetX));
+  const vy = Math.max(0, Math.min(pdfHeight - 5, targetY));
+  const vw = Math.max(5, Math.min(pdfWidth - vx, targetW));
+  const vh = Math.max(5, Math.min(pdfHeight - vy, targetH));
+
+  const normRot = ((rotation % 360) + 360) % 360;
+  if (normRot === 90) {
+    return {
+      x: Math.max(0, pdfHeight - (vy + vh)),
+      y: vx,
+      width: vh,
+      height: vw,
+    };
+  }
+  if (normRot === 180) {
+    return {
+      x: Math.max(0, pdfWidth - (vx + vw)),
+      y: Math.max(0, pdfHeight - (vy + vh)),
+      width: vw,
+      height: vh,
+    };
+  }
+  if (normRot === 270) {
+    return {
+      x: vy,
+      y: Math.max(0, pdfWidth - (vx + vw)),
+      width: vh,
+      height: vw,
+    };
+  }
 
   return {
-    x: clampedX,
-    y: clampedY,
-    width: clampedW,
-    height: clampedH,
+    x: vx,
+    y: vy,
+    width: vw,
+    height: vh,
   };
 }
 
@@ -51,6 +77,9 @@ export async function cropPdfPages(file, options = {}) {
 
   if (!cropBox && !perPageCrops) {
     throw AppError.validation('Please specify crop boundaries.');
+  }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Crop operation was cancelled.');
   }
 
   logger.debug('crop', 'Cropping PDF pages', { targetScope, hasPerPage: Boolean(perPageCrops) });

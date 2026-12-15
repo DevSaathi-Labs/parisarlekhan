@@ -29,6 +29,9 @@ export async function extractPages(file, pageNumbers, options = {}) {
   if (!Array.isArray(pageNumbers) || pageNumbers.length === 0) {
     throw AppError.validation('Select at least one page to extract.');
   }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Extract pages operation was cancelled.');
+  }
 
   let buffer = preReadBuffer || (await measureAsync('split-pdf', 'file_read', () => file.arrayBuffer(), { sizeBytes: file.size }));
 
@@ -61,7 +64,7 @@ export async function extractPages(file, pageNumbers, options = {}) {
 
   const totalPages = sourceDoc.getPageCount();
   const zeroBasedIndices = pageNumbers.map((p) => {
-    if (typeof p !== 'number' || isNaN(p) || p < 1 || p > totalPages) {
+    if (typeof p !== 'number' || !Number.isInteger(p) || p < 1 || p > totalPages) {
       throw AppError.validation(`Page ${p} is outside document boundaries (1-${totalPages}).`);
     }
     return p - 1;
@@ -91,6 +94,9 @@ export async function removePages(file, pagesToRemove, options = {}) {
   if (!file) throw AppError.validation('A source PDF file is required.');
   if (!Array.isArray(pagesToRemove) || pagesToRemove.length === 0) {
     throw AppError.validation('Select at least one page to remove.');
+  }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Remove pages operation was cancelled.');
   }
 
   let buffer = await measureAsync('remove-pages', 'file_read', () => file.arrayBuffer(), { sizeBytes: file.size });
@@ -123,6 +129,11 @@ export async function removePages(file, pagesToRemove, options = {}) {
   buffer = null;
 
   const totalPages = sourceDoc.getPageCount();
+  for (const p of pagesToRemove) {
+    if (typeof p !== 'number' || !Number.isInteger(p) || p < 1 || p > totalPages) {
+      throw AppError.validation(`Page ${p} is outside document boundaries (1-${totalPages}).`);
+    }
+  }
   const remaining = invertPageSelection(pagesToRemove, totalPages);
 
   if (remaining.length === 0) {
@@ -193,8 +204,11 @@ export async function splitIntoGroups(file, groups, options = {}) {
 
   for (let i = 0; i < groups.length; i++) {
     const group = groups[i];
+    if (!group || !Array.isArray(group.pageNumbers) || group.pageNumbers.length === 0) {
+      throw AppError.validation(`Split group ${i + 1} must contain at least one page.`);
+    }
     const zeroBasedIndices = group.pageNumbers.map((p) => {
-      if (p < 1 || p > totalPages) {
+      if (typeof p !== 'number' || !Number.isInteger(p) || p < 1 || p > totalPages) {
         throw AppError.validation(`Page ${p} is out of bounds.`);
       }
       return p - 1;
@@ -206,7 +220,8 @@ export async function splitIntoGroups(file, groups, options = {}) {
     perfEnd(procToken, { groupIndex: i, pageCount: zeroBasedIndices.length });
 
     const subBytes = await measureAsync('split-groups', 'save', () => subDoc.save(SAVE_OPTIONS), { groupIndex: i });
-    const fileName = `${baseName}_part_${i + 1}.pdf`;
+    const safeBase = baseName || 'document';
+    const fileName = `${safeBase}_part_${i + 1}.pdf`;
 
     zipEntries.push({ name: fileName, data: subBytes, level: 0 });
     resultFiles.push({

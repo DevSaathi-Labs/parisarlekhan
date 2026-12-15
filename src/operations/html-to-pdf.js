@@ -13,15 +13,41 @@ export function sanitizeHtml(rawHtml) {
     return '';
   }
 
-  return rawHtml
+  let cleaned = rawHtml
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
+    .replace(/<\/?(object|embed|applet|iframe|base|meta|link)\b[^>]*>/gi, '')
+    .replace(/@import\s+[^;]+;/gi, '')
     .replace(/expression\s*\(|behavior\s*:/gi, '')
-    .replace(/<\/?(object|embed|applet|iframe|base)\b[^>]*>/gi, '')
     .replace(/\s+on[a-z]+\s*=\s*(['"]).*?\1/gi, '')
     .replace(/\s+on[a-z]+\s*=\s*[^>\s]+/gi, '')
-    .replace(/href\s*=\s*(['"])\s*(javascript|vbscript):.*?\1/gi, 'href="#"')
-    .replace(/src\s*=\s*(['"])\s*(javascript|vbscript):.*?\1/gi, 'src=""');
+    .replace(/(href|src|action|formaction)\s*=\s*(['"])\s*(javascript|vbscript|data:\s*text\/html):.*?\2/gi, '$1="#"');
+
+  if (typeof DOMParser !== 'undefined') {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(cleaned, 'text/html');
+    const forbidden = doc.querySelectorAll('script, noscript, iframe, object, embed, applet, base, meta, link');
+    forbidden.forEach((el) => el.remove());
+
+    const allEls = doc.querySelectorAll('*');
+    allEls.forEach((el) => {
+      for (const attr of Array.from(el.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.trim().toLowerCase();
+        if (name.startsWith('on')) {
+          el.removeAttribute(attr.name);
+        } else if (
+          ['href', 'src', 'action', 'formaction', 'xlink:href'].includes(name) &&
+          (val.startsWith('javascript:') || val.startsWith('vbscript:') || val.startsWith('data:text/html'))
+        ) {
+          el.setAttribute(attr.name, name === 'href' ? '#' : '');
+        }
+      }
+    });
+    cleaned = doc.body.innerHTML;
+  }
+
+  return cleaned;
 }
 
 const ALLOWED_PAGE_SIZES = new Set(['A4', 'Letter', 'Legal', 'A3', 'A5']);
@@ -40,6 +66,7 @@ export function wrapHtmlWithPrintStyles(sanitizedHtml, options = {}) {
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:;">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Document Export</title>
   <style>
@@ -97,6 +124,9 @@ export async function convertHtmlToPdf(rawHtml, options = {}) {
 
   if (!rawHtml || typeof rawHtml !== 'string' || !rawHtml.trim()) {
     throw AppError.validation('Please provide HTML content or select an HTML file.');
+  }
+  if (signal?.aborted) {
+    throw AppError.cancellation('HTML to PDF conversion was cancelled.');
   }
 
   logger.debug('html-to-pdf', 'Sanitizing and compiling HTML');

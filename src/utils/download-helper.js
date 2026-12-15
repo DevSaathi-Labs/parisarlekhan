@@ -24,6 +24,17 @@ export function sanitizeFilename(rawName, fallback = 'document.pdf') {
   return cleaned || fallback;
 }
 
+const ALLOWED_DOWNLOAD_EXTS = new Set([
+  '.pdf',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.zip',
+  '.docx',
+  '.pptx',
+  '.xlsx',
+]);
+
 /**
  * Initiates an automatic client-side file download from a Blob
  * and guarantees immediate or post-click revocation of the Object URL.
@@ -35,9 +46,16 @@ export function triggerBlobDownload(blob, filename) {
   if (!blob || !(blob instanceof Blob)) {
     throw new Error('A valid Blob is required for download.');
   }
+  if (blob.size <= 0) {
+    throw new Error('Generated output file is empty (0 bytes).');
+  }
 
   const perfToken = perfStart('download-helper', 'download');
-  const safeName = sanitizeFilename(filename);
+  let safeName = sanitizeFilename(filename);
+  const extMatch = /\.([a-z0-9]+)$/i.exec(safeName);
+  if (!extMatch || !ALLOWED_DOWNLOAD_EXTS.has(`.${extMatch[1].toLowerCase()}`)) {
+    safeName = `${safeName}.pdf`;
+  }
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
@@ -50,7 +68,9 @@ export function triggerBlobDownload(blob, filename) {
 
   // Clean up element and revoke URL after giving WebKit/Firefox time to initiate the blob download
   setTimeout(() => {
-    document.body.removeChild(link);
+    if (link.parentNode) {
+      link.parentNode.removeChild(link);
+    }
     URL.revokeObjectURL(objectUrl);
   }, 2000);
 }

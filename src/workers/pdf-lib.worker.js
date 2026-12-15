@@ -165,6 +165,11 @@ const HANDLERS = {
     postProgress(id, 10);
     const sourceDoc = await loadPdfSafe(buffer, 'Password-protected PDFs cannot be modified.');
     const totalPages = sourceDoc.getPageCount();
+    for (const p of pagesToRemove) {
+      if (typeof p !== 'number' || !Number.isInteger(p) || p < 1 || p > totalPages) {
+        throw makeWorkerError('VALIDATION', `Page ${p} is outside document boundaries (1-${totalPages}).`, 'ERR_VALIDATION');
+      }
+    }
     const remaining = invertPageSelection(pagesToRemove, totalPages);
     if (remaining.length === 0) {
       throw makeWorkerError('VALIDATION', 'Cannot remove all pages from the document. The output must contain at least one page.', 'ERR_VALIDATION');
@@ -551,7 +556,9 @@ const HANDLERS = {
     for (const rp of redactedPages) {
       const idx = rp.pageNumber - 1;
       if (idx < 0 || idx >= pages.length) continue;
-      const { width: pageW, height: pageH } = pages[idx].getSize();
+      const { width: fallbackW, height: fallbackH } = pages[idx].getSize();
+      const pageW = rp.width || fallbackW;
+      const pageH = rp.height || fallbackH;
       const embeddedJpg = await pdfDoc.embedJpg(rp.jpegBytes);
       pdfDoc.removePage(idx);
       const freshPage = pdfDoc.insertPage(idx, [pageW, pageH]);
@@ -670,21 +677,27 @@ const HANDLERS = {
       const calculatedNum = Number(startNumber) + currentCountIndex + Number(numberingOffset);
       currentCountIndex++;
       const page = pages[i];
-      const { width, height } = page.getSize();
+      const box = typeof page.getCropBox === 'function' ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+      const { x: boxX, y: boxY, width, height } = box;
       let coreText = `${calculatedNum}`;
       if (format === 'page-n') coreText = `Page ${calculatedNum}`;
       else if (format === 'n-of-total') coreText = `Page ${calculatedNum} of ${activeCount}`;
       const label = `${prefix}${coreText}${suffix}`;
+      try {
+        font.encodeText(label);
+      } catch {
+        throw makeWorkerError('VALIDATION', 'Page number prefix/suffix contains unsupported non-Latin characters for standard PDF fonts.', 'ERR_VALIDATION');
+      }
       const textWidth = font.widthOfTextAtSize(label, fontSize);
-      let x = (width - textWidth) / 2;
-      let y = m;
-      if (position === 'bottom-left') { x = m; y = m; }
-      else if (position === 'bottom-right') { x = width - textWidth - m; y = m; }
-      else if (position === 'top-center') { x = (width - textWidth) / 2; y = height - m - textHeight; }
-      else if (position === 'top-left') { x = m; y = height - m - textHeight; }
-      else if (position === 'top-right') { x = width - textWidth - m; y = height - m - textHeight; }
-      x = Math.max(m, Math.min(width - textWidth - m, x));
-      y = Math.max(m, Math.min(height - textHeight - m, y));
+      let x = boxX + (width - textWidth) / 2;
+      let y = boxY + m;
+      if (position === 'bottom-left') { x = boxX + m; y = boxY + m; }
+      else if (position === 'bottom-right') { x = boxX + width - textWidth - m; y = boxY + m; }
+      else if (position === 'top-center') { x = boxX + (width - textWidth) / 2; y = boxY + height - m - textHeight; }
+      else if (position === 'top-left') { x = boxX + m; y = boxY + height - m - textHeight; }
+      else if (position === 'top-right') { x = boxX + width - textWidth - m; y = boxY + height - m - textHeight; }
+      x = Math.max(boxX + m, Math.min(boxX + width - textWidth - m, x));
+      y = Math.max(boxY + m, Math.min(boxY + height - textHeight - m, y));
       page.drawText(label, { x, y, size: fontSize, font, color });
 
       if ((i + 1) % CHUNK_SIZE === 0 && i + 1 < totalPages) {

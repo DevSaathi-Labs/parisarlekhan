@@ -87,7 +87,7 @@ export function ResizeWorkspace() {
 
           <PdfPreview
             file={activePdf}
-            selectedPage={selectedPages[0] || 1}
+            selectedPages={selectedPages}
             onPageSelect={handlePageSelect}
           />
 

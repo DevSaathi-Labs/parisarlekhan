@@ -85,6 +85,7 @@ export function SplitWorkspace() {
           setFiles([]);
           setRangeInput('');
           setSelectedPages([]);
+          setDocPageCount(0);
         }}
       />
     );
@@ -115,6 +116,7 @@ export function SplitWorkspace() {
             setFiles(newFiles);
             setRangeInput('');
             setSelectedPages([]);
+            setDocPageCount(0);
           }}
           allowMultiple={false}
           description="Select a single PDF document to extract selected pages or remove unwanted pages."
@@ -132,6 +134,7 @@ export function SplitWorkspace() {
                 setFiles([]);
                 setRangeInput('');
                 setSelectedPages([]);
+                setDocPageCount(0);
               }}
             >
               Change Document

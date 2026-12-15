@@ -77,11 +77,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
         pages = parsePageSelection(rangeInput, docPageCount);
       }
 
-      const allPages = pages.length > 0
-        ? pages
-        : docPageCount > 0
-          ? Array.from({ length: docPageCount }, (_, i) => i + 1)
-          : undefined;
+      const allPages = pages.length > 0 ? pages : undefined;
 
       const output = await pdfToImages(activeFile, {
         format,
@@ -152,6 +148,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
                 setFiles([]);
                 setSelectedPages([]);
                 setRangeInput('');
+                setDocPageCount(0);
                 setProgress(null);
               }}
             >
@@ -198,6 +195,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
             setFiles(newFiles);
             setSelectedPages([]);
             setRangeInput('');
+            setDocPageCount(0);
           }}
           allowMultiple={false}
           description="Select a PDF document to convert its pages into high-resolution PNG or JPG images."
@@ -213,6 +211,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
                 setFiles([]);
                 setSelectedPages([]);
                 setRangeInput('');
+                setDocPageCount(0);
               }}
             >
               Change Document

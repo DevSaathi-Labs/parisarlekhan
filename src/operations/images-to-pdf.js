@@ -96,6 +96,39 @@ function hasAlphaChannel(ctx, width, height) {
   return false;
 }
 
+export function getJpegExifOrientation(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return 1;
+  let offset = 2;
+  while (offset + 4 < view.byteLength) {
+    const marker = view.getUint16(offset, false);
+    offset += 2;
+    if (marker === 0xFFE1) {
+      if (offset + 8 > view.byteLength) return 1;
+      if (view.getUint32(offset + 2, false) !== 0x45786966) return 1; // 'Exif'
+      const tiffOffset = offset + 8;
+      if (tiffOffset + 8 > view.byteLength) return 1;
+      const little = view.getUint16(tiffOffset, false) === 0x4949;
+      const ifdOffset = tiffOffset + view.getUint32(tiffOffset + 4, little);
+      if (ifdOffset + 2 > view.byteLength) return 1;
+      const entries = view.getUint16(ifdOffset, little);
+      for (let i = 0; i < entries; i++) {
+        const entryOffset = ifdOffset + 2 + i * 12;
+        if (entryOffset + 12 > view.byteLength) break;
+        if (view.getUint16(entryOffset, little) === 0x0112) {
+          return view.getUint16(entryOffset + 8, little) || 1;
+        }
+      }
+      return 1;
+    }
+    if ((marker & 0xFF00) !== 0xFF00) break;
+    const size = view.getUint16(offset, false);
+    if (size < 2) break;
+    offset += size;
+  }
+  return 1;
+}
+
 async function prepareImageFast(file, imageProcessor) {
   const isCustomProcessor = imageProcessor !== processImageForPdf;
   if (!isCustomProcessor && typeof createImageBitmap === 'function') {
@@ -108,10 +141,12 @@ async function prepareImageFast(file, imageProcessor) {
       const origH = bitmap.height;
       const needsDownscale = origW > MAX_IMAGE_DIMENSION || origH > MAX_IMAGE_DIMENSION;
 
-      // Fast path 1: JPEG <= 4000px -> embed raw bytes directly, zero re-encode
+      // Fast path 1: JPEG <= 4000px with no EXIF rotation -> embed raw bytes directly, zero re-encode
       if (isJpeg && !needsDownscale) {
         const buffer = await file.arrayBuffer();
-        return { width: origW, height: origH, bytes: buffer, format: 'jpeg' };
+        if (getJpegExifOrientation(buffer) <= 1) {
+          return { width: origW, height: origH, bytes: buffer, format: 'jpeg' };
+        }
       }
 
       // Fast path 2: Small/medium PNG <= 4000px & <= 1.5 MB -> embed raw bytes directly
@@ -178,6 +213,9 @@ export async function imagesToPdf(imageFiles, options = {}) {
   if (!Array.isArray(imageFiles) || imageFiles.length === 0) {
     throw AppError.validation('At least one image file is required.');
   }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Operation was cancelled.');
+  }
 
   logger.debug('images-to-pdf', 'Starting conversion', {
     imageCount: imageFiles.length,
@@ -221,8 +259,22 @@ export async function imagesToPdf(imageFiles, options = {}) {
 
   for (let i = 0; i < imageFiles.length; i++) {
     const file = imageFiles[i];
-    const { width: imgW, height: imgH, pngBytes } = await imageProcessor(file);
-    const embeddedImage = await pdfDoc.embedPng(pngBytes);
+    let imgW;
+    let imgH;
+    let embeddedImage;
+
+    if (imageProcessor === processImageForPdf && typeof document === 'undefined') {
+      const raw = new Uint8Array(await file.arrayBuffer());
+      const isJpeg = file.type === 'image/jpeg' || /\.jpe?g$/i.test(file.name) || (raw[0] === 0xff && raw[1] === 0xd8);
+      embeddedImage = isJpeg ? await pdfDoc.embedJpg(raw) : await pdfDoc.embedPng(raw);
+      imgW = embeddedImage.width;
+      imgH = embeddedImage.height;
+    } else {
+      const processed = await imageProcessor(file);
+      imgW = processed.width;
+      imgH = processed.height;
+      embeddedImage = await pdfDoc.embedPng(processed.pngBytes);
+    }
 
     let pageWidth = 0;
     let pageHeight = 0;

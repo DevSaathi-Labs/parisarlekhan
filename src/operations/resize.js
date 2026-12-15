@@ -27,6 +27,9 @@ export async function resizePdfPages(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Resize operation was cancelled.');
+  }
 
   const preset = RESIZE_PRESETS[targetPreset] || RESIZE_PRESETS.A4;
   let targetW = preset.width;
@@ -59,7 +62,16 @@ export async function resizePdfPages(pdfFile, options = {}) {
   }
 
   const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
-  const sourceDoc = await measureAsync('resize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
+  let sourceDoc;
+  try {
+    sourceDoc = await measureAsync('resize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
+  } catch (err) {
+    const msg = (err && err.message) || '';
+    if (msg.includes('encrypt') || msg.includes('password')) {
+      throw AppError.unsupported('Password-protected PDFs cannot be resized.');
+    }
+    throw AppError.processing('Corrupted PDF structure.', 'ERR_LOAD_PDF', err);
+  }
   buffer = null;
   const pages = sourceDoc.getPages();
   const totalPages = pages.length;

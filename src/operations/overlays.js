@@ -59,6 +59,9 @@ export async function addTextOverlay(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Add page numbers operation was cancelled.');
+  }
   if (!text || typeof text !== 'string' || !text.trim()) {
     throw AppError.validation('Please enter text to overlay.');
   }
@@ -133,6 +136,9 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Add page numbers operation was cancelled.');
+  }
   if (!imageFile) throw AppError.validation('Overlay image file is required.');
 
   let [buffer, imgData] = await Promise.all([
@@ -260,8 +266,14 @@ export async function applyMultipleAnnotationsToPdf(pdfFile, annotations, option
   const { imageProcessor = processImageForPdf, signal, onProgress } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Add page numbers operation was cancelled.');
+  }
   if (!Array.isArray(annotations) || annotations.length === 0) {
     throw AppError.validation('At least one annotation is required.');
+  }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Edit PDF operation was cancelled.');
   }
 
   let buffer = await measureAsync('edit-pdf', 'file_read', () => pdfFile.arrayBuffer(), { sizeBytes: pdfFile.size });
@@ -315,7 +327,9 @@ export async function applyMultipleAnnotationsToPdf(pdfFile, annotations, option
   for (const rp of redactedPages) {
     const idx = rp.pageNumber - 1;
     if (idx < 0 || idx >= pages.length) continue;
-    const { width: pageW, height: pageH } = pages[idx].getSize();
+    const { width: fallbackW, height: fallbackH } = pages[idx].getSize();
+    const pageW = rp.width || fallbackW;
+    const pageH = rp.height || fallbackH;
     const embeddedJpg = await pdfDoc.embedJpg(rp.jpegBytes);
     pdfDoc.removePage(idx);
     const freshPage = pdfDoc.insertPage(idx, [pageW, pageH]);
@@ -414,6 +428,9 @@ export async function addPageNumbers(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Add page numbers operation was cancelled.');
+  }
 
   let buffer = await measureAsync('add-page-numbers', 'file_read', () => pdfFile.arrayBuffer(), { sizeBytes: pdfFile.size });
 
@@ -456,23 +473,29 @@ export async function addPageNumbers(pdfFile, options = {}) {
     const calculatedNum = Number(startNumber) + currentCountIndex + Number(numberingOffset);
     currentCountIndex++;
     const page = pages[i];
-    const { width, height } = page.getSize();
+    const box = typeof page.getCropBox === 'function' ? page.getCropBox() : { x: 0, y: 0, ...page.getSize() };
+    const { x: boxX, y: boxY, width, height } = box;
     let coreText = `${calculatedNum}`;
     if (format === 'page-n') coreText = `Page ${calculatedNum}`;
     else if (format === 'n-of-total') coreText = `Page ${calculatedNum} of ${activeCount}`;
     const label = `${prefix}${coreText}${suffix}`;
+    try {
+      font.encodeText(label);
+    } catch {
+      throw AppError.validation('Page number prefix/suffix contains unsupported non-Latin characters for standard PDF fonts.');
+    }
     const textWidth = font.widthOfTextAtSize(label, fontSize);
     const textHeight = font.heightAtSize(fontSize);
     const m = Math.max(8, Math.min(72, Number(margin)));
-    let x = (width - textWidth) / 2;
-    let y = m;
-    if (position === 'bottom-left') { x = m; y = m; }
-    else if (position === 'bottom-right') { x = width - textWidth - m; y = m; }
-    else if (position === 'top-center') { x = (width - textWidth) / 2; y = height - m - textHeight; }
-    else if (position === 'top-left') { x = m; y = height - m - textHeight; }
-    else if (position === 'top-right') { x = width - textWidth - m; y = height - m - textHeight; }
-    x = Math.max(m, Math.min(width - textWidth - m, x));
-    y = Math.max(m, Math.min(height - textHeight - m, y));
+    let x = boxX + (width - textWidth) / 2;
+    let y = boxY + m;
+    if (position === 'bottom-left') { x = boxX + m; y = boxY + m; }
+    else if (position === 'bottom-right') { x = boxX + width - textWidth - m; y = boxY + m; }
+    else if (position === 'top-center') { x = boxX + (width - textWidth) / 2; y = boxY + height - m - textHeight; }
+    else if (position === 'top-left') { x = boxX + m; y = boxY + height - m - textHeight; }
+    else if (position === 'top-right') { x = boxX + width - textWidth - m; y = boxY + height - m - textHeight; }
+    x = Math.max(boxX + m, Math.min(boxX + width - textWidth - m, x));
+    y = Math.max(boxY + m, Math.min(boxY + height - textHeight - m, y));
     page.drawText(label, { x, y, size: fontSize, font, color });
   }
   perfEnd(procToken, { pageCount: activeCount });
@@ -490,11 +513,17 @@ export async function addWatermark(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Add page numbers operation was cancelled.');
+  }
   if ((type === 'image' || watermarkImage) && !watermarkImage) {
     throw AppError.validation('Watermark image file is required.');
   }
   if (type !== 'image' && !watermarkImage && (!watermarkText || typeof watermarkText !== 'string' || !watermarkText.trim())) {
     throw AppError.validation('Please enter watermark text.');
+  }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Add watermark operation was cancelled.');
   }
 
   let buffer = await measureAsync('add-watermark', 'file_read', () => pdfFile.arrayBuffer(), { sizeBytes: pdfFile.size });
@@ -553,6 +582,11 @@ export async function addWatermark(pdfFile, options = {}) {
     const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     const color = hexToRgb(colorHex);
     const cleanText = watermarkText.trim();
+    try {
+      font.encodeText(cleanText);
+    } catch {
+      throw AppError.validation('Watermark text contains unsupported non-Latin characters for standard PDF fonts.');
+    }
     const textWidth = font.widthOfTextAtSize(cleanText, fontSize);
     const textHeight = font.heightAtSize(fontSize);
     for (const pageNum of targetPages) {

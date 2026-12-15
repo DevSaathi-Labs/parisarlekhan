@@ -84,6 +84,7 @@ export function WatermarkWorkspace() {
           setSelectedPages([]);
           setWatermarkImage(null);
           setRangeInput('');
+          setDocPageCount(0);
         }}
       />
     );

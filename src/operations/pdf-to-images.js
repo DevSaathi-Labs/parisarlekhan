@@ -65,6 +65,9 @@ export async function pdfToImages(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('A valid PDF file is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Conversion was cancelled.');
+  }
 
   const boundedScale = Math.min(Math.max(scale, 1.0), 3.0);
   const baseName = sanitizeFilename(pdfFile.name).replace(/\.pdf$/i, '');

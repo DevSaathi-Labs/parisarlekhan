@@ -29,6 +29,11 @@ export function ScanWorkspace() {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const abortRef = useRef(null);
+  const capturedPagesRef = useRef([]);
+
+  useEffect(() => {
+    capturedPagesRef.current = capturedPages;
+  }, [capturedPages]);
 
   // Clean up media streams and object URLs on unmount
   useEffect(() => {
@@ -36,7 +41,7 @@ export function ScanWorkspace() {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
       }
-      capturedPages.forEach((p) => {
+      capturedPagesRef.current.forEach((p) => {
         if (p.url) URL.revokeObjectURL(p.url);
       });
     };
@@ -74,8 +79,12 @@ export function ScanWorkspace() {
         setCameraError('Camera permission was denied. Allow camera access in your browser settings or select photos directly.');
       } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
         setCameraError('No camera found on this device. Select image files below.');
+      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+        setCameraError('Camera is already in use by another application or browser tab. Close it or import photos directly.');
+      } else if (name === 'OverconstrainedError') {
+        setCameraError('Camera does not support the requested resolution or mode. Import photos directly below.');
       } else {
-        setCameraError('Unable to start camera. Select assignment images below.');
+        setCameraError('Unable to start camera. Select image files below.');
       }
       setCameraActive(false);
     }
@@ -199,6 +208,7 @@ export function ScanWorkspace() {
         onProgress: (p) => setProgress(p?.percent ?? 0),
       });
 
+      stopCamera();
       setResult(output);
     } catch (err) {
       setError(err.userMessage || err.message || 'Failed to compile scanned PDF.');

@@ -55,7 +55,6 @@ export function ImagesToPdfWorkspace() {
         orientation,
         margin: Number(margin),
         fitMode,
-        imageProcessor: (f) => processImageForPdf(f, { quality: Number(quality) }),
         signal,
         onProgress,
       })

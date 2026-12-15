@@ -19,6 +19,9 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
   if (!Array.isArray(newPageOrder) || newPageOrder.length === 0) {
     throw AppError.validation('The document must contain at least one page. Cannot delete all pages.');
   }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Organize operation was cancelled.');
+  }
 
   logger.debug('organize', 'Starting page reorganization', {
     targetPageCount: newPageOrder.length,
@@ -56,7 +59,7 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
 
   const totalPages = sourceDoc.getPageCount();
   const zeroBasedIndices = newPageOrder.map((pageNum) => {
-    if (typeof pageNum !== 'number' || isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
+    if (typeof pageNum !== 'number' || !Number.isInteger(pageNum) || pageNum < 1 || pageNum > totalPages) {
       throw AppError.validation(
         `Invalid page reference "${pageNum}". Valid page numbers range from 1 to ${totalPages}.`
       );

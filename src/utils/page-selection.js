@@ -46,11 +46,15 @@ export function parsePageSelection(inputStr, totalPages, options = {}) {
         throw AppError.validation(`Invalid range format: "${token}". Use "start-end" (e.g. 1-4).`);
       }
 
-      const start = parseInt(rangeParts[0], 10);
-      const end = parseInt(rangeParts[1], 10);
+      if (!/^\d+$/.test(rangeParts[0]) || !/^\d+$/.test(rangeParts[1])) {
+        throw AppError.validation(`Invalid page numbers in range: "${token}". Must be positive integers.`);
+      }
 
-      if (isNaN(start) || isNaN(end) || start <= 0 || end <= 0) {
-        throw AppError.validation(`Invalid page numbers in range: "${token}". Must be positive numbers.`);
+      const start = Number(rangeParts[0]);
+      const end = Number(rangeParts[1]);
+
+      if (start <= 0 || end <= 0) {
+        throw AppError.validation(`Invalid page numbers in range: "${token}". Must be positive integers.`);
       }
 
       if (start > end) {
@@ -67,8 +71,12 @@ export function parsePageSelection(inputStr, totalPages, options = {}) {
         }
       }
     } else {
-      const pageNum = parseInt(token, 10);
-      if (isNaN(pageNum) || pageNum <= 0) {
+      if (!/^\d+$/.test(token)) {
+        throw AppError.validation(`Invalid page number: "${token}". Must be a positive integer.`);
+      }
+
+      const pageNum = Number(token);
+      if (pageNum <= 0) {
         throw AppError.validation(`Invalid page number: "${token}". Must be a positive integer.`);
       }
 

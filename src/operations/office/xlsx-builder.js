@@ -40,7 +40,8 @@ export function buildXlsxEntries(sheets) {
 
   for (let i = 1; i <= sheets.length; i++) {
     sheetOverrides.push(`\n  <Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
-    const sheetName = escapeXml(sheets[i - 1].name || `Sheet${i}`);
+    const rawName = (sheets[i - 1].name || `Sheet${i}`).replace(/[[\]:*?/\\]/g, '_').slice(0, 31);
+    const sheetName = escapeXml(rawName || `Sheet${i}`);
     sheetsXml.push(`\n    <sheet name="${sheetName}" sheetId="${i}" r:id="rIdSheet${i}"/>`);
     workbookRels.push(`\n  <Relationship Id="rIdSheet${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`);
   }

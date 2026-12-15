@@ -78,16 +78,28 @@ export function RotateWorkspace() {
       }
 
       const hasPerItemRotations = Object.values(pageRotations).some((r) => r !== 0);
-      const options = hasPerItemRotations
-        ? { pageRotations, signal, onProgress }
-        : {
-            rotationAngle,
-            direction,
-            target: targetScope,
-            selectedPages: pagesToRotate,
-            signal,
-            onProgress,
-          };
+      let options;
+      if (hasPerItemRotations) {
+        const mergedRotations = { ...pageRotations };
+        const globalDelta = direction === 'clockwise' ? rotationAngle : (360 - rotationAngle) % 360;
+        const targetPages =
+          targetScope === 'all'
+            ? Array.from({ length: docPageCount }, (_, i) => i + 1)
+            : pagesToRotate;
+        for (const p of targetPages) {
+          mergedRotations[p] = (((mergedRotations[p] || 0) + globalDelta) % 360 + 360) % 360;
+        }
+        options = { pageRotations: mergedRotations, signal, onProgress };
+      } else {
+        options = {
+          rotationAngle,
+          direction,
+          target: targetScope,
+          selectedPages: pagesToRotate,
+          signal,
+          onProgress,
+        };
+      }
 
       return rotatePdfPages(activeFile, options);
     });
@@ -105,6 +117,7 @@ export function RotateWorkspace() {
           setSelectedPages([]);
           setRangeInput('');
           setPageRotations({});
+          setDocPageCount(0);
         }}
       />
     );
@@ -134,6 +147,7 @@ export function RotateWorkspace() {
             setSelectedPages([]);
             setRangeInput('');
             setPageRotations({});
+            setDocPageCount(0);
           }}
           allowMultiple={false}
           description="Select a PDF document to rotate all or specific pages clockwise or counter-clockwise."
@@ -150,6 +164,7 @@ export function RotateWorkspace() {
                 setSelectedPages([]);
                 setRangeInput('');
                 setPageRotations({});
+                setDocPageCount(0);
               }}
             >
               Change Document

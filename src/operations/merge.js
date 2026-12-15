@@ -32,6 +32,25 @@ export async function mergePdfDocuments(files, options = {}) {
     throw AppError.validation(`Cannot merge more than ${LIMITS.MAX_MERGE_FILE_COUNT} files at once.`);
   }
 
+  let totalBytes = 0;
+  for (const file of files) {
+    if (!file || typeof file.arrayBuffer !== 'function') {
+      throw AppError.validation('All inputs must be valid PDF files.');
+    }
+    if (file.size === 0) {
+      throw AppError.validation(`"${file.name || 'File'}" is empty (0 bytes).`);
+    }
+    if (file.size > LIMITS.MAX_FILE_SIZE_BYTES) {
+      const maxMb = Math.round(LIMITS.MAX_FILE_SIZE_BYTES / (1024 * 1024));
+      throw AppError.validation(`"${file.name}" exceeds the per-file size limit of ${maxMb} MB.`);
+    }
+    totalBytes += file.size;
+  }
+  if (totalBytes > LIMITS.MAX_TOTAL_BATCH_BYTES) {
+    const maxBatchMb = Math.round(LIMITS.MAX_TOTAL_BATCH_BYTES / (1024 * 1024));
+    throw AppError.validation(`Combined input size exceeds the batch limit of ${maxBatchMb} MB.`);
+  }
+
   if (signal?.aborted) {
     throw AppError.cancellation('Merge operation was cancelled.');
   }
