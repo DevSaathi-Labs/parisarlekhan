@@ -1,4 +1,10 @@
-import { SITE_CONFIG, buildPageMetadata, serializeJsonLd } from '@/config/site.js';
+import {
+  PAGE_SEO,
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  serializeJsonLd,
+} from '@/lib/seo.js';
+import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import { COMPANY_PRODUCTS } from '@/config/products.js';
 import { ResponsiveHeroBanner } from '@/components/ui/responsive-hero-banner.jsx';
 import { ProductCard } from '@/components/home/product-card.jsx';
@@ -7,13 +13,11 @@ import styles from './page.module.css';
 
 export const metadata = {
   ...buildPageMetadata({
-    title: 'DevSaathi Labs',
-    description:
-      'Private, browser-based PDF tools by DevSaathi Labs. Merge, split, compress, convert, and edit PDFs locally with zero uploads.',
-    path: '/',
-    ogImage: '/og-image.jpg',
+    title: PAGE_SEO.home.title,
+    description: PAGE_SEO.home.description,
+    path: PAGE_SEO.home.path,
   }),
-  title: 'DevSaathi Labs',
+  title: PAGE_SEO.home.title,
 };
 
 export default function HomePage() {
@@ -26,21 +30,7 @@ export default function HomePage() {
   const isSingleProduct = visibleProducts.length === 1;
   const hasAdditionalProducts = visibleProducts.length > 1;
 
-  const homeJsonLd = [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: 'DevSaathi Labs',
-      url: SITE_CONFIG.canonicalUrl,
-      logo: `${SITE_CONFIG.canonicalUrl}/logo.png`,
-    },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'DevSaathi Labs',
-      url: SITE_CONFIG.canonicalUrl,
-    },
-  ];
+  const homeJsonLd = [buildOrganizationJsonLd(), buildWebSiteJsonLd()];
 
   return (
     <div className={styles.page}>

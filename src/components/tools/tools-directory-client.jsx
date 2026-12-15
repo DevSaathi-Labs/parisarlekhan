@@ -29,7 +29,7 @@ export function ToolsDirectoryClient() {
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <h1 className={styles.title}>All PDF &amp; Document Tools</h1>
+        <h1 className={styles.title}>ParisarLekhan PDF &amp; Document Tools</h1>
         <p className={styles.subtitle}>
           Every tool executes directly on your machine.
         </p>

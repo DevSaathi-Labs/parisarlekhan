@@ -1,0 +1,24 @@
+# DevSaathi Labs
+
+> At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.
+> Tagline: With you, with your dreams.
+
+## Company Facts
+- Name: DevSaathi Labs
+- Website: https://www.devsaathilabs.com/
+- Contact: feedback.devsaathilabs@gmail.com
+- Market: India first, usable globally
+
+## Products
+- **ParisarLekhan** (https://www.devsaathilabs.com/tools): A browser-first PDF editing tool to edit, merge, split, compress, rotate, crop, and convert PDF files locally with zero uploads. Includes Smart Assignment (https://www.devsaathilabs.com/smart-assignment).
+- **Studo** (https://www.devsaathilabs.com/offers): A directory where students find discounts and offers from companies using their student or college ID, with India as the default country filter.
+
+## Key Pages
+- Home: https://www.devsaathilabs.com/
+- About: https://www.devsaathilabs.com/about
+- Contact: https://www.devsaathilabs.com/contact
+- ParisarLekhan Tools: https://www.devsaathilabs.com/tools
+- Studo Student Offers: https://www.devsaathilabs.com/offers
+- Studo Verification Policy: https://www.devsaathilabs.com/offers/how-we-verify
+- Privacy Policy: https://www.devsaathilabs.com/privacy
+- Terms of Service: https://www.devsaathilabs.com/terms

@@ -1,9 +1,11 @@
 import './globals.css';
+import { COMPANY_FACTS, SITE_URL } from '@/lib/seo.js';
 import { SITE_CONFIG } from '@/config/site.js';
 import { Navbar } from '@/components/common/navbar.jsx';
 import { SiteFooter } from '@/components/common/site-footer.jsx';
 import { SvgSprite } from '@/components/common/icon.jsx';
 import { RuntimePerfBootstrap } from '@/components/common/runtime-perf-bootstrap.jsx';
+import { ChunkErrorListener } from '@/components/common/chunk-error-listener.jsx';
 import styles from './layout.module.css';
 
 export const viewport = {
@@ -14,9 +16,10 @@ export const viewport = {
 };
 
 export const metadata = {
-  metadataBase: new URL(SITE_CONFIG.canonicalUrl),
-  title: 'DevSaathi Labs',
-  description: SITE_CONFIG.description,
+  metadataBase: new URL(SITE_URL),
+  title: COMPANY_FACTS.name,
+  description: COMPANY_FACTS.officialDescription,
+  manifest: '/manifest.webmanifest',
   icons: {
     icon: [
       { url: '/favicon.ico?v=2', sizes: 'any' },
@@ -29,28 +32,26 @@ export const metadata = {
     apple: '/apple-touch-icon.png?v=2',
   },
   openGraph: {
-    title: 'DevSaathi Labs — with you, with your dreams.',
-    description:
-      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
-    url: SITE_CONFIG.canonicalUrl,
-    siteName: 'DevSaathi Labs',
+    title: `${COMPANY_FACTS.name} — ${COMPANY_FACTS.tagline.toLowerCase()}`,
+    description: COMPANY_FACTS.officialDescription,
+    url: SITE_URL,
+    siteName: COMPANY_FACTS.name,
     locale: 'en_US',
     type: 'website',
     images: [
       {
-        url: `${SITE_CONFIG.canonicalUrl}/og-image.jpg`,
+        url: `${SITE_URL}${COMPANY_FACTS.ogImage}`,
         width: 1200,
         height: 630,
-        alt: 'DevSaathi Labs — ParisarLekhan',
+        alt: `${COMPANY_FACTS.name} — ParisarLekhan`,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'DevSaathi Labs — with you, with your dreams.',
-    description:
-      'At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.',
-    images: [`${SITE_CONFIG.canonicalUrl}/og-image.jpg`],
+    title: `${COMPANY_FACTS.name} — ${COMPANY_FACTS.tagline.toLowerCase()}`,
+    description: COMPANY_FACTS.officialDescription,
+    images: [`${SITE_URL}${COMPANY_FACTS.ogImage}`],
   },
 };
 
@@ -79,6 +80,7 @@ export default function RootLayout({ children }) {
 
         <SiteFooter />
         <RuntimePerfBootstrap />
+        <ChunkErrorListener />
       </body>
     </html>
   );

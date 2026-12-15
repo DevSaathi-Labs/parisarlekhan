@@ -1,17 +1,22 @@
 import { Suspense } from 'react';
+import {
+  PAGE_SEO,
+  buildBreadcrumbJsonLd,
+  buildSoftwareAppJsonLd,
+  serializeJsonLd,
+} from '@/lib/seo.js';
 import { buildPageMetadata } from '@/config/site.js';
 import { OffersHomeClient } from '@/components/offers/offers-home-client.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
 export const metadata = {
   ...buildPageMetadata({
-    title: 'Studo — Find student offers worth claiming | DevSaathi Labs',
-    description:
-      'Explore student plans, useful credits and discounts from official providers on Studo by DevSaathi Labs.',
-    path: '/offers',
+    title: PAGE_SEO.studo.title,
+    description: PAGE_SEO.studo.description,
+    path: PAGE_SEO.studo.path,
   }),
   title: {
-    absolute: 'Studo — Find student offers worth claiming | DevSaathi Labs',
+    absolute: PAGE_SEO.studo.title,
   },
 };
 
@@ -23,7 +28,7 @@ function OffersHomeFallback() {
           <span className={styles.eyebrow}>
             <span className={styles.brandCase}>Studo</span> · DevSaathi Labs
           </span>
-          <h1 className={styles.pageTitle}>Find offers worth claiming.</h1>
+          <h1 className={styles.pageTitle}>Studo: Find student offers worth claiming.</h1>
           <p className={styles.pageSubtitle}>
             Explore student plans, useful credits and discounts from official providers.
           </p>
@@ -34,9 +39,23 @@ function OffersHomeFallback() {
 }
 
 export default function StudentOffersHomePage() {
+  const jsonLd = [
+    buildSoftwareAppJsonLd('studo'),
+    buildBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Studo', url: '/offers' },
+    ]),
+  ].filter(Boolean);
+
   return (
-    <Suspense fallback={<OffersHomeFallback />}>
-      <OffersHomeClient />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
+      <Suspense fallback={<OffersHomeFallback />}>
+        <OffersHomeClient />
+      </Suspense>
+    </>
   );
 }

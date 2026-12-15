@@ -283,7 +283,6 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).toContain('id="products"');
     expect(html).toContain('OUR PRODUCTS');
     expect(html).toContain('Tools that make everyday work simpler.');
-    expect(html).toContain('Practical digital products built for students and professionals.');
     expect(html).toContain('card-chai');
     expect(html).toContain('ParisarLekhan');
     expect(html).not.toContain('LIVE');
@@ -303,7 +302,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     // Section 7 — Audience (#audience)
     expect(html).toContain('id="audience"');
     expect(html).toContain('WHO WE BUILD FOR');
-    expect(html).toContain('Our aim is to save your time!');
+    expect(html).toContain('Our aim is to save your time.');
     expect(html).toContain(
       'Practical tools for students and professionals, built around the tasks they do every day.',
     );
@@ -327,17 +326,13 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).toContain('ABOUT DEVSAATHI LABS');
     expect(html).toContain('Technology should serve people.');
     expect(html).toContain(
-      'We build practical digital tools for students and professionals. Each product starts with an everyday task worth making easier. Our goal is simple: reduce unnecessary effort, save time, and make room for what matters.',
+      'We build practical digital tools for students and professionals. Each product starts with an everyday task worth making easier.',
     );
     expect(html).toContain('with you, with your dreams.');
 
     // Section 9 — Contact (#contact)
     expect(html).toContain('id="contact"');
-    expect(html).toContain('Write directly to us.');
-    expect(html).toContain('Do you want tool for your problem/questions or feedback?');
-    expect(html).toContain(
-      'We&#x27;d like to hear from you. Write directly to the DevSaathi Labs team.',
-    );
+    expect(html).toContain('Questions or feedback?');
     expect(html).toContain('href="/contact"');
     expect(html).toContain('href="mailto:feedback.devsaathilabs@gmail.com"');
     expect(html).toContain('feedback.devsaathilabs@gmail.com');
@@ -525,11 +520,11 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     });
 
     const layoutJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/layout.jsx'), 'utf8');
-    expect(layoutJsx).toContain("title: 'DevSaathi Labs'");
+    expect(layoutJsx).toContain('title: COMPANY_FACTS.name');
     expect(layoutJsx).not.toContain("template: '%s | DevSaathi Labs'");
 
     const pageJsx = fs.readFileSync(path.resolve(process.cwd(), 'src/app/page.jsx'), 'utf8');
-    expect(pageJsx).toContain("title: 'DevSaathi Labs'");
+    expect(pageJsx).toContain('title: PAGE_SEO.home.title');
     expect(pageJsx).not.toContain('Private, Browser-Based PDF Tools —');
     expect(pageJsx).not.toContain('DevSaathi Labs — Private, Browser-Based PDF Tools');
   });

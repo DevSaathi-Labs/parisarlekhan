@@ -727,7 +727,7 @@ export function OffersDirectoryClient({
   const headingTitle =
     mode === 'category' && activeCategoryObj
       ? activeCategoryObj.name
-      : 'Find offers worth claiming.';
+      : 'Studo: Find student offers worth claiming.';
   const headingSubtitle =
     mode === 'category' && activeCategoryObj?.description
       ? activeCategoryObj.description

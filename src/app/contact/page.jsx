@@ -1,19 +1,48 @@
 {/* TODO: legal review */}
 import Link from 'next/link';
+import {
+  ORG_ENTITY_ID,
+  PAGE_SEO,
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  serializeJsonLd,
+} from '@/lib/seo.js';
 import { buildPageMetadata } from '@/config/site.js';
 import { EmailContactCard } from '@/components/common/email-contact-card.jsx';
 import styles from '../static-page.module.css';
 
-export const metadata = buildPageMetadata({
-  title: 'Contact — DevSaathi Labs',
-  description:
-    'Contact DevSaathi Labs directly by email for general inquiries, product feedback, or support for Parisar Lekhan and Studo.',
-  path: '/contact',
-});
+export const metadata = {
+  ...buildPageMetadata({
+    title: PAGE_SEO.contact.title,
+    description: PAGE_SEO.contact.description,
+    path: PAGE_SEO.contact.path,
+  }),
+  title: {
+    absolute: PAGE_SEO.contact.title,
+  },
+};
 
 export default function ContactPage() {
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ContactPage',
+      name: PAGE_SEO.contact.title,
+      url: buildCanonicalUrl('/contact'),
+      mainEntity: { '@id': ORG_ENTITY_ID },
+    },
+    buildBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Contact', url: '/contact' },
+    ]),
+  ];
+
   return (
     <article className={styles.container}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <header className={styles.header}>
         <div className={styles.pill}>DevSaathi Labs · Contact</div>
         <h1 className={styles.title}>Contact</h1>
