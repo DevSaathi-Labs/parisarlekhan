@@ -81,3 +81,21 @@
 - **Status:** OPEN (architectural trade-off of `output: 'export'`).
 - **Evidence:** `vercel.json:21`.
 - **Fix Commit:** —
+
+---
+
+## Tooling & Pattern Scan Outputs
+
+| Tool / Check | Command | Result |
+| --- | --- | --- |
+| Secret scanners (`gitleaks`, `trufflehog`) | `Get-Command gitleaks, trufflehog` | **NOT INSTALLED** (used git-history & working-tree regex scan instead) |
+| Git & Working-Tree Secret Regex Scan | `git log -p -S "sb_secret_"` & `Select-String` (`AKIA`, `AIza`, `sb_secret_`, `PRIVATE KEY`, `ghp_`, `xoxb-`) | 0 real secrets found (only `src/lib/supabase/client.js:100` rejecting `sb_secret_`) |
+| Tracked `.env*` files | `git ls-files ".env*"` | Empty (`.env.local` exists locally, untracked) |
+| Dependency Audit | `npm audit` | `found 0 vulnerabilities` (exit 0) |
+| SAST (`semgrep`, `codeql`) | `Get-Command semgrep, codeql` | **NOT INSTALLED** |
+| Dangerous Patterns | `Select-String` (`eval(`, `new Function(`, `innerHTML`, `dangerouslySetInnerHTML`, `NODE_TLS_REJECT_UNAUTHORIZED`, `rejectUnauthorized: false`, `Access-Control-Allow-Origin.*\*`, `child_process`, `TODO`/`FIXME`) | 0 `eval`/`new Function`/`innerHTML`/TLS-disable/`CORS *`/`child_process`; `dangerouslySetInnerHTML` used only for `serializeJsonLd()` and static `THEME_INIT_SCRIPT` in `layout.jsx:71`; 9 `{/* TODO: legal review */}` comments in legal/contact pages |
+
+## What Could Not Be Assessed
+1. **Live Supabase Postgres / RLS / Edge Function runtime:** `deno` is not installed locally and no live staging Supabase admin credentials were tested, so `SEC-001`, `SEC-002`, and `SEC-003` remain `FIXED-UNVERIFIED`.
+2. **Deep SAST & Entropy Secret Scanning:** `semgrep`, `codeql`, `gitleaks`, and `trufflehog` are not installed in this environment.
+3. **Production Vercel Edge / WAF / DNS / Registrar Settings:** Outside workspace scope (`NEEDS-HUMAN`).
