@@ -24,8 +24,16 @@ export function sanitizeHtml(rawHtml) {
     .replace(/src\s*=\s*(['"])\s*(javascript|vbscript):.*?\1/gi, 'src=""');
 }
 
+const ALLOWED_PAGE_SIZES = new Set(['A4', 'Letter', 'Legal', 'A3', 'A5']);
+const ALLOWED_ORIENTATIONS = new Set(['portrait', 'landscape']);
+
 export function wrapHtmlWithPrintStyles(sanitizedHtml, options = {}) {
-  const { pageSize = 'A4', orientation = 'portrait', marginMm = 15 } = options;
+  const pageSize = ALLOWED_PAGE_SIZES.has(options.pageSize) ? options.pageSize : 'A4';
+  const orientation = ALLOWED_ORIENTATIONS.has(options.orientation)
+    ? options.orientation
+    : 'portrait';
+  const rawMargin = Number(options.marginMm);
+  const marginMm = Number.isFinite(rawMargin) ? Math.min(100, Math.max(0, rawMargin)) : 15;
   const pageRule = `@page { size: ${pageSize} ${orientation}; margin: ${marginMm}mm; }`;
 
   return `<!DOCTYPE html>

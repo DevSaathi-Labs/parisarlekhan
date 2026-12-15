@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { serializeJsonLd } from '@/config/site.js';
+import { wrapHtmlWithPrintStyles } from '@/operations/html-to-pdf.js';
 
 describe('Security Hardening & Dependency Hygiene', () => {
   it('escapes HTML-significant characters in serializeJsonLd to prevent script breakout XSS', () => {
@@ -68,5 +69,16 @@ describe('Security Hardening & Dependency Hygiene', () => {
     expect(ciYml).toContain('permissions:');
     expect(ciYml).toContain('contents: read');
     expect(ciYml).toContain('npm audit --audit-level=high');
+  });
+
+  it('neutralizes CSS injection in wrapHtmlWithPrintStyles options', () => {
+    const html = wrapHtmlWithPrintStyles('<p>Test</p>', {
+      pageSize: 'A4; } body { background: url(https://evil.example) } @page { size: A4',
+      orientation: 'portrait}</style><script>alert(1)</script>',
+      marginMm: '10mm; } body { color: red',
+    });
+    expect(html).toContain('@page { size: A4 portrait; margin: 15mm; }');
+    expect(html).not.toContain('evil.example');
+    expect(html).not.toContain('<script>alert(1)</script>');
   });
 });
