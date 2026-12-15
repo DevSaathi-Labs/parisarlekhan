@@ -96,7 +96,7 @@ export const ROUTE_LAST_MODIFIED = Object.freeze({
 
 export const PAGE_SEO = Object.freeze({
   home: Object.freeze({
-    title: 'DevSaathi Labs | Digital tools for students and professionals',
+    title: 'DevSaathi Labs',
     description: COMPANY_FACTS.officialDescription,
     path: '/',
   }),
