@@ -94,6 +94,62 @@ export async function requireServerAdmin(
   };
 }
 
+function isPrivateOrReservedHost(rawHost: string): boolean {
+  const host = rawHost.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+
+  if (
+    host === 'localhost' ||
+    host === 'localhost.localdomain' ||
+    host === '0.0.0.0' ||
+    host === '::1' ||
+    host === '::' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+
+  // Reject single-integer or hex IP representations (e.g. 2130706433, 0x7f000001)
+  if (/^\d+$/.test(host) || /^0x[0-9a-f]+$/i.test(host)) {
+    return true;
+  }
+
+  // Block IPv6 unique-local (fc00::/7), link-local (fe80::/10), and IPv4-mapped ranges
+  if (host.includes(':')) {
+    if (
+      host.startsWith('fc') ||
+      host.startsWith('fd') ||
+      host.startsWith('fe8') ||
+      host.startsWith('fe9') ||
+      host.startsWith('fea') ||
+      host.startsWith('feb') ||
+      host.startsWith('::ffff:127.') ||
+      host.startsWith('::ffff:10.') ||
+      host.startsWith('::ffff:192.168.') ||
+      host.startsWith('::ffff:169.254.')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4) {
+    const octets = ipv4.slice(1).map((n) => Number(n));
+    if (octets.some((n) => n < 0 || n > 255)) return true;
+    const [a, b] = octets;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+  }
+
+  return !host.includes('.');
+}
+
 export function validateStrictHttpsUrl(rawUrl: unknown): string | null {
   if (typeof rawUrl !== 'string') return null;
   const trimmed = rawUrl.trim();
@@ -104,14 +160,7 @@ export function validateStrictHttpsUrl(rawUrl: unknown): string | null {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return null;
     if (parsed.username || parsed.password) return null;
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === 'localhost' ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) ||
-      !host.includes('.')
-    ) {
+    if (isPrivateOrReservedHost(parsed.hostname)) {
       return null;
     }
     parsed.hash = '';
