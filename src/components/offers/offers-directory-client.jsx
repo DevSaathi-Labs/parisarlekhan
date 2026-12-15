@@ -474,6 +474,11 @@ export function OffersDirectoryClient({
     const params = new URLSearchParams(window.location.search);
     const hasSearchOrFilter = Boolean(
       debouncedQuery.trim() ||
+        selectedCountry !== STUDO_BRAND.defaultCountry ||
+        selectedOfferType !== 'all' ||
+        selectedEligibility !== 'all' ||
+        selectedVerification !== 'all' ||
+        (mode !== 'category' && selectedCategory !== 'all') ||
         params.has('q') ||
         params.has('country') ||
         params.has('offerType') ||
@@ -504,7 +509,16 @@ export function OffersDirectoryClient({
       document.head.appendChild(robotsEl);
     }
     robotsEl.setAttribute('content', hasSearchOrFilter ? 'noindex, follow' : 'index, follow');
-  }, [debouncedQuery, pageIndex, mode, appliedFilters]);
+  }, [
+    debouncedQuery,
+    pageIndex,
+    mode,
+    selectedCountry,
+    selectedCategory,
+    selectedOfferType,
+    selectedEligibility,
+    selectedVerification,
+  ]);
 
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.slug === selectedCategory) || null,

@@ -280,7 +280,7 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     }
 
     const homeHtml = renderToStaticMarkup(React.createElement(StudentOffersHomePage));
-    expect(homeHtml).toContain('Find offers worth claiming.');
+    expect(homeHtml).toContain('Studo: Find student offers worth claiming.');
     expect(homeHtml).toContain('Explore student plans, useful credits and discounts from official providers.');
     expect(homeHtml).toContain('Search offers or companies');
     expect(homeHtml).toContain('id="offers-eligibility"');

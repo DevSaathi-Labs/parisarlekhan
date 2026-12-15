@@ -345,7 +345,7 @@ describe('Phase 4 — Offer Trust, Source Verification & Scheduled Recheck', () 
       expect(policySource).toContain('X-Content-Type-Options');
     }
 
-    expect(robotsText).toContain("disallow: ['/admin/']");
+    expect(robotsText).toContain("const commonDisallow = ['/admin/'");
     expect(nextConfigText).toContain('productionBrowserSourceMaps: false');
     expect(nextConfigText).toContain('poweredByHeader: false');
     expect(dirClientText).toContain('DevSaathi Labs');

@@ -147,7 +147,7 @@ describe('Studo — 15 Categories, Data Model, Trust Labels, India-First & Candi
 
   it('renders Studo homepage with all 15 categories, India-first directory, and Phase 6 detail fields', () => {
     const homeHtml = renderToStaticMarkup(React.createElement(OffersHomeClient));
-    expect(homeHtml).toContain('Find offers worth claiming.');
+    expect(homeHtml).toContain('Studo: Find student offers worth claiming.');
     expect(homeHtml).toContain('Explore student plans, useful credits and discounts from official providers.');
     for (const cat of STUDO_CATEGORIES) {
       expect(homeHtml.replace(/&amp;/g, '&')).toContain(cat.name);
