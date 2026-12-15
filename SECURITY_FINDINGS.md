@@ -4,10 +4,10 @@
 
 | ID | Title | Severity | Location | Status | Fix Commit |
 | --- | --- | --- | --- | --- | --- |
-| SEC-001 | Incomplete SSRF hostname/IP filtering in Edge Function `validateStrictHttpsUrl` | Medium | `supabase/functions/_shared/admin-auth.ts:97-120` | OPEN | — |
-| SEC-002 | Redirect-following SSRF in `scheduled-recheck` (`redirect: 'follow'`) | Medium | `supabase/functions/scheduled-recheck/index.ts:47-50` | OPEN | — |
-| SEC-003 | `submit-offer-report` rate-limit IP spoofable via leftmost `X-Forwarded-For` and hardcoded fallback salt | Medium | `supabase/functions/submit-offer-report/index.ts:26,80-83` | OPEN | — |
-| SEC-004 | Unvalidated CSS interpolation in `wrapHtmlWithPrintStyles` | Low | `src/operations/html-to-pdf.js:27-57` | OPEN | — |
+| SEC-001 | Incomplete SSRF hostname/IP filtering in Edge Function `validateStrictHttpsUrl` | Medium | `supabase/functions/_shared/admin-auth.ts:97-166` | FIXED-UNVERIFIED | `11e7527` |
+| SEC-002 | Redirect-following SSRF in `scheduled-recheck` (`redirect: 'follow'`) | Medium | `supabase/functions/scheduled-recheck/index.ts:39-78` | FIXED-UNVERIFIED | `107dda1` |
+| SEC-003 | `submit-offer-report` rate-limit IP spoofable via leftmost `X-Forwarded-For` and hardcoded fallback salt | Medium | `supabase/functions/submit-offer-report/index.ts:25-93` | FIXED-UNVERIFIED | `590732a` |
+| SEC-004 | Unvalidated CSS interpolation in `wrapHtmlWithPrintStyles` | Low | `src/operations/html-to-pdf.js:27-44` | FIXED-VERIFIED | `45df576` |
 | SEC-005 | `vercel.json` caches `/_next/static/*` `404` responses as `immutable` for 1 year | Medium | `vercel.json:26-30` | NEEDS-HUMAN | — |
 | SEC-006 | Public Supabase URL & publishable key defaults in frontend client | Info | `src/lib/supabase/client.js:39-41` | NOT-APPLICABLE | — |
 | SEC-007 | CSP `script-src 'unsafe-inline'` for Next.js static export inline scripts | Info | `vercel.json:21` | OPEN | — |
@@ -21,36 +21,36 @@
 - **Location:** `supabase/functions/_shared/admin-auth.ts:97-120`
 - **Description:** `validateStrictHttpsUrl` checks IPv4 private prefixes (`127.`, `10.`, `192.168.`, `169.254.`, `172.16-31.`) and `.local`/`.internal`, but omits IPv6 loopback/ULA/link-local (`::1`, `fc00::/7`, `fe80::/10`, `::ffff:127.*`, `::ffff:169.254.*`), `100.64.0.0/10` (CGNAT), `0.0.0.0`, `.localhost`, and integer/hex IP encodings that `src/utils/url-safety.js` already blocks.
 - **Impact:** An authenticated admin/reviewer or compromised record could pass a URL such as `https://[::ffff:169.254.169.254]/` to `scheduled-recheck`.
-- **Status:** OPEN
-- **Evidence:** Code inspection of `supabase/functions/_shared/admin-auth.ts:108-115` vs `src/utils/url-safety.js:17-74`.
-- **Fix Commit:** —
+- **Status:** FIXED-UNVERIFIED (Deno runtime not installed locally to execute Edge Function unit tests)
+- **Evidence:** Updated `isPrivateOrReservedHost` in `supabase/functions/_shared/admin-auth.ts:97-148`.
+- **Fix Commit:** `11e7527`
 
 ### SEC-002: Redirect-following SSRF in `scheduled-recheck`
 - **Severity:** Medium
 - **Location:** `supabase/functions/scheduled-recheck/index.ts:47-50`
 - **Description:** `probeUrlConservatively` calls `fetch(safeUrl, { redirect: 'follow', ... })` without re-validating redirect `Location` targets.
 - **Impact:** A public HTTPS URL could return `302 Location` pointing to an internal/private/loopback endpoint.
-- **Status:** OPEN
-- **Evidence:** Code inspection of `supabase/functions/scheduled-recheck/index.ts:47-50`.
-- **Fix Commit:** —
+- **Status:** FIXED-UNVERIFIED (Deno runtime not installed locally to execute Edge Function unit tests)
+- **Evidence:** Replaced `redirect: 'follow'` with `fetchWithValidatedRedirects` (`redirect: 'manual'`, max 5 hops) in `supabase/functions/scheduled-recheck/index.ts:39-78`.
+- **Fix Commit:** `107dda1`
 
 ### SEC-003: `submit-offer-report` rate-limit IP spoofing & hardcoded fallback salt
 - **Severity:** Medium
 - **Location:** `supabase/functions/submit-offer-report/index.ts:26,80-83`
 - **Description:** Rate-limit fingerprinting reads the leftmost `x-forwarded-for` entry before `cf-connecting-ip` and falls back to `'devsaathi-offers-default-salt'` if `REPORT_HASH_SALT` is unset.
 - **Impact:** Attackers can forge `X-Forwarded-For` headers to bypass the 5-reports/hour limit, and a known salt weakens IP-hash privacy.
-- **Status:** OPEN
-- **Evidence:** Code inspection of `supabase/functions/submit-offer-report/index.ts:26,80-83`.
-- **Fix Commit:** —
+- **Status:** FIXED-UNVERIFIED (Deno runtime not installed locally to execute Edge Function unit tests)
+- **Evidence:** Removed literal salt fallback and prioritized `cf-connecting-ip` / `x-real-ip` / rightmost `x-forwarded-for` in `supabase/functions/submit-offer-report/index.ts:25-93`.
+- **Fix Commit:** `590732a`
 
 ### SEC-004: Unvalidated CSS interpolation in `wrapHtmlWithPrintStyles`
 - **Severity:** Low
 - **Location:** `src/operations/html-to-pdf.js:27-57`
 - **Description:** `wrapHtmlWithPrintStyles` interpolates `pageSize`, `orientation`, and `marginMm` directly into `<style>@page { size: ${pageSize} ${orientation}; margin: ${marginMm}mm; }</style>` without allowlist/numeric validation.
 - **Impact:** If called with untrusted options, CSS injection inside the generated HTML document is possible.
-- **Status:** OPEN
-- **Evidence:** Code inspection of `src/operations/html-to-pdf.js:27-42`.
-- **Fix Commit:** —
+- **Status:** FIXED-VERIFIED
+- **Evidence:** `npx vitest run tests/unit/security-hardening.test.js` -> `Test Files 1 passed (1), Tests 5 passed (5)` (neutralizes CSS injection in `pageSize`, `orientation`, `marginMm`).
+- **Fix Commit:** `45df576`
 
 ### SEC-005: `vercel.json` caches `/_next/static/*` `404` responses as `immutable`
 - **Severity:** Medium
