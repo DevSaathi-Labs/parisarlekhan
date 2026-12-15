@@ -29,6 +29,7 @@ dist/
 build/
 benchmarks/corpus/
 sbom.cdx.json
+.lighthouseci/
 
 # Environment variables & private key material
 .env
