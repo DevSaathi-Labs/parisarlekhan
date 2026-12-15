@@ -122,3 +122,16 @@
   2. Enable **Leaked Password Protection** (HaveIBeenPwned) and set minimum password length >= 12.
   3. Enable **MFA (TOTP)** and require it for all accounts listed in `public.admin_roles`.
   4. Verify no default/demo accounts exist in `auth.users` or `public.admin_roles`.
+
+---
+
+## Phase 4: Backend, API & Database Hardening
+
+### Changes Applied
+- **`07e7a5a`:** Enforced strict request body byte limits (`MAX_BODY_BYTES = 16_384` -> `413` in `submit-offer-report`, `65_536` -> `413` in `admin-offers`) and unknown-field rejection (`ALLOWED_KEYS`) in `supabase/functions/submit-offer-report/index.ts`. (**Status: `FIXED-UNVERIFIED`** locally due to no Deno runtime).
+- **`eb05508`:** Added `tests/unit/backend-hardening.test.js` verifying validation failures, PostgREST filter sanitization, `sanitizePlainText`, 100-row pagination cap, SSRF blocking (`localhost`, `169.254.169.254`, `[::1]`, `[::ffff:127.0.0.1]`, `[fc00::1]`, `100.64.0.1`, integer/hex IPs), and Edge Function rate-limit/body-size/CORS guards. (**Status: `FIXED-VERIFIED`** for JS/TS unit checks).
+
+### Open / `NEEDS-HUMAN`
+- **DNS-rebinding SSRF (`OPEN`):** Pure Deno `fetch()` in `scheduled-recheck` cannot pin resolved socket IPs after DNS lookup without an egress proxy.
+- **Supabase DB Encryption-at-Rest, TLS & Role Separation (`NEEDS-HUMAN`):** Verify Postgres TLS enforcement, encryption-at-rest, and least-privilege DB roles in the Supabase Dashboard.
+- **File Upload Malware Scan:** `NOT-APPLICABLE` (zero server-side file uploads; all PDF/image/HTML processing is local in the browser with magic-byte, MIME, extension, and 50 MB limits).
