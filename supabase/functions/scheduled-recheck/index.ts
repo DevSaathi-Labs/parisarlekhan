@@ -36,6 +36,38 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const MAX_REDIRECTS = 5;
+
+async function fetchWithValidatedRedirects(initialUrl: string): Promise<Response | null> {
+  let currentUrl: string | null = validateStrictHttpsUrl(initialUrl);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    if (!currentUrl) return null;
+
+    const response = await fetch(currentUrl, {
+      method: 'GET',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: {
+        'User-Agent': 'DevSaathiLabs-OfferVerifier/1.0 (+https://www.devsaathilabs.com/offers/how-we-verify)',
+        Accept: 'text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5',
+      },
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location) return response;
+      const resolved = new URL(location, currentUrl).toString();
+      currentUrl = validateStrictHttpsUrl(resolved);
+      if (!currentUrl) return null;
+      continue;
+    }
+
+    return response;
+  }
+
+  return null;
+}
+
 async function probeUrlConservatively(rawUrl: string): Promise<ProbeResult> {
   const safeUrl = validateStrictHttpsUrl(rawUrl);
   if (!safeUrl) {
@@ -44,15 +76,10 @@ async function probeUrlConservatively(rawUrl: string): Promise<ProbeResult> {
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
     try {
-      const response = await fetch(safeUrl, {
-        method: 'GET',
-        redirect: 'follow',
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: {
-          'User-Agent': 'DevSaathiLabs-OfferVerifier/1.0 (+https://www.devsaathilabs.com/offers/how-we-verify)',
-          Accept: 'text/html,application/xhtml+xml;q=0.9,text/plain;q=0.5',
-        },
-      });
+      const response = await fetchWithValidatedRedirects(safeUrl);
+      if (!response) {
+        return { status: 400, bodyText: '', networkError: true };
+      }
 
       // Never retry auth gates, rate limits, or client 4xx responses
       if (response.status === 401 || response.status === 403 || response.status === 429) {
