@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { SITE_URL } from '../src/lib/seo.js';
 
 const OUT_DIR = path.resolve('out');
-const BASE_URL = 'https://devsaathilabs.com';
+const BASE_URL = SITE_URL;
 const UNDER_DEV_SLUGS = new Set(['word-to-pdf', 'powerpoint-to-pdf', 'excel-to-pdf', 'protect-pdf']);
 
 function walkHtml(dir) {
@@ -65,7 +66,9 @@ function validate() {
     const html = fs.readFileSync(filePath, 'utf8');
     const isUnderDev =
       (rel.startsWith('tools/') && UNDER_DEV_SLUGS.has(rel.replace(/^tools\/|\.html$/g, ''))) ||
-      rel.startsWith('admin/');
+      rel.startsWith('admin/') ||
+      rel === 'offers/detail.html' ||
+      rel === 'offers/report.html';
 
     const lang = getAttr(html, /<html[^>]*\slang="([^"]*)"/i);
     if (lang !== 'en') errors.push(`${rel}: expected <html lang="en">, got "${lang}"`);

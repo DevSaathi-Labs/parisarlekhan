@@ -9,6 +9,7 @@ export const metadata = {
     description:
       'Review student eligibility criteria, country availability, source evidence, last checked dates, and official provider claim links on Studo.',
     path: '/offers/detail',
+    robots: { index: false, follow: true },
   }),
   title: {
     absolute: 'Offer Details & Eligibility — Studo | DevSaathi Labs',

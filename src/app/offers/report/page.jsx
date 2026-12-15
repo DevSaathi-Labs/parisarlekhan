@@ -9,6 +9,7 @@ export const metadata = {
     description:
       'Report expired student offers, broken provider links, or changed eligibility conditions on Studo, or contact DevSaathi Labs directly.',
     path: '/offers/report',
+    robots: { index: false, follow: true },
   }),
   title: {
     absolute: 'Report or Contact — Studo | DevSaathi Labs',

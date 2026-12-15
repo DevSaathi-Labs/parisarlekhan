@@ -31,3 +31,16 @@
 | `/` | 100 | 100 | 100 | 100 | 1066 ms (RUM 508 ms) | 0 |
 | `/tools` | 100 | 99 | 100 | 100 | 1262 ms (RUM 248 ms) | 0 |
 | `/tools/merge-pdf` | 100 | 98 | 100 | 100 | 1294 ms (RUM 128 ms) | 0 |
+
+---
+
+## Phase 1: Technical SEO (Foundation)
+
+### Changes Applied
+- Created [src/lib/seo.js](src/lib/seo.js) as the single source of truth for `SITE_URL` (`https://www.devsaathilabs.com`, matching Vercel's live `308` apex-to-`www` redirect), `IS_PREVIEW_DEPLOYMENT`, `COMPANY_FACTS`, `PRODUCT_FACTS`, `AI_CRAWLERS`, `ROUTE_LAST_MODIFIED`, `PAGE_SEO`, and JSON-LD builders.
+- Updated [src/config/site.js](src/config/site.js) to derive `canonicalUrl`, `supportEmail`, `description`, `tagline`, and `buildPageMetadata` from `src/lib/seo.js`, including automatic `noindex, nofollow` on preview/staging (`VERCEL_ENV === 'preview'` or `NEXT_PUBLIC_NOINDEX === '1'`).
+- Updated [public/_redirects](public/_redirects) so apex `devsaathilabs.com/*` redirects to `https://www.devsaathilabs.com/:splat` consistently across Cloudflare/Netlify and Vercel.
+- Updated [src/app/robots.js](src/app/robots.js) to allow `/` for `*`, `Googlebot`, `Bingbot`, and AI crawlers (`OAI-SearchBot`, `GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `Applebot-Extended`), disallow `/admin/`, `/api/`, and `/*?*q=`, and point `Sitemap` to `https://www.devsaathilabs.com/sitemap.xml`. *(Note: blocking AI crawlers reduces visibility in AI answers; defaulting to allow.)*
+- Updated [src/app/sitemap.js](src/app/sitemap.js) to read `SITE_URL` and per-route `lastmod` dates from `src/lib/seo.js`, and excluded `/offers/detail` (parameterized client-only shell), `/offers/report`, `/admin/`, and under-development `noindex` tool pages.
+- Marked `/offers/detail` and `/offers/report` as `noindex, follow` and added Studo URL hygiene in [src/components/offers/offers-directory-client.jsx](src/components/offers/offers-directory-client.jsx) (`noindex, follow` + base canonical for `?q=` or filtered views; self-canonical for `?page=2+`; base canonical for page 1).
+- Updated [scripts/validate-seo.mjs](scripts/validate-seo.mjs) to read `SITE_URL` from `src/lib/seo.js`.

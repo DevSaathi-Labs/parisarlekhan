@@ -16,6 +16,7 @@ import { isSupabaseConfigured } from '@/lib/supabase/client.js';
 import { listPublicCategories, listPublicOffers } from '@/lib/offers/repository.js';
 import { formatOfferType } from '@/lib/offers/formatters.js';
 import { OfferCard } from '@/components/offers/offer-card.jsx';
+import { buildCanonicalUrl } from '@/lib/seo.js';
 import { OffersPagination } from '@/components/offers/offers-pagination.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
@@ -465,6 +466,45 @@ export function OffersDirectoryClient({
   useEffect(() => {
     loadDirectory();
   }, [loadDirectory]);
+
+  // Studo URL hygiene: noindex,follow + base canonical for ?q= or filtered views;
+  // self-canonical for page=2+, base canonical for page 1.
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const hasSearchOrFilter = Boolean(
+      debouncedQuery.trim() ||
+        params.has('q') ||
+        params.has('country') ||
+        params.has('offerType') ||
+        params.has('eligibility') ||
+        params.has('verification') ||
+        (mode !== 'category' && params.has('category')),
+    );
+
+    const basePath = window.location.pathname || '/offers/all';
+    const baseCanonical = buildCanonicalUrl(basePath);
+    const targetCanonical =
+      !hasSearchOrFilter && pageIndex >= 1
+        ? `${baseCanonical}?page=${pageIndex + 1}`
+        : baseCanonical;
+
+    let canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', targetCanonical);
+
+    let robotsEl = document.querySelector('meta[name="robots"]');
+    if (!robotsEl) {
+      robotsEl = document.createElement('meta');
+      robotsEl.setAttribute('name', 'robots');
+      document.head.appendChild(robotsEl);
+    }
+    robotsEl.setAttribute('content', hasSearchOrFilter ? 'noindex, follow' : 'index, follow');
+  }, [debouncedQuery, pageIndex, mode, appliedFilters]);
 
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.slug === selectedCategory) || null,
