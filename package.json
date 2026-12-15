@@ -9,6 +9,7 @@
     "lhci": "node scripts/lhci-check.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "seo:check": "node scripts/validate-seo.mjs",
+    "sbom": "npm sbom --sbom-format cyclonedx",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run"

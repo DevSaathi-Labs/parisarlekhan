@@ -28,6 +28,7 @@ out/
 dist/
 build/
 benchmarks/corpus/
+sbom.cdx.json
 
 # Environment variables & private key material
 .env

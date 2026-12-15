@@ -179,3 +179,22 @@
    - Set spend/usage caps and billing alerts in **Vercel** (Usage -> Spend Management) and **Supabase** (Organization -> Billing -> Spend Cap).
 7. **Supabase DB Networking & Encryption:**
    - Confirm Postgres SSL/TLS enforcement, encryption-at-rest, and no public storage buckets in Supabase Dashboard -> Database & Storage settings.
+
+---
+
+## Phase 7: CI/CD & Supply Chain
+
+### IN-REPO Status
+- **CI Pipeline (`.github/workflows/ci.yml`):**
+  - Pinned all GitHub Actions (`checkout`, `setup-node`, `upload-artifact`, `github-script`, `gitleaks-action`, `codeql-action`) to verified full commit SHAs.
+  - Added `codeql` SAST job (`javascript-typescript`, `security-extended`) with `security-events: write` and `contents: read`.
+  - Added CycloneDX SBOM generation (`npm sbom --sbom-format cyclonedx`) uploaded as `sbom-cyclonedx` artifact.
+  - Existing gates retained: `gitleaks`, `npm audit --audit-level=high`, `npm test`, `npm run lint`, `npm run build`, `npm run seo:check`, `npm run lhci`, `npm run smoke`.
+  - Container scan (`trivy`) & IaC scan (`checkov`): `NOT-APPLICABLE` (no `Dockerfile` or IaC files).
+- **Dependency Hygiene:** `package-lock.json` committed; `.github/dependabot.yml` enabled for `npm` and `github-actions`; all 17 dependencies in `package.json` reviewed (no typosquats or unused packages).
+- **Rollback Guide:** Documented in `ROLLBACK.md`.
+
+### `NEEDS-HUMAN` (GitHub Repo / Org Settings)
+1. Enable **Branch Protection** on `main` (require PR before merging, require at least 1 approving review, dismiss stale reviews, require `verify` and `SAST (CodeQL)` status checks).
+2. Enable **Require signed commits** on `main`.
+3. Enforce **2FA/MFA** across the `DevSaathi-Labs` GitHub organization.
