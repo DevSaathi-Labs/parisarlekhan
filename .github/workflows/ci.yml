@@ -43,7 +43,7 @@ jobs:
           fetch-depth: 0
 
       - name: Secret scan (gitleaks)
-        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 detect --source . --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --redact --exit-code 1
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 detect --source . --gitleaks-ignore-path .gitleaksignore --redact --exit-code 1
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

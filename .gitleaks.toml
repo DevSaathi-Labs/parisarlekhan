@@ -1,8 +1,0 @@
-title = "Repository Gitleaks config"
-
-[extend]
-useDefault = true
-
-[[allowlists]]
-description = "Ignore generated Next.js development output."
-paths = ['''^\.next-dev/''']
