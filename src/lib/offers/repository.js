@@ -387,7 +387,7 @@ export async function getCurrentAdminRole(client = null) {
     .eq('is_active', true)
     .maybeSingle();
 
-  if (roleError || !roleRow) return null;
+  if (roleError || !roleRow || roleRow.is_active !== true) return null;
 
   return {
     userId: userData.user.id,
