@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { serializeJsonLd } from '@/config/site.js';
 import { wrapHtmlWithPrintStyles } from '@/operations/html-to-pdf.js';
+import { redactSensitiveData } from '@/utils/logger.js';
 import { validateBuildEnv } from '../../scripts/validate-env.mjs';
 
 describe('Security Hardening & Dependency Hygiene', () => {
@@ -108,5 +109,24 @@ describe('Security Hardening & Dependency Hygiene', () => {
         NEXT_PUBLIC_SITE_URL: 'https://www.devsaathilabs.com',
       }),
     ).toBe(true);
+  });
+
+  it('redacts passwords, bearer tokens, JWTs, and sb_secret_ keys in logger metadata', () => {
+    const redacted = redactSensitiveData({
+      password: 'MySecretPassword123',
+      authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.payload12345.sig6789',
+      nested: {
+        note: 'Leak check sb_secret_abc123456 and Bearer tok_987654321',
+        token: 'raw-token',
+      },
+      safeCount: 42,
+    });
+
+    expect(redacted.password).toBe('[REDACTED]');
+    expect(redacted.authorization).toBe('[REDACTED]');
+    expect(redacted.nested.token).toBe('[REDACTED]');
+    expect(redacted.nested.note).not.toContain('sb_secret_abc123456');
+    expect(redacted.nested.note).not.toContain('tok_987654321');
+    expect(redacted.safeCount).toBe(42);
   });
 });

@@ -198,3 +198,16 @@
 1. Enable **Branch Protection** on `main` (require PR before merging, require at least 1 approving review, dismiss stale reviews, require `verify` and `SAST (CodeQL)` status checks).
 2. Enable **Require signed commits** on `main`.
 3. Enforce **2FA/MFA** across the `DevSaathi-Labs` GitHub organization.
+
+---
+
+## Phase 8: Observability & Recovery
+
+### IN-REPO Status
+- **Log Redaction (`FIXED-VERIFIED`):** Added `redactSensitiveData()` to `src/utils/logger.js` and verified with `tests/unit/security-hardening.test.js` (7/7 passed).
+- **`/.well-known/security.txt` (`FIXED-VERIFIED`):** Added `public/.well-known/security.txt` (RFC 9116) with contact `mailto:feedback.devsaathilabs@gmail.com`.
+- **Incident Response (`INCIDENT_RESPONSE.md`):** Documented roles, isolation, key rotation checklist, alert rules, 3-2-1 backup/restore strategy, and DPDP Act (2023) / GDPR breach-notification duties.
+
+### `NEEDS-HUMAN` / `NOT VERIFIED`
+- **Error Tracking (Sentry / DSN) & Alert Rules (`NEEDS-HUMAN`):** Configure account/DSN with `beforeSend` PII scrubbing and Vercel/Supabase/Cloudflare alert thresholds.
+- **Database Backup & Restore Test (`NOT VERIFIED` / `NEEDS-HUMAN`):** No live Supabase database dump is accessible locally; run a staging `pg_dump` restore test in Supabase.
