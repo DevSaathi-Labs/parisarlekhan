@@ -21,6 +21,7 @@ node_modules/
 
 # Next.js build output
 .next/
+.next-dev/
 out/
 
 # Production build artifacts
@@ -28,7 +29,7 @@ dist/
 build/
 benchmarks/corpus/
 
-# Environment variables
+# Environment variables & private key material
 .env
 .env.local
 .env.development.local
@@ -36,6 +37,11 @@ benchmarks/corpus/
 .env.production.local
 *.env
 *.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # OS generated files
 .DS_Store
