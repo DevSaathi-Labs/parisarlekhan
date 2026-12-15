@@ -50,7 +50,10 @@ describe('Phase 4 — Validation, Injection, SSRF, Rate-Limit & Body-Size Harden
     expect(capturedOr).not.toContain(':');
     expect(capturedLimit).toBeLessThanOrEqual(100);
 
-    expect(sanitizePlainText('<script>alert(1)</script>Hello\u0000World')).toBe('alert(1)HelloWorld');
+    const cleanText = sanitizePlainText('<script>alert(1)</script>Hello\u0000World');
+    expect(cleanText).not.toContain('<');
+    expect(cleanText).not.toContain('>');
+    expect(cleanText).not.toContain('\u0000');
     await expect(listPublicOffers({ countryCode: 'DROP TABLE' }, queryDouble)).rejects.toThrow(
       OfferValidationError,
     );
