@@ -11,6 +11,7 @@
  */
 
 import { getPdfjs } from '@/utils/pdf-loader.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
 import { renderPageToImageBlob } from '@/operations/pdf-to-images.js';
@@ -62,7 +63,7 @@ export async function compressPdf(pdfFile, options = {}) {
       buffer = null;
       outputBlob = new Blob([res.buffer], { type: 'application/pdf' });
     } else {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
       const pdfjs = await getPdfjs();
       const doc = await measureAsync('compress-pdf', 'parse', () => pdfjs.getDocument({ data: buffer }).promise, { mode });
       buffer = null;
@@ -120,7 +121,7 @@ export async function compressPdf(pdfFile, options = {}) {
       buffer = null;
       outputBlob = new Blob([res.buffer], { type: 'application/pdf' });
     } else {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
       let pdfDoc;
       try {
         pdfDoc = await measureAsync('compress-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS), { mode });
@@ -165,7 +166,7 @@ export async function compressPdf(pdfFile, options = {}) {
         isSmaller = outputBlob.size < originalSize;
       }
     } else {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
       let pdfDoc;
       try {
         pdfDoc = await measureAsync('compress-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS), { preset });

@@ -4,6 +4,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { processImageForPdf } from '@/operations/images-to-pdf.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -78,7 +79,7 @@ export async function addTextOverlay(pdfFile, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, StandardFonts, degrees } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, degrees } = await retryImport(() => import('pdf-lib'), 3);
   const pdfDoc = await measureAsync('add-text-overlay', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   buffer = null;
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -154,7 +155,7 @@ export async function addImageOverlay(pdfFile, imageFile, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, degrees } = await import('pdf-lib');
+  const { PDFDocument, degrees } = await retryImport(() => import('pdf-lib'), 3);
   const pdfDoc = await measureAsync('add-image-overlay', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   buffer = null;
 
@@ -193,7 +194,7 @@ async function rasterizeRedactedPages(pdfBuffer, redactAnnotations) {
     return [];
   }
 
-  const { getPdfjs } = await import('@/utils/pdf-loader.js');
+  const { getPdfjs } = await retryImport(() => import('@/utils/pdf-loader.js'), 3);
   const pdfjs = await getPdfjs();
   const pdfDoc = await pdfjs.getDocument({ data: pdfBuffer.slice(0) }).promise;
   const totalPages = pdfDoc.numPages;
@@ -299,7 +300,7 @@ export async function applyMultipleAnnotationsToPdf(pdfFile, annotations, option
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, StandardFonts, degrees, rgb } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, degrees, rgb } = await retryImport(() => import('pdf-lib'), 3);
   const pdfDoc = await measureAsync('edit-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   buffer = null;
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -430,7 +431,7 @@ export async function addPageNumbers(pdfFile, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, StandardFonts } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts } = await retryImport(() => import('pdf-lib'), 3);
   const pdfDoc = await measureAsync('add-page-numbers', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   buffer = null;
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
@@ -520,7 +521,7 @@ export async function addWatermark(pdfFile, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, StandardFonts, degrees } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, degrees } = await retryImport(() => import('pdf-lib'), 3);
   const pdfDoc = await measureAsync('add-watermark', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
   buffer = null;
 

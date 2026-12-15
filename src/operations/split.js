@@ -5,6 +5,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { sanitizeFilename } from '@/utils/download-helper.js';
 import { parsePageSelection, invertPageSelection } from '@/utils/page-selection.js';
 import { buildStreamingZipBlob } from '@/utils/streaming-zip.js';
@@ -45,7 +46,7 @@ export async function extractPages(file, pageNumbers, options = {}) {
     return { blob, pageCount: res.pageCount, sizeBytes: blob.size };
   }
 
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
   let sourceDoc;
   try {
     sourceDoc = await measureAsync('split-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
@@ -108,7 +109,7 @@ export async function removePages(file, pagesToRemove, options = {}) {
     return { blob, pageCount: res.pageCount, sizeBytes: blob.size };
   }
 
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
   let sourceDoc;
   try {
     sourceDoc = await measureAsync('remove-pages', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
@@ -173,7 +174,7 @@ export async function splitIntoGroups(file, groups, options = {}) {
     return { files: resultFiles, zipBlob };
   }
 
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
   let sourceDoc;
   try {
     sourceDoc = await measureAsync('split-groups', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));

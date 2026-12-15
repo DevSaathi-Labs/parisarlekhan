@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { preWarmWorkerOnIdle } from '@/workers/pool-registry.js';
 import { getEngineKindForSlug } from '@/utils/prefetch-engine.js';
+import { retryImport } from '@/utils/chunk-error.js';
 
 const LoadingFallback = () => (
   <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
@@ -11,23 +12,23 @@ const LoadingFallback = () => (
   </div>
 );
 
-const MergeWorkspace = dynamic(() => import('./merge-workspace.jsx').then((m) => m.MergeWorkspace), { loading: LoadingFallback });
-const SplitWorkspace = dynamic(() => import('./split-workspace.jsx').then((m) => m.SplitWorkspace), { loading: LoadingFallback });
-const OrganizeWorkspace = dynamic(() => import('./organize-workspace.jsx').then((m) => m.OrganizeWorkspace), { loading: LoadingFallback });
-const RotateWorkspace = dynamic(() => import('./rotate-workspace.jsx').then((m) => m.RotateWorkspace), { loading: LoadingFallback });
-const ImagesToPdfWorkspace = dynamic(() => import('./images-to-pdf-workspace.jsx').then((m) => m.ImagesToPdfWorkspace), { loading: LoadingFallback });
-const PdfToImagesWorkspace = dynamic(() => import('./pdf-to-images-workspace.jsx').then((m) => m.PdfToImagesWorkspace), { loading: LoadingFallback });
-const OverlayWorkspace = dynamic(() => import('./overlay-workspace.jsx').then((m) => m.OverlayWorkspace), { loading: LoadingFallback });
-const PageNumbersWorkspace = dynamic(() => import('./page-numbers-workspace.jsx').then((m) => m.PageNumbersWorkspace), { loading: LoadingFallback });
-const WatermarkWorkspace = dynamic(() => import('./watermark-workspace.jsx').then((m) => m.WatermarkWorkspace), { loading: LoadingFallback });
-const ResizeWorkspace = dynamic(() => import('./resize-workspace.jsx').then((m) => m.ResizeWorkspace), { loading: LoadingFallback });
-const CompressWorkspace = dynamic(() => import('./compress-workspace.jsx').then((m) => m.CompressWorkspace), { loading: LoadingFallback });
-const ProtectPdfNotice = dynamic(() => import('./protect-pdf-notice.jsx').then((m) => m.ProtectPdfNotice), { loading: LoadingFallback });
-const CropWorkspace = dynamic(() => import('./crop-workspace.jsx').then((m) => m.CropWorkspace), { loading: LoadingFallback });
-const EditWorkspace = dynamic(() => import('./edit-workspace.jsx').then((m) => m.EditWorkspace), { loading: LoadingFallback });
-const ScanWorkspace = dynamic(() => import('./scan-workspace.jsx').then((m) => m.ScanWorkspace), { loading: LoadingFallback });
-const HtmlToPdfWorkspace = dynamic(() => import('./html-to-pdf-workspace.jsx').then((m) => m.HtmlToPdfWorkspace), { loading: LoadingFallback });
-const PdfToOfficeWorkspace = dynamic(() => import('./pdf-to-office-workspace.jsx').then((m) => m.PdfToOfficeWorkspace), { loading: LoadingFallback });
+const MergeWorkspace = dynamic(() => retryImport(() => import('./merge-workspace.jsx').then((m) => m.MergeWorkspace), 3), { loading: LoadingFallback });
+const SplitWorkspace = dynamic(() => retryImport(() => import('./split-workspace.jsx').then((m) => m.SplitWorkspace), 3), { loading: LoadingFallback });
+const OrganizeWorkspace = dynamic(() => retryImport(() => import('./organize-workspace.jsx').then((m) => m.OrganizeWorkspace), 3), { loading: LoadingFallback });
+const RotateWorkspace = dynamic(() => retryImport(() => import('./rotate-workspace.jsx').then((m) => m.RotateWorkspace), 3), { loading: LoadingFallback });
+const ImagesToPdfWorkspace = dynamic(() => retryImport(() => import('./images-to-pdf-workspace.jsx').then((m) => m.ImagesToPdfWorkspace), 3), { loading: LoadingFallback });
+const PdfToImagesWorkspace = dynamic(() => retryImport(() => import('./pdf-to-images-workspace.jsx').then((m) => m.PdfToImagesWorkspace), 3), { loading: LoadingFallback });
+const OverlayWorkspace = dynamic(() => retryImport(() => import('./overlay-workspace.jsx').then((m) => m.OverlayWorkspace), 3), { loading: LoadingFallback });
+const PageNumbersWorkspace = dynamic(() => retryImport(() => import('./page-numbers-workspace.jsx').then((m) => m.PageNumbersWorkspace), 3), { loading: LoadingFallback });
+const WatermarkWorkspace = dynamic(() => retryImport(() => import('./watermark-workspace.jsx').then((m) => m.WatermarkWorkspace), 3), { loading: LoadingFallback });
+const ResizeWorkspace = dynamic(() => retryImport(() => import('./resize-workspace.jsx').then((m) => m.ResizeWorkspace), 3), { loading: LoadingFallback });
+const CompressWorkspace = dynamic(() => retryImport(() => import('./compress-workspace.jsx').then((m) => m.CompressWorkspace), 3), { loading: LoadingFallback });
+const ProtectPdfNotice = dynamic(() => retryImport(() => import('./protect-pdf-notice.jsx').then((m) => m.ProtectPdfNotice), 3), { loading: LoadingFallback });
+const CropWorkspace = dynamic(() => retryImport(() => import('./crop-workspace.jsx').then((m) => m.CropWorkspace), 3), { loading: LoadingFallback });
+const EditWorkspace = dynamic(() => retryImport(() => import('./edit-workspace.jsx').then((m) => m.EditWorkspace), 3), { loading: LoadingFallback });
+const ScanWorkspace = dynamic(() => retryImport(() => import('./scan-workspace.jsx').then((m) => m.ScanWorkspace), 3), { loading: LoadingFallback });
+const HtmlToPdfWorkspace = dynamic(() => retryImport(() => import('./html-to-pdf-workspace.jsx').then((m) => m.HtmlToPdfWorkspace), 3), { loading: LoadingFallback });
+const PdfToOfficeWorkspace = dynamic(() => retryImport(() => import('./pdf-to-office-workspace.jsx').then((m) => m.PdfToOfficeWorkspace), 3), { loading: LoadingFallback });
 
 /**
  * Lazy-loads only the workspace chunk required for `slug` and pre-warms its worker pool on idle.

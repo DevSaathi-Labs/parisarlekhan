@@ -5,6 +5,7 @@
  */
 
 import { LIMITS } from '@/config/limits.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
@@ -80,7 +81,7 @@ export async function mergePdfDocuments(files, options = {}) {
   }
 
   // Fallback for Node/Vitest (no Web Worker)
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
 
   const sourceDocs = await Promise.all(
     buffers.map(async (buffer, i) => {

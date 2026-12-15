@@ -3,6 +3,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -40,7 +41,7 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, degrees } = await import('pdf-lib');
+  const { PDFDocument, degrees } = await retryImport(() => import('pdf-lib'), 3);
   let sourceDoc;
   try {
     sourceDoc = await measureAsync('organize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));

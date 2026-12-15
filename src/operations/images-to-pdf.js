@@ -7,6 +7,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -214,7 +215,7 @@ export async function imagesToPdf(imageFiles, options = {}) {
     return { blob, pageCount: res.pageCount, sizeBytes: blob.size };
   }
 
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
   const procToken = perfStart('images-to-pdf', 'process');
   const pdfDoc = await PDFDocument.create();
 

@@ -1,15 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { retryImport } from '@/utils/chunk-error.js';
 
 /**
- * Registers the Workbox Service Worker after initial load, surfaces a visible
- * "New version available, refresh" prompt when an update is waiting, and
+ * Unregisters any legacy service worker and clears stale Workbox caches so
+ * returning browsers never stay pinned to old HTML/chunk manifests, and
  * collects Core Web Vitals (`LCP`, `INP`, `CLS`, `FCP`, `TTFB`) into `window.__webVitals`.
  */
 export function RuntimePerfBootstrap() {
-  const [waitingWorker, setWaitingWorker] = useState(null);
-
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -31,15 +30,8 @@ export function RuntimePerfBootstrap() {
       });
     };
 
-    let refreshing = false;
-    const onControllerChange = () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    };
-
-    const initVitalsAndSw = () => {
-      import('web-vitals')
+    const initVitalsAndCleanupSw = () => {
+      retryImport(() => import('web-vitals'), 3)
         .then(({ onLCP, onINP, onCLS, onFCP, onTTFB }) => {
           onLCP(recordMetric);
           onINP(recordMetric);
@@ -49,80 +41,33 @@ export function RuntimePerfBootstrap() {
         })
         .catch(() => {});
 
-      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+      if ('serviceWorker' in navigator) {
         navigator.serviceWorker
-          .register('/sw.js', { scope: '/' })
-          .then((reg) => {
-            if (reg.waiting) {
-              setWaitingWorker(reg.waiting);
-            }
-            reg.addEventListener('updatefound', () => {
-              const installing = reg.installing;
-              if (!installing) return;
-              installing.addEventListener('statechange', () => {
-                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                  setWaitingWorker(installing);
-                }
-              });
-            });
-          })
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+          .catch(() => {});
+      }
+
+      if (typeof caches !== 'undefined') {
+        caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((k) => /^(?:parisarlekhan|pl|workbox)-/i.test(k))
+                .map((k) => caches.delete(k)),
+            ),
+          )
           .catch(() => {});
       }
     };
 
     if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(initVitalsAndSw, { timeout: 2500 });
+      window.requestIdleCallback(initVitalsAndCleanupSw, { timeout: 2500 });
     } else {
-      setTimeout(initVitalsAndSw, 200);
+      setTimeout(initVitalsAndCleanupSw, 200);
     }
-
-    return () => {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
-      }
-    };
   }, []);
 
-  if (!waitingWorker) return null;
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      style={{
-        position: 'fixed',
-        bottom: '1rem',
-        right: '1rem',
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        padding: '0.75rem 1rem',
-        borderRadius: '0.5rem',
-        background: 'var(--ds-surface, #0E0E10)',
-        color: '#ffffff',
-        border: '1px solid #315eff',
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
-        fontSize: '0.875rem',
-      }}
-    >
-      <span>New version available</span>
-      <button
-        type="button"
-        onClick={() => waitingWorker.postMessage({ type: 'SKIP_WAITING' })}
-        style={{
-          background: '#0042FF',
-          color: '#ffffff',
-          border: 'none',
-          borderRadius: '0.375rem',
-          padding: '0.35rem 0.75rem',
-          fontWeight: 600,
-          cursor: 'pointer',
-        }}
-      >
-        Refresh
-      </button>
-    </div>
-  );
+  return null;
 }

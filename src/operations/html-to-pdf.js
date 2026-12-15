@@ -3,6 +3,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, measureSync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -112,7 +113,7 @@ export async function convertHtmlToPdf(rawHtml, options = {}) {
     return { blob, pageCount: res.pageCount, sizeBytes: blob.size };
   }
 
-  const { PDFDocument, StandardFonts, rgb, PageSizes } = await import('pdf-lib');
+  const { PDFDocument, StandardFonts, rgb, PageSizes } = await retryImport(() => import('pdf-lib'), 3);
   const procToken = perfStart('html-to-pdf', 'process');
   const pdfDoc = await PDFDocument.create();
   if (title) pdfDoc.setTitle(title);

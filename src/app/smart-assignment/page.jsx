@@ -1,5 +1,6 @@
 import { SITE_CONFIG, buildPageMetadata } from '@/config/site.js';
 import { SmartAssignmentShell } from '@/components/operations/smart-assignment-shell.jsx';
+import { ToolErrorBoundary } from '@/components/common/tool-error-boundary.jsx';
 import styles from './smart-assignment.module.css';
 
 export const metadata = buildPageMetadata({
@@ -30,7 +31,9 @@ export default function SmartAssignmentPage() {
       </header>
 
       <section className={styles.workspace} aria-label="Smart Assignment Workspace">
-        <SmartAssignmentShell />
+        <ToolErrorBoundary toolName="Smart Assignment">
+          <SmartAssignmentShell />
+        </ToolErrorBoundary>
       </section>
     </article>
   );

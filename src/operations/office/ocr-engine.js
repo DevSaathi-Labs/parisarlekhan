@@ -5,6 +5,7 @@
  */
 
 import { getPdfjs } from '@/utils/pdf-loader.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { AppError } from '@/utils/error-model.js';
 
 export const OCR_LANGUAGES = Object.freeze([
@@ -35,7 +36,7 @@ export async function runOcrOnScannedPdf(file, options = {}) {
   if (signal?.aborted) throw AppError.cancellation('OCR was cancelled.');
 
   const [{ createWorker }, pdfjs] = await Promise.all([
-    import('tesseract.js'),
+    retryImport(() => import('tesseract.js'), 3),
     getPdfjs(),
   ]);
 

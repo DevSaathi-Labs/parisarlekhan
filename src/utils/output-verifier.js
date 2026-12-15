@@ -6,6 +6,7 @@
 
 import { unzipSync } from 'fflate';
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 
 /**
  * Verifies a generated PDF Blob by re-opening it in pdf.js and checking page count.
@@ -23,7 +24,7 @@ export async function verifyPdfOutput(blob, options = {}) {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let pdfjs;
   if (typeof window !== 'undefined') {
-    const { getPdfjs } = await import('@/utils/pdf-loader.js');
+    const { getPdfjs } = await retryImport(() => import('@/utils/pdf-loader.js'), 3);
     pdfjs = await getPdfjs();
   } else {
     pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
