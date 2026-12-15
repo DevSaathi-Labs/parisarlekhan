@@ -99,3 +99,26 @@
 1. **Live Supabase Postgres / RLS / Edge Function runtime:** `deno` is not installed locally and no live staging Supabase admin credentials were tested, so `SEC-001`, `SEC-002`, and `SEC-003` remain `FIXED-UNVERIFIED`.
 2. **Deep SAST & Entropy Secret Scanning:** `semgrep`, `codeql`, `gitleaks`, and `trufflehog` are not installed in this environment.
 3. **Production Vercel Edge / WAF / DNS / Registrar Settings:** Outside workspace scope (`NEEDS-HUMAN`).
+
+---
+
+## Phase 3: Authentication & Authorization Findings
+
+### SEC-008: Browser Supabase Auth session stored in `localStorage` (static export constraint)
+- **Severity:** Medium
+- **Location:** `src/lib/supabase/client.js` (`@supabase/supabase-js` default browser storage)
+- **Description:** Because `next.config.js` uses `output: 'export'` (no Next.js server), `@supabase/supabase-js` persists admin JWTs in `localStorage` rather than `HttpOnly` + `Secure` + `SameSite` cookies.
+- **Impact:** Any XSS vulnerability on the origin could read the admin session token from `localStorage`.
+- **Status:** OPEN (architectural constraint of `output: 'export'`; mitigated by CSP, `serializeJsonLd`, and `admin_roles` RBAC).
+- **Evidence:** `next.config.js:3` (`output: 'export'`).
+
+### SEC-009: Supabase Auth Managed Controls (Passwords, MFA, Brute-Force, Reset Tokens)
+- **Severity:** Medium
+- **Location:** Supabase Cloud Project Auth Settings (`NEEDS-HUMAN`)
+- **Description:** Password hashing (Argon2id/bcrypt), breached-password check, login/reset rate limiting, single-use reset tokens, and admin MFA (TOTP) are managed by Supabase Auth rather than custom code.
+- **Status:** NEEDS-HUMAN
+- **Human Instructions:**
+  1. Open Supabase Dashboard -> **Authentication -> Providers / Sign In** and **Rate Limits**.
+  2. Enable **Leaked Password Protection** (HaveIBeenPwned) and set minimum password length >= 12.
+  3. Enable **MFA (TOTP)** and require it for all accounts listed in `public.admin_roles`.
+  4. Verify no default/demo accounts exist in `auth.users` or `public.admin_roles`.
