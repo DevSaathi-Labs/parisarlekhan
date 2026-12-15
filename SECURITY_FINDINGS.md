@@ -135,3 +135,17 @@
 - **DNS-rebinding SSRF (`OPEN`):** Pure Deno `fetch()` in `scheduled-recheck` cannot pin resolved socket IPs after DNS lookup without an egress proxy.
 - **Supabase DB Encryption-at-Rest, TLS & Role Separation (`NEEDS-HUMAN`):** Verify Postgres TLS enforcement, encryption-at-rest, and least-privilege DB roles in the Supabase Dashboard.
 - **File Upload Malware Scan:** `NOT-APPLICABLE` (zero server-side file uploads; all PDF/image/HTML processing is local in the browser with magic-byte, MIME, extension, and 50 MB limits).
+
+---
+
+## Phase 5: Frontend Security
+
+### Verified Controls
+- **XSS Sinks:** 0 `innerHTML`, `outerHTML`, `document.write`, `eval(`, or `new Function(` in `src/`. `dangerouslySetInnerHTML` is used only for `serializeJsonLd()` (escapes `<`, `>`, `&`, U+2028, U+2029) and static `THEME_INIT_SCRIPT` in `src/app/layout.jsx:71`.
+- **Links & Popups:** Both `window.open` calls (`src/components/common/feedback-form.jsx:174`, `src/components/operations/smart-assignment-preview.jsx:88`) pass `'noopener,noreferrer'`. Outbound provider links use `validateAndNormalizeHttpsUrl()` (`https:` only) and `rel="noopener noreferrer"`.
+- **Third-Party Scripts:** 0 third-party `<script>` tags loaded.
+- **Security Headers (`vercel.json`):** Enforces `Content-Security-Policy`, `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`.
+
+### Remaining / `BLOCKED`
+- **CSP `'unsafe-inline'` & `'wasm-unsafe-eval'` (`SEC-007`, `OPEN`):** Required by Next.js `output: 'export'` inline hydration/theme scripts and WebAssembly (`tesseract.js`) because static export has no server to inject per-request nonces.
+- **Headless Browser CSP Console Check (`BLOCKED`):** Headless Chromium/Edge launch fails in the Windows AppContainer sandbox (`TransactNamedPipe: The pipe has been ended (0x6D)`).
