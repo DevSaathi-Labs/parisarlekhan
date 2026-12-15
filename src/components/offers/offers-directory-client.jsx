@@ -504,7 +504,17 @@ export function OffersDirectoryClient({
       document.head.appendChild(robotsEl);
     }
     robotsEl.setAttribute('content', hasSearchOrFilter ? 'noindex, follow' : 'index, follow');
-  }, [debouncedQuery, pageIndex, mode, appliedFilters]);
+  }, [
+    debouncedQuery,
+    pageIndex,
+    mode,
+    selectedCategory,
+    selectedCountry,
+    selectedEligibility,
+    selectedOfferType,
+    selectedVerification,
+    sortBy,
+  ]);
 
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.slug === selectedCategory) || null,
