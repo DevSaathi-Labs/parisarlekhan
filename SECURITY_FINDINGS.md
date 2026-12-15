@@ -211,3 +211,46 @@
 ### `NEEDS-HUMAN` / `NOT VERIFIED`
 - **Error Tracking (Sentry / DSN) & Alert Rules (`NEEDS-HUMAN`):** Configure account/DSN with `beforeSend` PII scrubbing and Vercel/Supabase/Cloudflare alert thresholds.
 - **Database Backup & Restore Test (`NOT VERIFIED` / `NEEDS-HUMAN`):** No live Supabase database dump is accessible locally; run a staging `pg_dump` restore test in Supabase.
+
+---
+
+## Phase 9: Adversarial Verification, OWASP Top 10 & ASVS Checklist
+
+### Adversarial Probe Results (Localhost & Unit Harness)
+| # | Category | Probe / Test | Result |
+| --- | --- | --- | --- |
+| 1 | IDOR & Broken Access Control | Unauthenticated, non-admin, inactive-admin, and `reviewer` -> `editor` escalation (`tests/unit/auth-security.test.js`) | **Pass** (5/5 tests) |
+| 2 | Auth Bypass / Token Tampering | `service_role`, `sb_secret_`, and `alg=none` JWT rejected by `readPublicSupabaseConfig` (`auth-security.test.js`) | **Pass** (server-side `auth.getUser` `NOT VERIFIED` live) |
+| 3 | Injection & SSRF | PostgREST filter injection, `sanitizePlainText`, SSRF (`localhost`, `169.254.169.254`, `[::1]`, `[::ffff:127.0.0.1]`, `[fc00::1]`, `100.64.0.1`, `2130706433`, `0x7f000001`), path traversal (`GET /../../.env.local`, `/%2e%2e/.env.local` -> `404`) | **Pass** (`backend-hardening.test.js` 4/4 + localhost HTTP `404`) |
+| 4 | XSS & CSP | `serializeJsonLd` breakout, `wrapHtmlWithPrintStyles` CSS injection, `sanitizeHtml` XSS (`onerror`, `javascript:`, `<iframe>`, `<object>`) | **Pass** (`security-hardening.test.js` 7/7, `adversarial-security.test.js` 3/3; browser CSP console `BLOCKED`) |
+| 5 | CSRF | State-changing Edge Functions require `Authorization: Bearer` (not cookies) | **Not Applicable** |
+| 6 | Rate-Limit Bypass | `submit-offer-report` (`MAX_REPORTS_PER_HOUR=5`, `cf-connecting-ip` priority) & `admin-offers` (`30/min`) | **Pass** (source-verified; live Edge `NOT VERIFIED`) |
+| 7 | Race Conditions | No payment/balance/coupon logic; `ALLOWED_TRANSITIONS` enforced in `admin-offers` | **Not Applicable / Pass** |
+| 8 | File Upload Abuse | SVG-as-PNG double-extension (`evil.svg.png`) rejected by magic bytes (`adversarial-security.test.js`) | **Pass** |
+| 9 | Mass Assignment & Param Pollution | `admin-offers` whitelists fields; `submit-offer-report` rejects unknown keys (`400`) | **Pass** (source-verified) |
+| 10 | Information Leakage | `out/_next/static/chunks/` has `hasMapFiles: false`, `hasSourceMappingURL: false`; `/_next/static/` & `/admin/` -> `404` | **Pass** |
+| 11 | Resource Exhaustion / ReDoS | `sanitizeHtml` with 2,000 repeated `onmouseover=a` attrs completed in `< 100ms`; `MAX_BODY_BYTES` (`16KB`/`64KB`) | **Pass** |
+| 12 | OWASP ZAP Scan | `zap.sh`, `zap-baseline.py`, `zaproxy`, `docker` checked via `Get-Command` | **Not Verified** (`NOT INSTALLED`) |
+
+### OWASP Top 10 (2021) Assessment
+- **A01 Broken Access Control:** **Pass** (Postgres RLS on all 11 tables, `requireServerAdmin`, `is_active` check; live Supabase `NOT VERIFIED`).
+- **A02 Cryptographic Failures:** **Pass** (HTTPS/HSTS enforced, SHA-256 salted reporter IP hash, no plaintext secrets; DB encryption-at-rest `NEEDS-HUMAN`).
+- **A03 Injection:** **Pass** (Parameterized Supabase PostgREST, `sanitizePlainText`, `serializeJsonLd`, `wrapHtmlWithPrintStyles` allowlist).
+- **A04 Insecure Design:** **Pass** (Zero-upload local PDF architecture, `ALLOWED_TRANSITIONS`, `concurrency-guard`).
+- **A05 Security Misconfiguration:** **Partial / `NEEDS-HUMAN`** (Headers/CSP enforced; `SEC-005` Vercel 404 immutable cache `NEEDS-HUMAN`; `SEC-007` CSP `'unsafe-inline'` `OPEN`).
+- **A06 Vulnerable & Outdated Components:** **Pass** (`npm audit` -> `0` vulnerabilities, Dependabot + CycloneDX SBOM).
+- **A07 Identification & Authentication Failures:** **Partial / `NEEDS-HUMAN`** (Supabase Auth + `admin_roles`; `SEC-008` `localStorage` session `OPEN`; `SEC-009` MFA/breached-password `NEEDS-HUMAN`).
+- **A08 Software & Data Integrity Failures:** **Pass** (Actions pinned to commit SHAs, `package-lock.json` committed, `/sw.js` kill-switch).
+- **A09 Security Logging & Monitoring Failures:** **Partial** (`redactSensitiveData` verified; `INCIDENT_RESPONSE.md` created; live Sentry/alerts `NEEDS-HUMAN`).
+- **A10 Server-Side Request Forgery (SSRF):** **Partial** (`SEC-001` & `SEC-002` fixed in Edge Functions; Deno runtime `NOT VERIFIED`; DNS-rebinding `OPEN`).
+
+### OWASP ASVS Level 1 & Level 2 (Auth / Session / Data Protection)
+- **V1 Architecture & Threat Modeling (L1):** **Pass** (`ARCHITECTURE_MAP.md`, `THREAT_MODEL.md`).
+- **V2 Authentication (L2):** **Partial / `NEEDS-HUMAN`** (Supabase Auth; MFA & breached-password check `NEEDS-HUMAN`).
+- **V3 Session Management (L2):** **Partial (`OPEN` `SEC-008`)** (`localStorage` token due to `output: 'export'`; `signOut` invalidates session).
+- **V4 Access Control (L1/L2):** **Pass** (Deny-by-default RLS + `requireServerAdmin`; live DB `NOT VERIFIED`).
+- **V5 Validation, Sanitization & Encoding (L1):** **Pass** (`validators.js`, `url-safety.js`, `html-to-pdf.js`, `serializeJsonLd`).
+- **V7 Error Handling & Logging (L1/L2):** **Pass** (`redactSensitiveData`, generic error messages, no stack traces).
+- **V8 Data Protection (L2):** **Pass** (Client-side zero-upload PDFs, `Cache-Control: must-revalidate` on HTML, no PII in URLs).
+- **V12 Files & Resources (L1):** **Pass** (`file-validator.js` magic bytes, 50 MB limit, `zip-budget.js`).
+- **V14 Configuration (L1):** **Pass** (`validate-env.mjs`, `vercel.json` security headers, `productionBrowserSourceMaps: false`).
