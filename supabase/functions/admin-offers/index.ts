@@ -148,9 +148,23 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Method not allowed.' }, 405, corsHeaders);
   }
 
+  const MAX_BODY_BYTES = 65_536;
+  const contentLength = Number(req.headers.get('content-length') || '0');
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return jsonResponse({ error: 'Request payload too large.' }, 413, corsHeaders);
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const rawText = await req.text();
+    if (new TextEncoder().encode(rawText).byteLength > MAX_BODY_BYTES) {
+      return jsonResponse({ error: 'Request payload too large.' }, 413, corsHeaders);
+    }
+    const parsed = JSON.parse(rawText);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return jsonResponse({ error: 'Invalid JSON request body.' }, 400, corsHeaders);
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return jsonResponse({ error: 'Invalid JSON request body.' }, 400, corsHeaders);
   }
