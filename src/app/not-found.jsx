@@ -1,6 +1,5 @@
 import { SITE_CONFIG } from '@/config/site.js';
 import { Button } from '@/components/common/button.jsx';
-import { Icon } from '@/components/common/icon.jsx';
 import styles from './not-found.module.css';
 
 export const metadata = {
@@ -12,9 +11,6 @@ export default function NotFound() {
   return (
     <div className={styles.container}>
       <div className={styles.content}>
-        <div className={styles.iconWrapper}>
-          <Icon name="alert-circle" size={40} />
-        </div>
         <span className={styles.statusCode}>404</span>
         <h1 className={styles.title}>Page Not Found</h1>
         <p className={styles.description}>
