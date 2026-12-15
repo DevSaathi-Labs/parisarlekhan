@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { serializeJsonLd } from '@/config/site.js';
 import { wrapHtmlWithPrintStyles } from '@/operations/html-to-pdf.js';
+import { validateBuildEnv } from '../../scripts/validate-env.mjs';
 
 describe('Security Hardening & Dependency Hygiene', () => {
   it('escapes HTML-significant characters in serializeJsonLd to prevent script breakout XSS', () => {
@@ -80,5 +81,32 @@ describe('Security Hardening & Dependency Hygiene', () => {
     expect(html).toContain('@page { size: A4 portrait; margin: 15mm; }');
     expect(html).not.toContain('evil.example');
     expect(html).not.toContain('<script>alert(1)</script>');
+  });
+
+  it('rejects service_role keys, non-HTTPS URLs, and debug=true in production env', () => {
+    const fakeServiceJwt = [
+      Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),
+      Buffer.from('{"role":"service_role"}').toString('base64url'),
+      'sig',
+    ].join('.');
+
+    expect(() =>
+      validateBuildEnv({ NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_ANON_KEY: fakeServiceJwt }),
+    ).toThrow(/service_role/);
+
+    expect(() =>
+      validateBuildEnv({ NODE_ENV: 'production', NEXT_PUBLIC_DEBUG: 'true' }),
+    ).toThrow(/NEXT_PUBLIC_DEBUG/);
+
+    expect(() =>
+      validateBuildEnv({ NODE_ENV: 'production', NEXT_PUBLIC_SITE_URL: 'http://devsaathilabs.com' }),
+    ).toThrow(/https:\/\//);
+
+    expect(
+      validateBuildEnv({
+        NODE_ENV: 'production',
+        NEXT_PUBLIC_SITE_URL: 'https://www.devsaathilabs.com',
+      }),
+    ).toBe(true);
   });
 });
