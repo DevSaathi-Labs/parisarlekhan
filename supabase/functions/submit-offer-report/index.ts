@@ -23,7 +23,13 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 const MAX_REPORTS_PER_HOUR = 5;
 
 async function hashReporterIp(ip: string): Promise<string> {
-  const salt = Deno.env.get('REPORT_HASH_SALT') || 'devsaathi-offers-default-salt';
+  const salt =
+    Deno.env.get('REPORT_HASH_SALT') ||
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ||
+    '';
+  if (!salt) {
+    throw new Error('Missing server salt configuration for report fingerprinting.');
+  }
   const dayBucket = new Date().toISOString().slice(0, 10);
   const input = new TextEncoder().encode(`${salt}:${dayBucket}:${ip}`);
   const digest = await crypto.subtle.digest('SHA-256', input);
@@ -77,9 +83,14 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Target published offer not found.' }, 404, corsHeaders);
   }
 
+  const forwardedParts = (req.headers.get('x-forwarded-for') || '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
   const clientIp =
-    (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
-    req.headers.get('cf-connecting-ip') ||
+    req.headers.get('cf-connecting-ip')?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    forwardedParts[forwardedParts.length - 1] ||
     'unknown';
   const fingerprint = await hashReporterIp(clientIp);
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
