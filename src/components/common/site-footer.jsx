@@ -14,6 +14,7 @@ export const FOOTER_COLUMNS = [
       { label: 'All Products', href: '/#products' },
       { label: 'ParisarLekhan', href: '/tools' },
       { label: 'Studo', href: '/offers' },
+      { label: 'VidCompressor', href: '/vidcompressor' },
     ],
   },
   {

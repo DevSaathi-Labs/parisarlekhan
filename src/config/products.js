@@ -60,4 +60,20 @@ export const COMPANY_PRODUCTS = Object.freeze([
     buttonLabel: 'Explore Studo',
     ctaLabel: 'Explore Studo',
   },
+  {
+    id: 'vidcompressor',
+    number: '03',
+    name: 'VidCompressor',
+    category: 'Video Compression',
+    shortDescription:
+      'Compress videos in your browser with simple quality presets, compare results, and download locally with zero uploads.',
+    description:
+      'Compress videos in your browser with simple quality presets, compare results, and download locally with zero uploads.',
+    providerNote: 'Beta · Runs locally in desktop Chromium (8-bit SDR up to 250 MiB).',
+    websiteUrl: '/vidcompressor',
+    url: '/vidcompressor',
+    status: 'live',
+    buttonLabel: 'Try VidCompressor',
+    ctaLabel: 'Try VidCompressor',
+  },
 ]);
