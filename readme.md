@@ -87,7 +87,24 @@ npm run lint
 ```bash
 npm run build
 ```
-Generates 100% static pre-rendered pages ready for deployment on any Jamstack or object CDN host (Cloudflare Pages, Vercel, Netlify, GitHub Pages).
+Generates 100% static pre-rendered pages in `out/` ready for static hosting on Vercel (`vercel.json` configures `cleanUrls`, cache headers, and CSP including `worker-src 'self' blob:` and `media-src 'self' blob:`).
+
+---
+
+## VidCompressor (DevSaathi Labs)
+
+VidCompressor lives at `/vidcompressor` (`src/features/vidcompressor/`) and compresses MP4, MOV, WebM, and MKV videos locally using WebCodecs + Mediabunny inside a Dedicated Web Worker.
+
+- **Typecheck & E2E smoke:**
+  ```bash
+  npm run typecheck
+  npm run smoke:vidcompressor
+  ```
+- **Vercel Preview Deployment (human-operated):**
+  ```bash
+  vercel deploy
+  ```
+- **Browser limitations & debugging:** Requires a WebCodecs + Dedicated Worker capable browser over `HTTPS`/`localhost` (Firefox Android is unsupported; HDR/10-bit inputs are explicitly blocked; inputs >250 MiB require `FileSystemWritableFileStream` or smaller clips). See [`docs/browser-support.md`](docs/browser-support.md), [`docs/compression-pipeline.md`](docs/compression-pipeline.md), [`docs/troubleshooting.md`](docs/troubleshooting.md), and [`docs/licenses.md`](docs/licenses.md).
 
 ---
 

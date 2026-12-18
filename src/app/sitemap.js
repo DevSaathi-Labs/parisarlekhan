@@ -24,6 +24,8 @@ export default function sitemap() {
     '/offers/privacy',
     '/offers/terms',
     '/offers/contact',
+    '/vidcompressor',
+    '/vidcompressor/privacy',
     '/feedback',
   ].map((route) => ({
     url: `${SITE_URL}${route}`,
