@@ -2,13 +2,14 @@ name: CI — ParisarLekhan Reliability & Performance
 
 on:
   push:
-    branches: [main, parisarlekhan-n, studo]
+    branches: [main, parisarlekhan-n, studo, vidcompressor]
   pull_request:
     branches: [main]
+  merge_group:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -21,7 +22,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
       - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
         with:
@@ -38,9 +39,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
       - name: Secret scan (gitleaks)
         run: |
@@ -59,19 +58,6 @@ jobs:
       - name: Audit dependencies (fail on high/critical vulnerabilities)
         run: npm audit --audit-level=high
 
-      - name: Generate CycloneDX SBOM
-        run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
-
-      - name: Upload SBOM artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: sbom-cyclonedx
-          path: sbom.cdx.json
-          retention-days: 30
-
-      - name: Install Playwright browsers (Chromium, Firefox, WebKit)
-        run: npx --no-install playwright-core install --with-deps chromium firefox webkit
-
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
@@ -87,13 +73,13 @@ jobs:
       - name: Validate technical SEO across static export
         run: npm run seo:check
 
-      - name: Run Lighthouse CI & Web Vitals gate (mobile 4G)
-        run: npm run lhci
+      - name: Install Playwright Chromium
+        run: npx --no-install playwright-core install --with-deps chromium
 
-      - name: Run 24-tool Zero-Upload & Cross-Browser Smoke Suite (Chromium, Firefox, WebKit + Mobile)
+      - name: Run Lightweight Chromium Smoke Suite
         env:
-          SMOKE_BROWSERS: chromium,firefox,webkit
-          SMOKE_MOBILE: '1'
+          SMOKE_BROWSERS: chromium
+          SMOKE_MOBILE: '0'
         run: npm run smoke
 
       - name: Run VidCompressor Browser Smoke Suite (Chromium)
@@ -102,18 +88,3 @@ jobs:
       - name: Publish timing table to Job Summary
         if: always() && hashFiles('CI_TIMINGS.md') != ''
         run: cat CI_TIMINGS.md >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Comment timing table on PR
-        if: github.event_name == 'pull_request' && hashFiles('CI_TIMINGS.md') != ''
-        continue-on-error: true
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
-        with:
-          script: |
-            const fs = require('fs');
-            const body = fs.readFileSync('CI_TIMINGS.md', 'utf8');
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body,
-            });

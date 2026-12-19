@@ -11,9 +11,12 @@ Every failure in VidCompressor surfaces a stable `VidCompressorErrorCode`, a san
 | `INVALID_VIDEO_FILE` / `CORRUPTED_VIDEO` | Empty file, non-video file, missing video track, zero duration, or unreadable container structure. | Verify the video plays locally and choose a valid MP4, MOV, WebM, or MKV file. |
 | `FILE_INSPECTION_FAILED` | Container demuxer could not parse track headers. | Try another video or verify the file download/export completed cleanly. |
 | `CONVERSION_INVALID_TRACKS` | Mediabunny `Conversion.init` flagged that a video or audio track would be discarded. | Switch output format so all tracks map cleanly without silent track loss. |
-| `FILE_TOO_LARGE_FOR_MEMORY` | `FileSystemWritableFileStream` is unavailable and input exceeds `250 MiB` (`MAX_IN_MEMORY_OUTPUT_BYTES`). | Use a Chromium browser with direct disk streaming or test with a smaller clip. |
+| `FILE_TOO_LARGE_FOR_MEMORY` | `showSaveFilePicker` / `FileSystemWritableFileStream` is unavailable and input exceeds `250 MiB`. | Use Desktop Chrome/Edge for up to `1 GiB` direct-to-disk streaming, or test a smaller clip (`<= 250 MiB`). |
+| `FILE_TOO_LARGE` | Input exceeds the `1 GiB` (`1,073,741,824` bytes) maximum supported limit. | Trim or split the video below `1 GiB` before compressing. |
+| `DISK_WRITE_FAILED` / `FILE_DESTINATION_UNAVAILABLE` | Save File Picker was unavailable, permission was denied, or disk write/quota failed. | Choose a writable folder with sufficient free disk space and try again. |
 | `WORKER_INITIALIZATION_FAILED` | Worker crashed (`onerror`) or failed message deserialization (`onmessageerror`). | Click **Choose another video** (worker reference is terminated and respawned cleanly) or reload the page. |
 | `CONVERSION_CANCELED` | User canceled an active job. | Adjust settings and click **Compress video** again, or choose another file. |
+| `INVALID_RESOLUTION` | Requested output resolution is unknown or would upscale a smaller source video. | Select `Original` or a smaller resolution preset. |
 | `JOB_ALREADY_RUNNING` | A second job was triggered while an active job was still unwinding. | Wait for cancellation/completion to finish before starting a new job. |
 
 ## Output Larger Than Input

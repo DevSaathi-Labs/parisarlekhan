@@ -1,6 +1,8 @@
 # VidCompressor — Controlled Beta Testing Guide
 
-1. **Supported Browsers & Scope (Beta):** Desktop **Google Chrome** or **Microsoft Edge** (8-bit SDR `.mp4`, `.mov`, `.webm`, `.mkv` clips up to **250 MiB**).
+1. **Supported Browsers & Size Limits:**
+   - Desktop **Google Chrome** / **Microsoft Edge** (with Save File Picker): 8-bit SDR videos up to **1 GiB** using direct-to-disk streaming (for files `> 250 MiB`, your browser prompts where to save before compression starts).
+   - Other WebCodecs browsers without Save File Picker: 8-bit SDR videos up to **250 MiB**.
 2. **Use Non-Sensitive Sample Videos:** Processing happens locally in your browser (never uploaded), and beta feedback must **never** include video files, local file paths, or sensitive filenames.
 3. **How to Test:**
    - Open `/vidcompressor`.

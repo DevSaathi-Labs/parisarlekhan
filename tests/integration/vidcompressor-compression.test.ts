@@ -31,6 +31,8 @@ function createCapabilities(overrides: Partial<BrowserCapabilities> = {}): Brows
     hasAudioEncoder: true,
     hasAudioDecoder: true,
     hasFileSystemWritable: false,
+    hasSaveFilePicker: false,
+    supportsDirectDiskStreaming: false,
     supported: true,
     unsupportedReason: null,
     videoCodecs: {

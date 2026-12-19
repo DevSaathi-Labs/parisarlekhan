@@ -15,6 +15,7 @@ interface CompressionSettingsProps {
   capabilities: BrowserCapabilities;
   presetId: CompressionPresetId;
   resolution: ResolutionChoice;
+  resolutionResetNotice?: string | null;
   targetContainer: SupportedOutputContainer;
   disabled?: boolean;
   canStart: boolean;
@@ -29,6 +30,7 @@ export function CompressionSettings({
   capabilities,
   presetId,
   resolution,
+  resolutionResetNotice,
   targetContainer,
   disabled = false,
   canStart,
@@ -74,6 +76,16 @@ export function CompressionSettings({
               );
             })}
           </div>
+          {!resolutionOptions.some((opt) => opt.id !== 'original' && opt.valid) ? (
+            <p className={styles.audioNote}>
+              This video is already below the available resolution presets. Original resolution is recommended.
+            </p>
+          ) : null}
+          {resolutionResetNotice ? (
+            <p className={styles.audioNote} role="status">
+              {resolutionResetNotice}
+            </p>
+          ) : null}
         </fieldset>
 
         <fieldset className={styles.fieldset}>
@@ -97,6 +109,16 @@ export function CompressionSettings({
               );
             })}
           </div>
+          {!resolutionOptions.some((opt) => opt.id !== 'original' && opt.valid) ? (
+            <p className={styles.audioNote}>
+              This video is already below the available resolution presets. Original resolution is recommended.
+            </p>
+          ) : null}
+          {resolutionResetNotice ? (
+            <p className={styles.audioNote} role="status">
+              {resolutionResetNotice}
+            </p>
+          ) : null}
         </fieldset>
 
         <p className={styles.audioNote}>

@@ -41,6 +41,8 @@ function makeSupportedCaps(overrides: Partial<BrowserCapabilities> = {}): Browse
     hasAudioEncoder: true,
     hasAudioDecoder: true,
     hasFileSystemWritable: false,
+    hasSaveFilePicker: false,
+    supportsDirectDiskStreaming: false,
     supported: true,
     unsupportedReason: null,
     videoCodecs: {

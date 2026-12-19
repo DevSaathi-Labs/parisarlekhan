@@ -21,17 +21,29 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
+function resolveSafeOutFile(cleanUrl) {
+  const relPath = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
+  let candidate = path.resolve(OUT_DIR, relPath);
+  if (candidate !== OUT_DIR && !candidate.startsWith(OUT_DIR + path.sep)) {
+    return null;
+  }
+  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+    candidate = path.resolve(candidate, 'index.html');
+  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
+    candidate = `${candidate}.html`;
+  }
+  if (!candidate.startsWith(OUT_DIR + path.sep) || !fs.existsSync(candidate)) {
+    return null;
+  }
+  return candidate;
+}
+
 function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      } else if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) {
-        filePath = `${filePath}.html`;
-      }
-      if (!fs.existsSync(filePath)) {
+      const filePath = resolveSafeOutFile(cleanUrl);
+      if (!filePath) {
         res.statusCode = 404;
         res.end('Not found');
         return;

@@ -28,17 +28,29 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
+function resolveSafeOutFile(reqUrl) {
+  const relPath = reqUrl === '/' ? 'index.html' : reqUrl.replace(/^\/+/, '');
+  let candidate = path.resolve(OUT_DIR, relPath);
+  if (candidate !== OUT_DIR && !candidate.startsWith(OUT_DIR + path.sep)) {
+    return null;
+  }
+  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+    candidate = path.resolve(candidate, 'index.html');
+  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
+    candidate = `${candidate}.html`;
+  }
+  if (!candidate.startsWith(OUT_DIR + path.sep) || !fs.existsSync(candidate)) {
+    return null;
+  }
+  return candidate;
+}
+
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const reqUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, reqUrl === '/' ? 'index.html' : reqUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      } else if (!fs.existsSync(filePath) && fs.existsSync(filePath + '.html')) {
-        filePath = filePath + '.html';
-      }
-      if (!fs.existsSync(filePath)) {
+      const filePath = resolveSafeOutFile(reqUrl);
+      if (!filePath) {
         res.writeHead(404);
         res.end('Not found');
         return;
@@ -67,13 +79,15 @@ function findChromium() {
 }
 
 async function ensureTestAssets(browser) {
-  // 1. Create a 1-page PDF for single-page direct JPG test
+  // 1. Create a 1-page PDF for single-page direct JPG test (atomic create to avoid TOCTOU race)
   const singlePdfPath = path.join(CORPUS_DIR, 'single-page.pdf');
-  if (!fs.existsSync(singlePdfPath)) {
-    const d = await PDFDocument.create();
-    const p = d.addPage([595, 842]);
-    p.drawText('Single page test', { x: 50, y: 750, size: 18 });
-    fs.writeFileSync(singlePdfPath, await d.save());
+  const d = await PDFDocument.create();
+  const p = d.addPage([595, 842]);
+  p.drawText('Single page test', { x: 50, y: 750, size: 18 });
+  try {
+    fs.writeFileSync(singlePdfPath, await d.save(), { flag: 'wx' });
+  } catch (err) {
+    if (err?.code !== 'EEXIST') throw err;
   }
 
   // 2. Create 30 real JPEG photos (1200x900) via browser canvas if not present

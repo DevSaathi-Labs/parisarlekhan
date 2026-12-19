@@ -27,17 +27,29 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
+function resolveSafeOutFile(reqUrl) {
+  const relPath = reqUrl === '/' ? 'index.html' : reqUrl.replace(/^\/+/, '');
+  let candidate = path.resolve(OUT_DIR, relPath);
+  if (candidate !== OUT_DIR && !candidate.startsWith(OUT_DIR + path.sep)) {
+    return null;
+  }
+  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+    candidate = path.resolve(candidate, 'index.html');
+  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
+    candidate = `${candidate}.html`;
+  }
+  if (!candidate.startsWith(OUT_DIR + path.sep) || !fs.existsSync(candidate)) {
+    return null;
+  }
+  return candidate;
+}
+
 function startServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const reqUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, reqUrl === '/' ? 'index.html' : reqUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      } else if (!fs.existsSync(filePath) && fs.existsSync(filePath + '.html')) {
-        filePath = filePath + '.html';
-      }
-      if (!fs.existsSync(filePath)) {
+      const filePath = resolveSafeOutFile(reqUrl);
+      if (!filePath) {
         res.writeHead(404);
         res.end('Not found');
         return;

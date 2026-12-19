@@ -50,23 +50,31 @@ function findInstalledChromium() {
   return { channel: 'chromium' };
 }
 
+function resolveSafeOutFile(cleanUrl) {
+  const relPath = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
+  let candidate = path.resolve(OUT_DIR, relPath);
+  if (candidate !== OUT_DIR && !candidate.startsWith(OUT_DIR + path.sep)) {
+    return null;
+  }
+  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
+    const dirIndex = path.resolve(candidate, 'index.html');
+    if (fs.existsSync(dirIndex)) candidate = dirIndex;
+    else if (fs.existsSync(`${candidate}.html`)) candidate = `${candidate}.html`;
+  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
+    candidate = `${candidate}.html`;
+  }
+  if (!candidate.startsWith(OUT_DIR + path.sep) || !fs.existsSync(candidate)) {
+    return null;
+  }
+  return candidate;
+}
+
 function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        const dirIndex = path.join(filePath, 'index.html');
-        if (fs.existsSync(dirIndex)) {
-          filePath = dirIndex;
-        } else if (fs.existsSync(`${filePath}.html`)) {
-          filePath = `${filePath}.html`;
-        }
-      } else if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) {
-        filePath = `${filePath}.html`;
-      }
-
-      if (!fs.existsSync(filePath)) {
+      const filePath = resolveSafeOutFile(cleanUrl);
+      if (!filePath) {
         res.statusCode = 404;
         res.end('Not found');
         return;
@@ -151,10 +159,16 @@ async function verifySeoAndWebVitals(baseUrl, browser) {
       }));
 
       const expectedCanonical = `${SITE_URL}${route === '/' ? '' : route}`;
+      let canonicalHostOk = false;
+      try {
+        canonicalHostOk = new URL(meta.canonical).hostname !== 'example.com';
+      } catch {
+        canonicalHostOk = false;
+      }
       const seoOk =
         meta.canonical === expectedCanonical &&
         meta.ogUrl === expectedCanonical &&
-        !meta.canonical.includes('example.com') &&
+        canonicalHostOk &&
         meta.ogImage.startsWith(`${SITE_URL}/`) &&
         meta.title.length > 0 &&
         meta.desc.length > 0 &&

@@ -104,7 +104,7 @@ VidCompressor lives at `/vidcompressor` (`src/features/vidcompressor/`) and comp
   ```bash
   vercel deploy
   ```
-- **Browser limitations & debugging:** Requires a WebCodecs + Dedicated Worker capable browser over `HTTPS`/`localhost` (Firefox Android is unsupported; HDR/10-bit inputs are explicitly blocked; inputs >250 MiB require `FileSystemWritableFileStream` or smaller clips). See [`docs/browser-support.md`](docs/browser-support.md), [`docs/compression-pipeline.md`](docs/compression-pipeline.md), [`docs/troubleshooting.md`](docs/troubleshooting.md), and [`docs/licenses.md`](docs/licenses.md).
+- **Browser limitations & debugging:** Requires a WebCodecs + Dedicated Worker capable browser over `HTTPS`/`localhost` (Firefox Android is unsupported; HDR/10-bit inputs are explicitly blocked; Desktop Chrome/Edge support up to `1 GiB` via `StreamTarget` direct-to-disk streaming when `showSaveFilePicker` is available, while other browsers use the `250 MiB` in-memory fallback). See [`docs/browser-support.md`](docs/browser-support.md), [`docs/compression-pipeline.md`](docs/compression-pipeline.md), [`docs/troubleshooting.md`](docs/troubleshooting.md), and [`docs/licenses.md`](docs/licenses.md).
 
 ---
 

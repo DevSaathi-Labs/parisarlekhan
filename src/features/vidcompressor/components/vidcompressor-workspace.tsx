@@ -3,10 +3,14 @@
 import { useEffect, useState } from 'react';
 import type { SupportedOutputContainer } from '@/shared/browser/capabilities';
 import {
-  getPresetDefaultResolution,
+  MAX_IN_MEMORY_OUTPUT_BYTES,
+  getMaxInputBytes,
+  getValidResolutionChoices,
   type CompressionPresetId,
   type ResolutionChoice,
 } from '@/features/vidcompressor/config/presets';
+import { buildOutputFilename } from '@/features/vidcompressor/services/compression-engine';
+import { formatBytes } from '@/features/vidcompressor/utils/format';
 import { useCompressorWorker } from '@/features/vidcompressor/hooks/use-compressor-worker';
 import { BrowserSupportMessage } from './browser-support-message';
 import { ErrorMessage } from './error-message';
@@ -26,6 +30,7 @@ export function VidCompressorWorkspace() {
   const [localInvalidError, setLocalInvalidError] = useState<string | null>(null);
   const [presetId, setPresetId] = useState<CompressionPresetId>('balanced');
   const [resolution, setResolution] = useState<ResolutionChoice>('original');
+  const [resolutionResetNotice, setResolutionResetNotice] = useState<string | null>(null);
   const [targetContainer, setTargetContainer] = useState<SupportedOutputContainer>('mp4');
 
   useEffect(() => {
@@ -42,15 +47,20 @@ export function VidCompressorWorkspace() {
   }, [state.capabilities]);
 
   useEffect(() => {
-    if (state.metadata) {
-      setResolution(
-        getPresetDefaultResolution(presetId, state.metadata.width, state.metadata.height),
+    if (!state.metadata) return;
+    const validChoices = getValidResolutionChoices(state.metadata.width, state.metadata.height);
+    const current = validChoices.find((opt) => opt.id === resolution);
+    if (!current || !current.valid) {
+      setResolution('original');
+      setResolutionResetNotice(
+        'Previously selected resolution is higher than this video; reset to Original.',
       );
     }
-  }, [state.metadata, presetId]);
+  }, [state.metadata, resolution]);
 
   const handleFileSelected = (file: File) => {
     setLocalInvalidError(null);
+    setResolutionResetNotice(null);
     setSelectedFile(file);
     inspectFile(file, targetContainer);
   };
@@ -68,16 +78,17 @@ export function VidCompressorWorkspace() {
 
   const handlePresetChange = (nextPreset: CompressionPresetId) => {
     setPresetId(nextPreset);
-    if (state.metadata) {
-      setResolution(
-        getPresetDefaultResolution(nextPreset, state.metadata.width, state.metadata.height),
-      );
-    }
+  };
+
+  const handleResolutionChange = (nextResolution: ResolutionChoice) => {
+    setResolutionResetNotice(null);
+    setResolution(nextResolution);
   };
 
   const handleReset = () => {
     setSelectedFile(null);
     setLocalInvalidError(null);
+    setResolutionResetNotice(null);
     setPresetId('balanced');
     setResolution('original');
     reset();
@@ -88,6 +99,48 @@ export function VidCompressorWorkspace() {
     state.status === 'preparing' ||
     state.status === 'compressing' ||
     state.status === 'finalizing';
+
+  const supportsDirectDiskStreaming = Boolean(state.capabilities?.supportsDirectDiskStreaming);
+  const maxInputBytes = getMaxInputBytes(supportsDirectDiskStreaming);
+  const requiresDirectDiskStream = Boolean(selectedFile && selectedFile.size > MAX_IN_MEMORY_OUTPUT_BYTES);
+
+  const handleStartCompression = async () => {
+    if (!selectedFile) return;
+    if (requiresDirectDiskStream) {
+      if (!supportsDirectDiskStreaming) {
+        setLocalInvalidError(
+          `"${selectedFile.name}" (${formatBytes(selectedFile.size)}) exceeds the 250 MiB limit for this browser.`,
+        );
+        return;
+      }
+      const picker = (window as unknown as {
+        showSaveFilePicker?: (options?: Record<string, unknown>) => Promise<FileSystemFileHandle>;
+      }).showSaveFilePicker;
+      if (typeof picker !== 'function') {
+        setLocalInvalidError('Your browser does not support direct-to-disk file saving.');
+        return;
+      }
+      try {
+        const suggestedName = buildOutputFilename(selectedFile.name, targetContainer);
+        const accept =
+          targetContainer === 'webm'
+            ? { 'video/webm': ['.webm'] }
+            : { 'video/mp4': ['.mp4'] };
+        const handle = await picker({
+          suggestedName,
+          types: [{ description: `${targetContainer.toUpperCase()} Video`, accept }],
+        });
+        startCompression(selectedFile, presetId, targetContainer, resolution, handle);
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+        setLocalInvalidError('Could not open the output file destination. Please check folder permissions and try again.');
+      }
+      return;
+    }
+    startCompression(selectedFile, presetId, targetContainer, resolution);
+  };
 
   const browserUnsupported =
     (state.capabilities !== null && !state.capabilities.supported) ||
@@ -101,7 +154,10 @@ export function VidCompressorWorkspace() {
           <span className={styles.eyebrow}>DevSaathi Labs · VidCompressor</span>
           <h1 className={styles.title}>Compress video in your browser</h1>
           <p className={styles.subtitle}>
-            Reduce 8-bit SDR video file size locally using WebCodecs (up to 250 MiB in beta). Your video never leaves your device.{' '}
+            {supportsDirectDiskStreaming
+              ? 'Supports videos up to 1 GiB on compatible browsers and devices.'
+              : 'Supports videos up to 250 MiB on this browser.'}{' '}
+            Your video never leaves your device.{' '}
             <a href="/vidcompressor/privacy" style={{ color: '#0042ff', fontWeight: 500 }}>
               How privacy works
             </a>
@@ -123,6 +179,8 @@ export function VidCompressorWorkspace() {
               <UploadDropzone
                 selectedFile={selectedFile}
                 disabled={isProcessing}
+                maxInputBytes={maxInputBytes}
+                supportsDirectDiskStreaming={supportsDirectDiskStreaming}
                 onFileSelected={handleFileSelected}
                 onInvalidFile={handleInvalidFile}
               />
@@ -163,21 +221,29 @@ export function VidCompressorWorkspace() {
                   <VideoFileDetails metadata={state.metadata} />
                 </div>
 
-                <CompressionSettings
-                  metadata={state.metadata}
-                  capabilities={state.capabilities}
-                  presetId={presetId}
-                  resolution={resolution}
-                  targetContainer={targetContainer}
-                  disabled={isProcessing}
-                  canStart={Boolean(state.compatibility?.isCompatible)}
-                  onPresetChange={handlePresetChange}
-                  onResolutionChange={setResolution}
-                  onContainerChange={handleContainerChange}
-                  onStartCompression={() =>
-                    startCompression(selectedFile, presetId, targetContainer, resolution)
-                  }
-                />
+                <div className={styles.columnStack}>
+                  {requiresDirectDiskStream ? (
+                    <section className={styles.softSurface} role="note" aria-label="Direct-to-disk streaming notice">
+                      <p className={styles.audioNote}>
+                        Large-file direct-to-disk mode: {formatBytes(selectedFile.size)} exceeds the 250 MiB in-memory buffer limit. Your browser will ask where to save the output file before compression begins.
+                      </p>
+                    </section>
+                  ) : null}
+                  <CompressionSettings
+                    metadata={state.metadata}
+                    capabilities={state.capabilities}
+                    presetId={presetId}
+                    resolution={resolution}
+                    resolutionResetNotice={resolutionResetNotice}
+                    targetContainer={targetContainer}
+                    disabled={isProcessing}
+                    canStart={Boolean(state.compatibility?.isCompatible)}
+                    onPresetChange={handlePresetChange}
+                    onResolutionChange={handleResolutionChange}
+                    onContainerChange={handleContainerChange}
+                    onStartCompression={handleStartCompression}
+                  />
+                </div>
               </div>
             ) : null}
           </>
