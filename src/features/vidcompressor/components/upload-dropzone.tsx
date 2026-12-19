@@ -10,6 +10,8 @@ const ALLOWED_EXTENSIONS = new Set(['mp4', 'mov', 'm4v', 'webm', 'mkv']);
 interface UploadDropzoneProps {
   selectedFile: File | null;
   disabled?: boolean;
+  maxInputBytes?: number;
+  supportsDirectDiskStreaming?: boolean;
   onFileSelected: (file: File) => void;
   onInvalidFile: (reason: string) => void;
 }
@@ -23,6 +25,8 @@ function isLikelyVideoFile(file: File): boolean {
 export function UploadDropzone({
   selectedFile,
   disabled = false,
+  maxInputBytes = MAX_IN_MEMORY_OUTPUT_BYTES,
+  supportsDirectDiskStreaming = false,
   onFileSelected,
   onInvalidFile,
 }: UploadDropzoneProps) {
@@ -42,9 +46,9 @@ export function UploadDropzone({
         onInvalidFile(`"${file.name}" is empty (0 bytes).`);
         return;
       }
-      if (file.size > MAX_IN_MEMORY_OUTPUT_BYTES) {
+      if (file.size > maxInputBytes) {
         onInvalidFile(
-          `"${file.name}" (${formatBytes(file.size)}) exceeds the ${formatBytes(MAX_IN_MEMORY_OUTPUT_BYTES)} beta limit. Please choose a smaller clip.`,
+          `"${file.name}" (${formatBytes(file.size)}) exceeds the ${formatBytes(maxInputBytes)} limit supported on this browser. Please choose a smaller clip.`,
         );
         return;
       }
@@ -54,7 +58,7 @@ export function UploadDropzone({
       }
       onFileSelected(file);
     },
-    [onFileSelected, onInvalidFile],
+    [maxInputBytes, onFileSelected, onInvalidFile],
   );
 
   const onChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -98,7 +102,9 @@ export function UploadDropzone({
         <span id={`${inputId}-hint`} className={styles.dropzoneHint}>
           {selectedFile
             ? `${formatBytes(selectedFile.size)} · Processed locally on your device, never uploaded`
-            : `One 8-bit SDR video at a time up to ${formatBytes(MAX_IN_MEMORY_OUTPUT_BYTES)} (MP4, MOV, WebM, MKV) · Runs locally in desktop Chromium`}
+            : supportsDirectDiskStreaming
+              ? 'Supports videos up to 1 GiB on compatible browsers and devices (MP4, MOV, WebM, MKV).'
+              : 'Supports videos up to 250 MiB on this browser (MP4, MOV, WebM, MKV).'}
         </span>
         <span className={styles.primaryButton} aria-hidden="true">
           {selectedFile ? 'Replace video' : 'Choose video'}

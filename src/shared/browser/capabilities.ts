@@ -24,6 +24,8 @@ export interface BrowserCapabilities {
   hasAudioEncoder: boolean;
   hasAudioDecoder: boolean;
   hasFileSystemWritable: boolean;
+  hasSaveFilePicker: boolean;
+  supportsDirectDiskStreaming: boolean;
   supported: boolean;
   unsupportedReason: string | null;
   videoCodecs: Record<'avc' | 'hevc' | 'vp9' | 'vp8' | 'av1', CodecProbeResult>;
@@ -123,7 +125,13 @@ export async function detectBrowserCapabilities(): Promise<BrowserCapabilities> 
   const hasAudioEncoder = typeof AudioEncoder !== 'undefined' && typeof AudioEncoder.isConfigSupported === 'function';
   const hasAudioDecoder = typeof AudioDecoder !== 'undefined' && typeof AudioDecoder.isConfigSupported === 'function';
   const hasWebCodecs = hasVideoEncoder && hasVideoDecoder;
-  const hasFileSystemWritable = typeof (globalThis as Record<string, unknown>).FileSystemWritableFileStream !== 'undefined';
+  const g = globalThis as Record<string, unknown>;
+  const handleProto = (g.FileSystemFileHandle as { prototype?: { createWritable?: unknown } } | undefined)?.prototype;
+  const hasFileSystemWritable =
+    typeof g.FileSystemWritableFileStream !== 'undefined' &&
+    typeof handleProto?.createWritable === 'function';
+  const hasSaveFilePicker = typeof g.showSaveFilePicker === 'function';
+  const supportsDirectDiskStreaming = hasFileSystemWritable;
 
   const [avc, hevc, vp9, vp8, av1, aac, opus, mp3] = await Promise.all([
     probeVideoCodec('avc', hasVideoDecoder, hasVideoEncoder),
@@ -158,6 +166,8 @@ export async function detectBrowserCapabilities(): Promise<BrowserCapabilities> 
     hasAudioEncoder,
     hasAudioDecoder,
     hasFileSystemWritable,
+    hasSaveFilePicker,
+    supportsDirectDiskStreaming,
     supported: secure && hasWebCodecs && hasAnyOutput,
     unsupportedReason,
     videoCodecs: { avc, hevc, vp9, vp8, av1 },

@@ -61,10 +61,19 @@ export function useCompressorWorker() {
         const msg = event.data;
         if (!msg || msg.operationId !== activeOpIdRef.current) return;
         if (msg.type === 'CAPABILITIES_RESULT') {
+          const hasSaveFilePicker =
+            typeof window !== 'undefined' &&
+            typeof (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker === 'function';
+          const supportsDirectDiskStreaming =
+            msg.capabilities.hasFileSystemWritable && hasSaveFilePicker;
           setState((prev) => ({
             ...prev,
             status: msg.status,
-            capabilities: msg.capabilities,
+            capabilities: {
+              ...msg.capabilities,
+              hasSaveFilePicker,
+              supportsDirectDiskStreaming,
+            },
             errorCode: msg.capabilities.supported ? null : 'UNSUPPORTED_BROWSER',
             errorMessage: msg.capabilities.unsupportedReason,
           }));
@@ -184,6 +193,7 @@ export function useCompressorWorker() {
       presetId: CompressionPresetId,
       targetContainer: SupportedOutputContainer,
       resolution?: ResolutionChoice,
+      outputFileHandle?: FileSystemFileHandle,
     ) => {
       setState((prev) => ({
         ...prev,
@@ -201,6 +211,7 @@ export function useCompressorWorker() {
         presetId,
         targetContainer,
         resolution,
+        outputFileHandle,
       });
     },
     [send],

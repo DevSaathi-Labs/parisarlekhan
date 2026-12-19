@@ -21,6 +21,9 @@ function post(msg: WorkerResponse, transfer?: Transferable[]) {
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+  if (event.origin && event.origin !== self.location.origin) {
+    return;
+  }
   const req = event.data;
   if (!req || typeof req !== 'object') return;
 
@@ -110,6 +113,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         presetId: req.presetId,
         targetContainer: req.targetContainer,
         resolution: req.resolution,
+        outputFileHandle: req.outputFileHandle,
         onStage: (stage) => {
           if (canceledOperationId === req.operationId) {
         post({
@@ -170,7 +174,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
           processedDuration: output.outputDurationSeconds,
           output,
         },
-        [output.buffer],
+        output.buffer ? [output.buffer] : undefined,
       );
     } catch (err) {
       const vcErr = toVidCompressorError(err, 'CONVERSION_FAILED');

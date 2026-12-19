@@ -12,6 +12,10 @@ export type VidCompressorErrorCode =
   | 'CONVERSION_FAILED'
   | 'CONVERSION_INVALID_TRACKS'
   | 'FILE_TOO_LARGE_FOR_MEMORY'
+  | 'FILE_TOO_LARGE'
+  | 'INVALID_RESOLUTION'
+  | 'DISK_WRITE_FAILED'
+  | 'FILE_DESTINATION_UNAVAILABLE'
   | 'JOB_ALREADY_RUNNING';
 
 export class VidCompressorError extends Error {
@@ -81,6 +85,14 @@ const NEXT_STEP_BY_CODE: Record<VidCompressorErrorCode, string> = {
     'Try switching the output format (MP4 or WebM) so all audio and video tracks are compatible.',
   FILE_TOO_LARGE_FOR_MEMORY:
     'Use a Chromium browser with direct file-write support, or choose a smaller video clip.',
+  FILE_TOO_LARGE:
+    'Choose a smaller video file or trim the clip before compressing.',
+  INVALID_RESOLUTION:
+    'Select Original or another valid output resolution that does not exceed your source dimensions.',
+  DISK_WRITE_FAILED:
+    'Check available disk space and write permissions on the selected folder, then try again.',
+  FILE_DESTINATION_UNAVAILABLE:
+    'Choose a writable output file location when prompted, then start compression again.',
   JOB_ALREADY_RUNNING:
     'Wait for the current compression to finish or click Cancel compression first.',
 };

@@ -75,6 +75,9 @@ function applyFiltersToImageData(data, { brightness = 0, contrast = 0, filterMod
 }
 
 self.onmessage = async (event) => {
+  if (event.origin && event.origin !== self.location.origin) {
+    return;
+  }
   const { id, op, payload } = event.data || {};
   try {
     const {

@@ -1,0 +1,60 @@
+name: Extended Quality — Cross-Browser, Mobile & Performance
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  extended-quality:
+    name: Cross-Browser, Mobile, Lighthouse & SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate CycloneDX SBOM
+        run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom.cdx.json
+          retention-days: 30
+
+      - name: Install Playwright browsers (Chromium, Firefox, WebKit)
+        run: npx --no-install playwright-core install --with-deps chromium firefox webkit
+
+      - name: Build static export & Workbox SW
+        run: npm run build
+
+      - name: Run 24-tool Zero-Upload & Cross-Browser Smoke Suite (Chromium, Firefox, WebKit + Mobile)
+        env:
+          SMOKE_BROWSERS: chromium,firefox,webkit
+          SMOKE_MOBILE: '1'
+        run: npm run smoke
+
+      - name: Run VidCompressor Browser Smoke Suite (Chromium)
+        run: npm run smoke:vidcompressor
+
+      - name: Run Lighthouse CI & Web Vitals gate (mobile 4G)
+        run: npm run lhci
+
+      - name: Publish timing table to Job Summary
+        if: always() && hashFiles('CI_TIMINGS.md') != ''
+        run: cat CI_TIMINGS.md >> "$GITHUB_STEP_SUMMARY"

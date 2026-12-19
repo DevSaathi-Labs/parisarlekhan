@@ -17,7 +17,9 @@ export type JobStatus =
   | 'unsupported';
 
 export interface CompressionOutputSummary {
-  buffer: ArrayBuffer;
+  buffer: ArrayBuffer | null;
+  savedFile?: File;
+  outputMode: 'buffer' | 'disk-stream';
   filename: string;
   mimeType: string;
   originalSizeBytes: number;
@@ -26,6 +28,8 @@ export interface CompressionOutputSummary {
   percentReduction: number;
   isSmaller: boolean;
   outputDurationSeconds: number;
+  originalWidth: number;
+  originalHeight: number;
   outputWidth: number;
   outputHeight: number;
   outputFormat: SupportedOutputContainer;
@@ -52,6 +56,7 @@ export type WorkerRequest =
       presetId: CompressionPresetId;
       targetContainer: SupportedOutputContainer;
       resolution?: ResolutionChoice;
+      outputFileHandle?: FileSystemFileHandle;
     }
   | {
       type: 'CANCEL_COMPRESSION';

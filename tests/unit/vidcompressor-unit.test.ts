@@ -33,6 +33,8 @@ function makeCaps(overrides: Partial<BrowserCapabilities> = {}): BrowserCapabili
     hasAudioEncoder: true,
     hasAudioDecoder: true,
     hasFileSystemWritable: false,
+    hasSaveFilePicker: false,
+    supportsDirectDiskStreaming: false,
     supported: true,
     unsupportedReason: null,
     videoCodecs: {

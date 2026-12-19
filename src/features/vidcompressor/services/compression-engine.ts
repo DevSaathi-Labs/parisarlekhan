@@ -7,7 +7,9 @@ import {
   Input,
   Mp4OutputFormat,
   Output,
+  StreamTarget,
   WebMOutputFormat,
+  type StreamTargetChunk,
 } from 'mediabunny';
 import {
   detectBrowserCapabilities,
@@ -16,6 +18,10 @@ import {
 import {
   COMPRESSION_PRESETS,
   MAX_IN_MEMORY_OUTPUT_BYTES,
+  MAX_VIDEO_INPUT_BYTES,
+  STREAM_TARGET_CHUNK_BYTES,
+  getValidResolutionChoices,
+  isValidResolutionChoice,
   resolveTargetDimensions,
   type CompressionPresetId,
   type ResolutionChoice,
@@ -29,12 +35,13 @@ export interface CompressionExecutionOptions {
   presetId: CompressionPresetId;
   targetContainer: SupportedOutputContainer;
   resolution?: ResolutionChoice;
+  outputFileHandle?: FileSystemFileHandle;
   onStage?: (stage: 'preparing' | 'compressing' | 'finalizing') => void;
   onProgress?: (progress: number, processedDuration: number | null) => void;
   onConversionReady?: (conversion: Conversion) => void;
 }
 
-function buildOutputFilename(originalName: string, container: SupportedOutputContainer): string {
+export function buildOutputFilename(originalName: string, container: SupportedOutputContainer): string {
   const rawStem = originalName.replace(/\.[^.]+$/, '');
   const sanitized = rawStem
     .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, '_')
@@ -48,11 +55,18 @@ export async function runVideoCompression(
   file: File,
   options: CompressionExecutionOptions,
 ): Promise<CompressionOutputSummary> {
-  const { presetId, targetContainer, resolution, onStage, onProgress, onConversionReady } = options;
+  const { presetId, targetContainer, resolution, outputFileHandle, onStage, onProgress, onConversionReady } = options;
   const preset = COMPRESSION_PRESETS[presetId];
 
   onStage?.('preparing');
   onProgress?.(0, 0);
+
+  if (file.size > MAX_VIDEO_INPUT_BYTES) {
+    throw new VidCompressorError(
+      'FILE_TOO_LARGE',
+      `"${file.name}" exceeds the 1 GiB (${MAX_VIDEO_INPUT_BYTES.toLocaleString()} bytes) maximum supported input size.`,
+    );
+  }
 
   const [capabilities, metadata] = await Promise.all([
     detectBrowserCapabilities(),
@@ -67,11 +81,17 @@ export async function runVideoCompression(
     );
   }
 
-  if (!capabilities.hasFileSystemWritable && file.size > MAX_IN_MEMORY_OUTPUT_BYTES) {
-    const limitMb = Math.round(MAX_IN_MEMORY_OUTPUT_BYTES / (1024 * 1024));
+  if (!outputFileHandle && file.size > MAX_IN_MEMORY_OUTPUT_BYTES) {
+    if (!capabilities.hasFileSystemWritable) {
+      const limitMb = Math.round(MAX_IN_MEMORY_OUTPUT_BYTES / (1024 * 1024));
+      throw new VidCompressorError(
+        'FILE_TOO_LARGE_FOR_MEMORY',
+        `Direct file streaming is unavailable in this browser, and "${file.name}" exceeds the ${limitMb} MiB in-memory safety limit.`,
+      );
+    }
     throw new VidCompressorError(
-      'FILE_TOO_LARGE_FOR_MEMORY',
-      `Direct file streaming is unavailable in this browser, and "${file.name}" exceeds the ${limitMb} MiB in-memory safety limit.`,
+      'FILE_DESTINATION_UNAVAILABLE',
+      `Please choose an output file location before compressing "${file.name}" (> 250 MiB).`,
     );
   }
 
@@ -83,6 +103,25 @@ export async function runVideoCompression(
         ? 'aac'
         : 'opus';
 
+  if (resolution !== undefined) {
+    if (!isValidResolutionChoice(resolution)) {
+      throw new VidCompressorError(
+        'INVALID_RESOLUTION',
+        `Unknown output resolution "${String(resolution)}".`,
+      );
+    }
+    const validOption = getValidResolutionChoices(metadata.width, metadata.height).find(
+      (opt) => opt.id === resolution,
+    );
+    if (!validOption || !validOption.valid) {
+      throw new VidCompressorError(
+        'INVALID_RESOLUTION',
+        validOption?.reason ||
+          `Output resolution "${resolution}" is not valid for ${metadata.width} × ${metadata.height}.`,
+      );
+    }
+  }
+
   const targetDims = resolveTargetDimensions(
     metadata.width,
     metadata.height,
@@ -90,11 +129,63 @@ export async function runVideoCompression(
     resolution,
   );
 
+  if (typeof VideoEncoder !== 'undefined' && typeof VideoEncoder.isConfigSupported === 'function') {
+    const isRotatedQuarterTurn =
+      targetContainer === 'mp4' && (metadata.rotation === 90 || metadata.rotation === 270);
+    const encWidth = isRotatedQuarterTurn ? targetDims.height : targetDims.width;
+    const encHeight = isRotatedQuarterTurn ? targetDims.width : targetDims.height;
+    const probeCodec =
+      targetContainer === 'webm'
+        ? 'vp09.00.40.08'
+        : Math.max(encWidth, encHeight) > 1280
+          ? 'avc1.640028'
+          : 'avc1.42001f';
+    try {
+      const support = await VideoEncoder.isConfigSupported({
+        codec: probeCodec,
+        width: encWidth,
+        height: encHeight,
+      });
+      if (!support.supported) {
+        throw new VidCompressorError(
+          'UNSUPPORTED_VIDEO_CODEC',
+          `This browser's ${videoCodec.toUpperCase()} encoder does not support ${targetDims.width} × ${targetDims.height}.`,
+        );
+      }
+    } catch (probeErr) {
+      if (probeErr instanceof VidCompressorError) throw probeErr;
+    }
+  }
+
   const input = new Input({
     formats: ALL_FORMATS,
     source: new BlobSource(file),
   });
-  const target = new BufferTarget();
+
+  let writableStream: FileSystemWritableFileStream | null = null;
+  let streamFinalized = false;
+  let bufferTarget: BufferTarget | null = null;
+  let target: BufferTarget | StreamTarget;
+
+  if (outputFileHandle) {
+    try {
+      writableStream = await outputFileHandle.createWritable();
+    } catch {
+      input.dispose();
+      throw new VidCompressorError(
+        'FILE_DESTINATION_UNAVAILABLE',
+        'Could not open the selected output file for writing. Permission may have been denied.',
+      );
+    }
+    target = new StreamTarget(
+      writableStream as unknown as WritableStream<StreamTargetChunk>,
+      { chunked: true, chunkSize: STREAM_TARGET_CHUNK_BYTES },
+    );
+  } else {
+    bufferTarget = new BufferTarget();
+    target = bufferTarget;
+  }
+
   const outputFormat = targetContainer === 'webm' ? new WebMOutputFormat() : new Mp4OutputFormat();
   const output = new Output({ format: outputFormat, target });
 
@@ -145,15 +236,40 @@ export async function runVideoCompression(
     };
 
     await conversion.execute();
+    streamFinalized = true;
     onStage?.('finalizing');
 
-    const buffer = target.buffer;
-    if (!buffer || buffer.byteLength === 0) {
-      throw new VidCompressorError('CONVERSION_FAILED', 'Compression produced an empty output buffer.');
+    let buffer: ArrayBuffer | null = null;
+    let savedFile: File | undefined;
+    let outputSizeBytes = 0;
+
+    if (outputFileHandle) {
+      try {
+        savedFile = await outputFileHandle.getFile();
+        outputSizeBytes = savedFile.size;
+      } catch {
+        throw new VidCompressorError(
+          'DISK_WRITE_FAILED',
+          'Output file was written, but the final file could not be verified on disk.',
+        );
+      }
+      if (!savedFile || outputSizeBytes === 0) {
+        throw new VidCompressorError('CONVERSION_FAILED', 'Streaming compression produced an empty output file.');
+      }
+    } else {
+      buffer = bufferTarget?.buffer || null;
+      if (!buffer || buffer.byteLength === 0) {
+        throw new VidCompressorError('CONVERSION_FAILED', 'Compression produced an empty output buffer.');
+      }
+      outputSizeBytes = buffer.byteLength;
     }
 
+    const outputMime = targetContainer === 'webm' ? 'video/webm' : 'video/mp4';
+    const outputFilename = outputFileHandle?.name || buildOutputFilename(file.name, targetContainer);
+    const outputBlobForVerify = savedFile ?? new Blob([buffer as ArrayBuffer], { type: outputMime });
+    const verifiedOutput = await inspectVideoFile(outputBlobForVerify, outputFilename);
+
     const originalSizeBytes = file.size;
-    const outputSizeBytes = buffer.byteLength;
     const differenceBytes = originalSizeBytes - outputSizeBytes;
     const isSmaller = outputSizeBytes < originalSizeBytes;
     const percentReduction =
@@ -170,22 +286,29 @@ export async function runVideoCompression(
 
     return {
       buffer,
-      filename: buildOutputFilename(file.name, targetContainer),
-      mimeType: targetContainer === 'webm' ? 'video/webm' : 'video/mp4',
+      savedFile,
+      outputMode: outputFileHandle ? 'disk-stream' : 'buffer',
+      filename: outputFilename,
+      mimeType: outputMime,
       originalSizeBytes,
       outputSizeBytes,
       differenceBytes,
       percentReduction,
       isSmaller,
-      outputDurationSeconds: lastDuration || metadata.durationSeconds,
-      outputWidth: targetDims.width,
-      outputHeight: targetDims.height,
+      outputDurationSeconds: verifiedOutput.durationSeconds || lastDuration || metadata.durationSeconds,
+      originalWidth: metadata.width,
+      originalHeight: metadata.height,
+      outputWidth: verifiedOutput.width,
+      outputHeight: verifiedOutput.height,
       outputFormat: targetContainer,
-      videoCodec,
-      audioCodec: metadata.hasAudio ? audioCodec : 'none',
+      videoCodec: verifiedOutput.videoCodec !== 'unknown' ? verifiedOutput.videoCodec : videoCodec,
+      audioCodec: verifiedOutput.hasAudio ? verifiedOutput.audioCodec : 'none',
       warnings,
     };
   } catch (err) {
+    if (writableStream && !streamFinalized) {
+      await writableStream.abort().catch(() => {});
+    }
     if (err instanceof ConversionCanceledError) {
       throw new VidCompressorError('CONVERSION_CANCELED', 'Video compression was canceled.');
     }

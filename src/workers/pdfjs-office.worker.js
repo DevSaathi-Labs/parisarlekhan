@@ -343,6 +343,9 @@ const HANDLERS = {
 };
 
 self.onmessage = async (event) => {
+  if (event.origin && event.origin !== self.location.origin) {
+    return;
+  }
   const { id, op, payload } = event.data || {};
   const handler = HANDLERS[op];
   if (!handler) {
