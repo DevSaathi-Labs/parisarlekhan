@@ -1,0 +1,8 @@
+[allowlist]
+description = "Ignore generated Next.js dev artifacts and public Supabase publishable keys"
+paths = [
+  '''(^|/)\.next-dev/''',
+]
+regexes = [
+  '''sb_publishable_[A-Za-z0-9_-]+''',
+]
