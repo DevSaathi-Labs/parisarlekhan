@@ -48,31 +48,7 @@ const MIME_TYPES = {
 };
 
 function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        const dirIndex = path.join(filePath, 'index.html');
-        if (fs.existsSync(dirIndex)) filePath = dirIndex;
-        else if (fs.existsSync(`${filePath}.html`)) filePath = `${filePath}.html`;
-      } else if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) {
-        filePath = `${filePath}.html`;
-      }
-      if (!fs.existsSync(filePath)) {
-        res.statusCode = 404;
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
-    });
-  });
+  return createSafeStaticServer(OUT_DIR);
 }
 
 function findChromeExecutable() {

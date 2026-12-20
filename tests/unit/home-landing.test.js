@@ -172,8 +172,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
   });
 
   it('defines COMPANY_PRODUCTS centrally in src/config/products.js and renders reusable ProductCard', () => {
-    expect(COMPANY_PRODUCTS).toHaveLength(2);
-    const [parisar, studo] = COMPANY_PRODUCTS;
+    expect(COMPANY_PRODUCTS).toHaveLength(3);
+    const [parisar, studo, vidcompressor] = COMPANY_PRODUCTS;
     expect(parisar.id).toBe('parisarlekhan');
     expect(parisar.number).toBe('01');
     expect(parisar.name).toBe('ParisarLekhan');
@@ -190,6 +190,14 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(studo.websiteUrl).toBe('/offers/all');
     expect(studo.status).toBe('live');
     expect(studo.buttonLabel).toBe('Explore Studo');
+
+    expect(vidcompressor.id).toBe('vidcompressor');
+    expect(vidcompressor.number).toBe('03');
+    expect(vidcompressor.name).toBe('VidCompressor');
+    expect(vidcompressor.category).toBe('Video Compression');
+    expect(vidcompressor.websiteUrl).toBe('/vidcompressor');
+    expect(vidcompressor.status).toBe('live');
+    expect(vidcompressor.buttonLabel).toBe('Try VidCompressor');
 
     // Featured card mode: ChaiCode Card styling, single CTA anchor, no screenshots, logo, or LIVE badge
     const featuredHtml = renderToStaticMarkup(
