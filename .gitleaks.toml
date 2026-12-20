@@ -1,15 +1,29 @@
+title = "ParisarLekhan Gitleaks configuration"
+
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Ignore ephemeral Next.js caches and public Supabase publishable keys"
-paths = [
-  '''^\.next-dev/''',
-  '''^\.next/''',
-  '''^out/''',
-  '''^node_modules/''',
-  '''^\.env\.local$''',
-]
-regexes = [
-  '''sb_publishable_[A-Za-z0-9_-]+''',
-]
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Ignore generated Next.js development signing keys"
+  condition = "AND"
+  paths = [
+    '''(^|/)\.next-dev/dev/cache/\.rscinfo$''',
+    '''(^|/)\.next-dev/(dev/)?server/(server-reference-manifest|preview-props)\.json$''',
+  ]
+  regexTarget = "line"
+  regexes = [
+    '''"encryption\.key"''',
+    '''"encryptionKey"''',
+    '''"previewModeSigningKey"''',
+    '''"previewModeEncryptionKey"''',
+  ]
+
+  [[rules.allowlists]]
+  description = "Allow the documented public Supabase publishable key"
+  condition = "AND"
+  paths = ['''^src/lib/supabase/client\.js$''']
+  regexTarget = "secret"
+  regexes = ['''^sb_publishable_''']
