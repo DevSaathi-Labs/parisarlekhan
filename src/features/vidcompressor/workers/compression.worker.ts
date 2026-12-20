@@ -26,6 +26,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   }
   const req = event.data;
   if (!req || typeof req !== 'object') return;
+  if (typeof req.operationId !== 'string' || req.operationId.length === 0) return;
 
   if (req.type === 'CHECK_CAPABILITIES') {
     const capabilities = await detectBrowserCapabilities();
@@ -58,6 +59,17 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   }
 
   if (req.type === 'INSPECT_VIDEO') {
+    if (!req.file || typeof req.file !== 'object') {
+      post({
+        type: 'JOB_ERROR',
+        operationId: req.operationId,
+        status: 'failed',
+        progress: 0,
+        errorCode: 'FILE_INSPECTION_FAILED',
+        errorMessage: 'A valid video file is required for inspection.',
+      });
+      return;
+    }
     post({
       type: 'INSPECT_PROGRESS',
       operationId: req.operationId,
@@ -93,6 +105,17 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   }
 
   if (req.type === 'START_COMPRESSION') {
+    if (!req.file || typeof req.file !== 'object' || typeof req.presetId !== 'string' || typeof req.targetContainer !== 'string') {
+      post({
+        type: 'JOB_ERROR',
+        operationId: req.operationId,
+        status: 'failed',
+        progress: 0,
+        errorCode: 'CONVERSION_FAILED',
+        errorMessage: 'Invalid compression request payload.',
+      });
+      return;
+    }
     if (activeOperationId !== null) {
       post({
         type: 'JOB_ERROR',

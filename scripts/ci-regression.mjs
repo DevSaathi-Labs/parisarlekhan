@@ -47,44 +47,8 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
 };
 
-function resolveSafeOutFile(cleanUrl) {
-  const relPath = cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, '');
-  let candidate = path.resolve(OUT_DIR, relPath);
-  if (candidate !== OUT_DIR && !candidate.startsWith(OUT_DIR + path.sep)) {
-    return null;
-  }
-  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-    const dirIndex = path.resolve(candidate, 'index.html');
-    if (fs.existsSync(dirIndex)) candidate = dirIndex;
-    else if (fs.existsSync(`${candidate}.html`)) candidate = `${candidate}.html`;
-  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
-    candidate = `${candidate}.html`;
-  }
-  if (!candidate.startsWith(OUT_DIR + path.sep) || !fs.existsSync(candidate)) {
-    return null;
-  }
-  return candidate;
-}
-
 function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      const filePath = resolveSafeOutFile(cleanUrl);
-      if (!filePath) {
-        res.statusCode = 404;
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
-    });
-  });
+  return createSafeStaticServer(OUT_DIR);
 }
 
 function findChromeExecutable() {

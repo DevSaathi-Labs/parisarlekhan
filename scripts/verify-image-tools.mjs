@@ -8,8 +8,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
 import { PDFDocument } from 'pdf-lib';
+import { createSafeStaticServer } from './lib/safe-static-server.mjs';
 
 const { chromium } = await import('playwright-core');
 
@@ -28,39 +28,8 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
 };
 
-function resolveSafeOutFile(reqUrl) {
-  const relPath = reqUrl === '/' ? 'index.html' : reqUrl.replace(/^\/+/, '');
-  let candidate = path.resolve(OUT_DIR, relPath);
-  if (candidate !== OUT_DIR && !candidate.startsWith(OUT_DIR + path.sep)) {
-    return null;
-  }
-  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-    candidate = path.resolve(candidate, 'index.html');
-  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
-    candidate = `${candidate}.html`;
-  }
-  if (!candidate.startsWith(OUT_DIR + path.sep) || !fs.existsSync(candidate)) {
-    return null;
-  }
-  return candidate;
-}
-
 function startServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      const filePath = resolveSafeOutFile(reqUrl);
-      if (!filePath) {
-        res.writeHead(404);
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}` }));
-  });
+  return createSafeStaticServer(OUT_DIR);
 }
 
 function findChromium() {

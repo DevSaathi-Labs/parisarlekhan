@@ -74,11 +74,26 @@ function applyFiltersToImageData(data, { brightness = 0, contrast = 0, filterMod
   }
 }
 
+const ALLOWED_SCAN_OPS = new Set(['process-frame', 'analyze-preview']);
+
 self.onmessage = async (event) => {
   if (event.origin && event.origin !== self.location.origin) {
     return;
   }
-  const { id, op, payload } = event.data || {};
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  const { id, op, payload } = data;
+  const hasValidId = (typeof id === 'string' && id.length > 0) || (typeof id === 'number' && Number.isFinite(id));
+  if (!hasValidId || typeof op !== 'string' || !ALLOWED_SCAN_OPS.has(op) || !payload || typeof payload !== 'object') {
+    if (hasValidId) {
+      self.postMessage({
+        id,
+        type: 'error',
+        error: { category: 'VALIDATION', userMessage: 'Invalid scanner worker message.', diagnosticCode: 'ERR_INVALID_WORKER_MSG' },
+      });
+    }
+    return;
+  }
   try {
     const {
       bitmap,
@@ -88,7 +103,7 @@ self.onmessage = async (event) => {
       rotation = 0,
       quality = 0.75,
       maxDim = 0,
-    } = payload || {};
+    } = payload;
 
     if (!bitmap) {
       throw new Error('ImageBitmap is required for scanner worker.');

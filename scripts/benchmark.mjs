@@ -10,8 +10,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
 import { createRequire } from 'node:module';
+import { createSafeStaticServer } from './lib/safe-static-server.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -53,46 +53,8 @@ const MIME_TYPES = {
   '.xml': 'application/xml; charset=utf-8',
 };
 
-function resolveSafeStaticFile(rootDir, reqUrl) {
-  const baseDir = path.resolve(rootDir);
-  const relPath = reqUrl === '/' ? 'index.html' : reqUrl.replace(/^\/+/, '');
-  let candidate = path.resolve(baseDir, relPath);
-  if (candidate !== baseDir && !candidate.startsWith(baseDir + path.sep)) {
-    return null;
-  }
-  if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-    candidate = path.resolve(candidate, 'index.html');
-  } else if (!fs.existsSync(candidate) && fs.existsSync(`${candidate}.html`)) {
-    candidate = `${candidate}.html`;
-  }
-  if (!candidate.startsWith(baseDir + path.sep) || !fs.existsSync(candidate)) {
-    return null;
-  }
-  return candidate;
-}
-
 function startStaticServer(rootDir) {
-  return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      const filePath = resolveSafeStaticFile(rootDir, reqUrl);
-      if (!filePath) {
-        res.writeHead(404);
-        res.end('Not found');
-        return;
-      }
-
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
-    });
-
-    server.on('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      const addr = server.address();
-      resolve({ server, url: `http://127.0.0.1:${addr.port}` });
-    });
-  });
+  return createSafeStaticServer(rootDir, { mimeTypes: MIME_TYPES });
 }
 
 function percentile(sorted, p) {
