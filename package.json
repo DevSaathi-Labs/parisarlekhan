@@ -23,7 +23,7 @@
     "fflate": "^0.8.4",
     "jszip": "^3.10.2",
     "mediabunny": "^1.66.8",
-    "next": "^16.5.1",
+    "next": "^16.5.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
@@ -34,8 +34,8 @@
   "devDependencies": {
     "@lhci/cli": "^0.17.0",
     "@types/react": "^19.3.4",
-    "eslint": "^9.20.1",
-    "eslint-config-next": "^16.5.1",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "playwright-core": "^1.65.2",
     "vitest": "^5.1.2",
     "workbox-build": "^7.4.1"
