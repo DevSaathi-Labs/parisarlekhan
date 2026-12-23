@@ -175,14 +175,49 @@ export function validateChecklistFindings(
   return { valid: true, normalized, error: null };
 }
 
+function stripHtmlToPlainText(rawText: string): string {
+  const input = String(rawText || '');
+  const lower = input.toLowerCase();
+  let result = '';
+  let i = 0;
+
+  while (i < input.length) {
+    const lt = input.indexOf('<', i);
+    if (lt === -1) {
+      result += input.slice(i);
+      break;
+    }
+    if (lt > i) {
+      result += input.slice(i, lt);
+    }
+    const gt = input.indexOf('>', lt + 1);
+    if (gt === -1) break;
+
+    const head = lower.slice(lt + 1, Math.min(gt, lt + 12)).trimStart();
+    if (head.startsWith('script') && (head.length === 6 || head[6] <= ' ')) {
+      const end = lower.indexOf('</script', gt + 1);
+      const endGt = end === -1 ? -1 : input.indexOf('>', end + 8);
+      result += ' ';
+      i = endGt === -1 ? gt + 1 : endGt + 1;
+      continue;
+    }
+    if (head.startsWith('style') && (head.length === 5 || head[5] <= ' ')) {
+      const end = lower.indexOf('</style', gt + 1);
+      const endGt = end === -1 ? -1 : input.indexOf('>', end + 7);
+      result += ' ';
+      i = endGt === -1 ? gt + 1 : endGt + 1;
+      continue;
+    }
+
+    result += ' ';
+    i = gt + 1;
+  }
+
+  return result.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
 export function computeTextFingerprint(rawHtml: string): string {
-  const normalized = String(rawHtml || '')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  const normalized = stripHtmlToPlainText(rawHtml);
 
   let hash = 0x811c9dc5;
   for (let i = 0; i < normalized.length; i += 1) {

@@ -2,52 +2,336 @@
  * @fileoverview Pure browser-side Sandboxed HTML to PDF converter.
  */
 
+import DOMPurify from 'dompurify';
 import { AppError } from '@/utils/error-model.js';
 import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, measureSync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
 
+const ALLOWED_SAFE_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'blob:']);
+const ALLOWED_DATA_IMAGE_PREFIXES = [
+  'data:image/png;base64,',
+  'data:image/jpeg;base64,',
+  'data:image/jpg;base64,',
+  'data:image/webp;base64,',
+  'data:image/gif;base64,',
+];
+
+const SAFE_HTML_TAGS = [
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'p', 'div', 'span', 'section', 'article', 'header', 'footer', 'main',
+  'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption',
+  'a', 'img', 'figure', 'figcaption',
+  'strong', 'em', 'b', 'i', 'u', 's', 'small', 'sub', 'sup',
+  'blockquote', 'pre', 'code', 'br', 'hr', 'button', 'style',
+];
+
+const SAFE_HTML_ATTRS = [
+  'href', 'src', 'alt', 'title', 'width', 'height',
+  'colspan', 'rowspan', 'align', 'valign', 'style', 'class', 'id', 'lang', 'dir',
+];
+
+const SAFE_HTML_TAG_SET = new Set(SAFE_HTML_TAGS);
+
+const FORBIDDEN_CONTAINER_TAGS = new Set([
+  'script',
+  'noscript',
+  'iframe',
+  'object',
+  'embed',
+  'applet',
+  'svg',
+  'math',
+  'form',
+]);
+
+const FORBIDDEN_SINGLE_TAGS = new Set([
+  'script',
+  'noscript',
+  'iframe',
+  'object',
+  'embed',
+  'applet',
+  'svg',
+  'math',
+  'form',
+  'input',
+  'textarea',
+  'select',
+  'option',
+  'base',
+  'meta',
+  'link',
+]);
+
+const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'data']);
+
+export function isSafeUrlValue(rawValue) {
+  let cleaned = '';
+  for (let i = 0; i < String(rawValue || '').length; i += 1) {
+    const code = rawValue.charCodeAt(i);
+    if (code > 32 && code !== 127) {
+      cleaned += rawValue[i];
+    }
+  }
+  const lower = cleaned.toLowerCase();
+  if (!lower || lower.startsWith('#')) return true;
+  if (lower.startsWith('/') && !lower.startsWith('//')) return true;
+
+  if (lower.startsWith('data:')) {
+    return ALLOWED_DATA_IMAGE_PREFIXES.some((prefix) => lower.startsWith(prefix));
+  }
+
+  try {
+    const parsed = new URL(cleaned, 'https://example.invalid');
+    if (parsed.username || parsed.password) return false;
+    return ALLOWED_SAFE_URL_PROTOCOLS.has(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+function parseAttributes(attrSource) {
+  const attrs = [];
+  let i = 0;
+  const len = attrSource.length;
+
+  while (i < len) {
+    while (i < len && attrSource[i] <= ' ') i += 1;
+    if (i >= len) break;
+
+    const nameStart = i;
+    while (i < len && attrSource[i] > ' ' && attrSource[i] !== '=' && attrSource[i] !== '/') {
+      i += 1;
+    }
+    const name = attrSource.slice(nameStart, i);
+    if (!name) {
+      i += 1;
+      continue;
+    }
+
+    while (i < len && attrSource[i] <= ' ') i += 1;
+    let value = null;
+    if (i < len && attrSource[i] === '=') {
+      i += 1;
+      while (i < len && attrSource[i] <= ' ') i += 1;
+      if (i < len && (attrSource[i] === '"' || attrSource[i] === "'")) {
+        const quote = attrSource[i];
+        i += 1;
+        const valStart = i;
+        while (i < len && attrSource[i] !== quote) i += 1;
+        value = attrSource.slice(valStart, i);
+        if (i < len && attrSource[i] === quote) i += 1;
+      } else {
+        const valStart = i;
+        while (i < len && attrSource[i] > ' ') i += 1;
+        value = attrSource.slice(valStart, i);
+      }
+    }
+
+    attrs.push({ name, value });
+  }
+
+  return attrs;
+}
+
+function sanitizeStyleAttribute(styleValue) {
+  const lower = styleValue.toLowerCase();
+  if (
+    lower.includes('expression(') ||
+    lower.includes('expression (') ||
+    lower.includes('@import') ||
+    lower.includes('behavior:') ||
+    lower.includes('javascript:') ||
+    lower.includes('vbscript:')
+  ) {
+    return null;
+  }
+  return styleValue;
+}
+
+function findTagEnd(html, start) {
+  let quote = null;
+  for (let idx = start; idx < html.length; idx += 1) {
+    const ch = html[idx];
+    if (quote) {
+      if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return idx;
+    }
+  }
+  return -1;
+}
+
+function sanitizeStyleBlockText(cssText) {
+  return cssText
+    .replace(/@import\s+[^;]+;/gi, '')
+    .replace(/expression\s*\(|behavior\s*:/gi, '');
+}
+
+let domPurifyHookRegistered = false;
+
+function sanitizeWithDomPurify(rawHtml) {
+  if (!domPurifyHookRegistered && typeof DOMPurify?.addHook === 'function') {
+    DOMPurify.addHook('uponSanitizeAttribute', (_node, data) => {
+      const attrName = String(data.attrName || '').toLowerCase();
+      if (URL_ATTRS.has(attrName) && !isSafeUrlValue(data.attrValue || '')) {
+        if (attrName === 'href') {
+          data.attrValue = '#';
+        } else {
+          data.keepAttr = false;
+        }
+      } else if (attrName === 'style') {
+        const safe = sanitizeStyleAttribute(data.attrValue || '');
+        if (safe === null) {
+          data.keepAttr = false;
+        }
+      }
+    });
+    DOMPurify.addHook('uponSanitizeElement', (node, data) => {
+      if (data.tagName === 'style' && node && typeof node.textContent === 'string') {
+        node.textContent = sanitizeStyleBlockText(node.textContent);
+      }
+    });
+    domPurifyHookRegistered = true;
+  }
+
+  return DOMPurify.sanitize(rawHtml, {
+    ALLOWED_TAGS: SAFE_HTML_TAGS,
+    ALLOWED_ATTR: SAFE_HTML_ATTRS,
+    ALLOW_DATA_ATTR: false,
+    FORBID_TAGS: Array.from(FORBIDDEN_SINGLE_TAGS),
+    FORBID_ATTR: ['srcdoc', 'formaction'],
+    RETURN_TRUSTED_TYPE: false,
+  });
+}
+
 export function sanitizeHtml(rawHtml) {
   if (!rawHtml || typeof rawHtml !== 'string') {
     return '';
   }
 
-  let cleaned = rawHtml
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<noscript\b[^<]*(?:(?!<\/noscript>)<[^<]*)*<\/noscript>/gi, '')
-    .replace(/<\/?(object|embed|applet|iframe|base|meta|link)\b[^>]*>/gi, '')
-    .replace(/@import\s+[^;]+;/gi, '')
-    .replace(/expression\s*\(|behavior\s*:/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(['"]).*?\1/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*[^>\s]+/gi, '')
-    .replace(/(href|src|action|formaction)\s*=\s*(['"])\s*(javascript|vbscript|data:\s*text\/html):.*?\2/gi, '$1="#"');
-
-  if (typeof DOMParser !== 'undefined') {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(cleaned, 'text/html');
-    const forbidden = doc.querySelectorAll('script, noscript, iframe, object, embed, applet, base, meta, link');
-    forbidden.forEach((el) => el.remove());
-
-    const allEls = doc.querySelectorAll('*');
-    allEls.forEach((el) => {
-      for (const attr of Array.from(el.attributes)) {
-        const name = attr.name.toLowerCase();
-        const val = attr.value.trim().toLowerCase();
-        if (name.startsWith('on')) {
-          el.removeAttribute(attr.name);
-        } else if (
-          ['href', 'src', 'action', 'formaction', 'xlink:href'].includes(name) &&
-          (val.startsWith('javascript:') || val.startsWith('vbscript:') || val.startsWith('data:text/html'))
-        ) {
-          el.setAttribute(attr.name, name === 'href' ? '#' : '');
-        }
-      }
-    });
-    cleaned = doc.body.innerHTML;
+  if (typeof window !== 'undefined' && typeof DOMPurify?.sanitize === 'function') {
+    return sanitizeWithDomPurify(rawHtml);
   }
 
-  return cleaned;
+  let out = '';
+  let i = 0;
+  const len = rawHtml.length;
+  const lowerHtml = rawHtml.toLowerCase();
+
+  while (i < len) {
+    const lt = rawHtml.indexOf('<', i);
+    if (lt === -1) {
+      out += rawHtml.slice(i);
+      break;
+    }
+    if (lt > i) {
+      out += rawHtml.slice(i, lt);
+    }
+
+    const gt = findTagEnd(rawHtml, lt + 1);
+    if (gt === -1) {
+      break;
+    }
+
+    const rawTagBody = rawHtml.slice(lt + 1, gt).trim();
+    const isClosing = rawTagBody.startsWith('/');
+    const bodyWithoutSlash = isClosing ? rawTagBody.slice(1).trim() : rawTagBody;
+    let spaceIdx = -1;
+    for (let k = 0; k < bodyWithoutSlash.length; k += 1) {
+      if (bodyWithoutSlash[k] <= ' ' || bodyWithoutSlash[k] === '/') {
+        spaceIdx = k;
+        break;
+      }
+    }
+    const tagName = (spaceIdx === -1 ? bodyWithoutSlash : bodyWithoutSlash.slice(0, spaceIdx)).toLowerCase();
+
+    if (!tagName || tagName.startsWith('!')) {
+      i = gt + 1;
+      continue;
+    }
+
+    if (!isClosing && FORBIDDEN_CONTAINER_TAGS.has(tagName)) {
+      const closeMarker = `</${tagName}`;
+      const closePos = lowerHtml.indexOf(closeMarker, gt + 1);
+      if (closePos === -1) {
+        i = gt + 1;
+      } else {
+        const closeEnd = rawHtml.indexOf('>', closePos + closeMarker.length);
+        i = closeEnd === -1 ? len : closeEnd + 1;
+      }
+      continue;
+    }
+
+    if (FORBIDDEN_SINGLE_TAGS.has(tagName)) {
+      i = gt + 1;
+      continue;
+    }
+
+    if (!SAFE_HTML_TAG_SET.has(tagName)) {
+      i = gt + 1;
+      continue;
+    }
+
+    if (isClosing) {
+      out += `</${tagName}>`;
+      i = gt + 1;
+      continue;
+    }
+
+    const attrPart = spaceIdx === -1 ? '' : bodyWithoutSlash.slice(spaceIdx);
+    const selfClosing = attrPart.trimEnd().endsWith('/');
+    const cleanAttrPart = selfClosing ? attrPart.replace(/\/\s*$/, '') : attrPart;
+    const attrs = parseAttributes(cleanAttrPart);
+
+    const safeAttrs = [];
+    for (const attr of attrs) {
+      const lowerName = attr.name.toLowerCase();
+      if (lowerName.startsWith('on') || lowerName === 'srcdoc') {
+        continue;
+      }
+      if (URL_ATTRS.has(lowerName)) {
+        const val = attr.value ?? '';
+        if (!isSafeUrlValue(val)) {
+          if (lowerName === 'href') {
+            safeAttrs.push('href="#"');
+          }
+          continue;
+        }
+      }
+      if (lowerName === 'style' && attr.value !== null) {
+        const safeStyle = sanitizeStyleAttribute(attr.value);
+        if (safeStyle === null) continue;
+      }
+      if (attr.value === null) {
+        safeAttrs.push(lowerName);
+      } else {
+        const escapedVal = attr.value.replace(/"/g, '&quot;');
+        safeAttrs.push(`${lowerName}="${escapedVal}"`);
+      }
+    }
+
+    const attrStr = safeAttrs.length > 0 ? ` ${safeAttrs.join(' ')}` : '';
+    out += selfClosing ? `<${tagName}${attrStr} />` : `<${tagName}${attrStr}>`;
+    if (tagName === 'style' && !isClosing && !selfClosing) {
+      const closePos = lowerHtml.indexOf('</style', gt + 1);
+      if (closePos !== -1) {
+        out += sanitizeStyleBlockText(rawHtml.slice(gt + 1, closePos));
+        const closeEnd = findTagEnd(rawHtml, closePos + 7);
+        out += '</style>';
+        i = closeEnd === -1 ? len : closeEnd + 1;
+        continue;
+      }
+    }
+    i = gt + 1;
+  }
+
+  return out;
 }
 
 const ALLOWED_PAGE_SIZES = new Set(['A4', 'Letter', 'Legal', 'A3', 'A5']);
@@ -93,15 +377,16 @@ ${sanitizedHtml}
 }
 
 export function parseHtmlContentBlocks(html) {
+  const safeHtml = sanitizeHtml(html);
   if (typeof DOMParser !== 'undefined') {
     const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
+    const doc = parser.parseFromString(safeHtml, 'text/html');
     const blocks = [];
 
     const elements = doc.body.querySelectorAll('h1, h2, h3, p, li, blockquote, pre');
     if (elements.length > 0) {
       elements.forEach((el) => {
-        const text = el.textContent.trim();
+        const text = (el.textContent || '').trim();
         if (text) {
           blocks.push({ tag: el.tagName.toLowerCase(), text });
         }
@@ -109,13 +394,26 @@ export function parseHtmlContentBlocks(html) {
       return blocks;
     }
 
-    const textContent = doc.body.textContent.trim();
+    const textContent = (doc.body.textContent || '').trim();
     if (textContent) {
       return textContent.split('\n\n').filter(Boolean).map((t) => ({ tag: 'p', text: t.trim() }));
     }
   }
 
-  const clean = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  let plain = '';
+  let idx = 0;
+  while (idx < safeHtml.length) {
+    const lt = safeHtml.indexOf('<', idx);
+    if (lt === -1) {
+      plain += safeHtml.slice(idx);
+      break;
+    }
+    plain += `${safeHtml.slice(idx, lt)} `;
+    const gt = findTagEnd(safeHtml, lt + 1);
+    if (gt === -1) break;
+    idx = gt + 1;
+  }
+  const clean = plain.replace(/\s+/g, ' ').trim();
   return clean ? [{ tag: 'p', text: clean }] : [];
 }
 

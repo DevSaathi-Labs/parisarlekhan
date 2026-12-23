@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import http from 'node:http';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { createSafeStaticServer } from './lib/safe-static-server.mjs';
 
 const OUT_DIR = path.resolve('out');
 const CORPUS_DIR = path.resolve('benchmarks/corpus');
@@ -59,31 +59,7 @@ const MIME_TYPES = {
 };
 
 function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        const dirIndex = path.join(filePath, 'index.html');
-        if (fs.existsSync(dirIndex)) filePath = dirIndex;
-        else if (fs.existsSync(`${filePath}.html`)) filePath = `${filePath}.html`;
-      } else if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) {
-        filePath = `${filePath}.html`;
-      }
-      if (!fs.existsSync(filePath)) {
-        res.statusCode = 404;
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
-    });
-  });
+  return createSafeStaticServer(OUT_DIR);
 }
 
 function findChromeExecutable() {
@@ -110,11 +86,15 @@ async function createSmokeFixturePdfs() {
   };
   const corpusImage = path.join(CORPUS_DIR, 'sample.png');
   const corpusHtml = path.join(CORPUS_DIR, 'sample.html');
-  const htmlPath = fs.existsSync(corpusHtml) ? corpusHtml : path.join(fixtureDir, 'sample.html');
+  const fallbackHtml = path.join(fixtureDir, 'sample.html');
+  let htmlPath = corpusHtml;
 
-  if (!fs.existsSync(corpusHtml)) {
+  try {
+    fs.accessSync(corpusHtml, fs.constants.R_OK);
+  } catch {
+    htmlPath = fallbackHtml;
     fs.writeFileSync(
-      htmlPath,
+      fallbackHtml,
       '<h1>ParisarLekhan Smoke Fixture</h1><p>Local HTML-to-PDF conversion fixture.</p>'
     );
   }
