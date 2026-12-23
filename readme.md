@@ -46,7 +46,7 @@ All document processing, rendering, and manipulation occur entirely within your 
 - **PDF Engines**:
   - `pdf-lib` (Document structure, object serialization, vector overlays)
   - `pdfjs-dist` (Page rendering, raster extraction, thumbnail previews)
-- **Local Worker**: Pinned local PDF.js worker served at `/workers/pdf.worker.min.mjs`
+- **Local Worker**: Pinned local PDF.js worker served at `/workers/pdf.worker.4.10.38.min.mjs`
 - **Testing**: Vitest 3 with synthetic multi-page document suites
 - **Styling**: Semantic HTML and CSS Modules (zero heavy utility/CSS bloat)
 
@@ -104,15 +104,13 @@ VidCompressor lives at `/vidcompressor` (`src/features/vidcompressor/`) and comp
   ```bash
   vercel deploy
   ```
-- **Browser limitations & debugging:** Requires a WebCodecs + Dedicated Worker capable browser over `HTTPS`/`localhost` (Firefox Android is unsupported; HDR/10-bit inputs are explicitly blocked; Desktop Chrome/Edge support up to `1 GiB` via `StreamTarget` direct-to-disk streaming when `showSaveFilePicker` is available, while other browsers use the `250 MiB` in-memory fallback). See [`docs/browser-support.md`](docs/browser-support.md), [`docs/compression-pipeline.md`](docs/compression-pipeline.md), [`docs/troubleshooting.md`](docs/troubleshooting.md), and [`docs/licenses.md`](docs/licenses.md).
+- **Browser limitations & debugging:** Requires a WebCodecs + Dedicated Worker capable browser over `HTTPS`/`localhost` (Firefox Android is unsupported; HDR/10-bit inputs are explicitly blocked; Desktop Chrome/Edge support up to `1 GiB` via `StreamTarget` direct-to-disk streaming when `showSaveFilePicker` is available, while other browsers use the `250 MiB` in-memory fallback). See [`docs/licenses.md`](docs/licenses.md) for dependency and codec licensing.
 
 ---
 
 ## Deployment & Production Notes
 
-For release guidelines, domain configuration, and post-deployment smoke verification steps, see [`docs/release-checklist.md`](docs/release-checklist.md).
-For quality gate verification metrics and synthetic test corpus results, see [`docs/testing-report.md`](docs/testing-report.md).
-For private beta issue triage, see [`docs/beta-feedback-log-template.md`](docs/beta-feedback-log-template.md).
+See [`ROLLBACK.md`](ROLLBACK.md) for rollback and service worker recovery, and [`INCIDENT_RESPONSE.md`](INCIDENT_RESPONSE.md) for incident handling.
 
 ---
 
