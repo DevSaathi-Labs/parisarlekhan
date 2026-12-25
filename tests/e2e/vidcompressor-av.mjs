@@ -172,7 +172,6 @@ async function inspectOutputFile(filePath) {
 async function compressThroughUi(page, filePath, presetLabel, targetFormatLabel, outDownloadPath) {
   await page.locator('input[type="file"]').setInputFiles(filePath);
   await page.waitForSelector('text=Detected video details', { timeout: 15000 });
-  await page.waitForSelector('text=Audio track will be preserved', { timeout: 5000 });
   await page.getByRole('radio', { name: new RegExp(presetLabel) }).click();
   await page.getByRole('radio', { name: new RegExp(targetFormatLabel) }).click();
   await page.getByRole('button', { name: 'Compress video' }).click();

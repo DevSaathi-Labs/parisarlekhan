@@ -41,40 +41,162 @@
   line-height: 1.5;
 }
 
+.smartAssignmentRow {
+  display: flex;
+  justify-content: center;
+}
+
+.smartAssignmentBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.65rem 1.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: var(--ds-momentum-orange);
+  color: var(--ds-brand-black);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px -6px rgba(250, 80, 15, 0.55);
+  transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.smartAssignmentBtn:hover {
+  filter: brightness(0.94);
+  box-shadow: 0 8px 24px -6px rgba(250, 80, 15, 0.72);
+}
+
+.smartAssignmentBtn:active {
+  filter: brightness(0.88);
+  transform: translateY(1px);
+}
+
+.smartAssignmentBtn:focus-visible {
+  outline: 2px solid var(--ds-momentum-orange);
+  outline-offset: 3px;
+}
+
 .controls {
   display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.categoryTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
   background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 1.25rem;
-  box-shadow: var(--shadow-sm);
+  flex-wrap: nowrap;
+}
+
+.tab {
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  min-height: 36px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 9999px;
+  border: none;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tab:hover {
+  color: var(--color-text-main);
+  background-color: var(--color-bg-subtle);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ds-saathi-terracotta);
+  outline-offset: 2px;
+}
+
+.activeTab {
+  background-color: var(--ds-saathi-terracotta);
+  color: var(--ds-brand-black);
+  font-weight: 600;
+}
+
+.activeTab:hover {
+  background-color: var(--ds-saathi-terracotta);
+  color: var(--ds-brand-black);
+  filter: brightness(0.94);
+}
+
+.searchIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.searchIconBtn:hover {
+  color: var(--color-text-main);
+  border-color: var(--color-border-hover);
+  background-color: var(--color-bg-subtle);
+}
+
+.searchIconBtn:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
 }
 
 .searchBox {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 0 1 280px;
+  min-width: 220px;
 }
 
 .searchIcon {
   position: absolute;
-  left: 1rem;
+  left: 0.95rem;
   color: var(--color-text-subtle);
   pointer-events: none;
 }
 
 .searchInput {
   width: 100%;
+  height: 44px;
   font-family: inherit;
-  font-size: 0.9375rem;
-  padding: 0.75rem 2.5rem 0.75rem 2.75rem;
+  font-size: 0.9rem;
+  padding: 0 2.5rem 0 2.5rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background-color: var(--color-bg-base);
+  border-radius: 9999px;
+  background-color: var(--color-bg-surface);
   color: var(--color-text-main);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.searchInput::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.searchInput:hover {
+  border-color: var(--color-border-hover);
 }
 
 .searchInput:focus {
@@ -85,53 +207,28 @@
 
 .clearSearch {
   position: absolute;
-  right: 0.875rem;
+  right: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
   background: none;
   border: none;
   color: var(--color-text-subtle);
-  font-size: 0.875rem;
-  padding: 0.25rem;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 
 .clearSearch:hover {
   color: var(--color-text-main);
+  background-color: var(--color-bg-subtle);
 }
 
-.categoryTabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.tab {
-  font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  padding: 0.4375rem 0.875rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg-surface);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tab:hover {
-  border-color: var(--color-border-hover);
-  color: var(--color-text-main);
-}
-
-.activeTab {
-  background-color: var(--ds-primary);
-  color: var(--ds-primary-text);
-  border-color: var(--ds-primary);
-}
-
-.activeTab:hover {
-  background-color: var(--ds-primary-hover);
-  border-color: var(--ds-primary-hover);
-  color: var(--ds-primary-text);
+.clearSearch:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
 }
 
 .resultsBar {
@@ -204,6 +301,35 @@
   background-color: var(--ds-border);
 }
 
+@media (max-width: 860px) {
+  .controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .searchBox {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .categoryTabs {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: wrap;
+    border-radius: 1rem;
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}
+
 @media (max-width: 640px) {
   .container {
     padding: 1.5rem 1rem 3rem;
@@ -212,5 +338,18 @@
   .toolsGrid {
     grid-template-columns: 1fr;
     gap: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smartAssignmentBtn,
+  .tab,
+  .searchIconBtn,
+  .searchInput {
+    transition: none;
+  }
+
+  .smartAssignmentBtn:active {
+    transform: none;
   }
 }

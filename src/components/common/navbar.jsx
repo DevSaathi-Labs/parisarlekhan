@@ -14,15 +14,21 @@ import styles from './navbar.module.css';
  */
 const PRODUCT_NAV_ITEMS = Object.freeze([
   { label: 'Home', href: '/' },
-  { label: 'Smart Assignment', href: '/smart-assignment' },
+  { label: 'Smart Assignment', href: '/smart-assignment', featured: true },
   { label: 'Tools', href: '/tools' },
-  { label: 'Beta Feedback', href: '/feedback' },
 ]);
 
 const OFFERS_NAV_ITEMS = Object.freeze([
+  { label: 'Home', href: '/' },
   { label: 'Explore offers', href: '/offers/all' },
   { label: 'Categories', href: '/offers/category' },
   { label: 'How we verify', href: '/offers/how-we-verify' },
+]);
+
+const VIDCOMPRESSOR_NAV_ITEMS = Object.freeze([
+  { label: 'Home', href: '/' },
+  { label: 'Compressor', href: '/vidcompressor' },
+  { label: 'Privacy', href: '/vidcompressor/privacy' },
 ]);
 
 export function Navbar() {
@@ -57,19 +63,33 @@ export function Navbar() {
   }
 
   const isOffersContext = product === 'studo';
-  const brandName = isOffersContext ? 'Studo' : SITE_CONFIG.name;
-  const brandHomeHref = isOffersContext ? '/offers' : '/';
-  const navItems = isOffersContext ? OFFERS_NAV_ITEMS : PRODUCT_NAV_ITEMS;
+  const isVidCompressorContext = product === 'vidcompressor';
+  const isPillNav = isOffersContext || isVidCompressorContext;
+  const brandName = isOffersContext
+    ? 'Studo'
+    : isVidCompressorContext
+      ? 'VidCompressor'
+      : SITE_CONFIG.name;
+  const brandHomeHref = isOffersContext
+    ? '/offers'
+    : isVidCompressorContext
+      ? '/vidcompressor'
+      : '/';
+  const navItems = isOffersContext
+    ? OFFERS_NAV_ITEMS
+    : isVidCompressorContext
+      ? VIDCOMPRESSOR_NAV_ITEMS
+      : PRODUCT_NAV_ITEMS;
 
   const isItemActive = (href) => {
-    if (href === '/' || href === '/offers') {
+    if (href === '/' || href === '/offers' || href === '/vidcompressor') {
       return pathname === href;
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
-    <header className={`${styles.header} ${isOffersContext ? styles.headerStudo : ''}`}>
+    <header className={`${styles.header} ${isPillNav ? styles.headerStudo : ''}`}>
       <div className={styles.headerContainer}>
         {/* Brand Identity */}
         <div className={styles.brand}>
@@ -90,15 +110,18 @@ export function Navbar() {
         </div>
 
         {/* Desktop Navigation */}
-        <nav className={styles.desktopNav} aria-label="Main Navigation">
+        <nav className={`${styles.desktopNav} ${isPillNav ? styles.desktopNavStudo : ''}`} aria-label="Main Navigation">
           <ul className={styles.navList}>
             {navItems.map((item) => {
               const active = isItemActive(item.href);
+              const linkClass = item.featured
+                ? `${styles.navPrimaryCta} ${active ? styles.navPrimaryCtaActive : ''}`
+                : `${styles.navLink} ${active ? styles.navLinkActive : ''}`;
               return (
                 <li key={item.href}>
                   <a
                     href={item.href}
-                    className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+                    className={linkClass}
                     aria-current={active ? 'page' : undefined}
                   >
                     {item.label}
@@ -107,22 +130,11 @@ export function Navbar() {
               );
             })}
           </ul>
-          {isOffersContext && (
-            <div className={styles.studoHeaderRight}>
-              <a href="/offers/all?country=IN" className={styles.regionContextLink} title="India default offer catalog">
-                India (IN)
-              </a>
-              <a href="/" className={styles.parentLabLink}>
-                DevSaathi Labs
-              </a>
-            </div>
-          )}
           <ThemeSwitcher />
         </nav>
 
         {/* Mobile Controls */}
         <div className={styles.mobileControls}>
-          <ThemeSwitcher />
           <button
             type="button"
             className={styles.mobileMenuToggle}
@@ -145,11 +157,14 @@ export function Navbar() {
             <ul className={styles.mobileNavList}>
               {navItems.map((item) => {
                 const active = isItemActive(item.href);
+                const mobileLinkClass = item.featured
+                  ? `${styles.mobilePrimaryCta} ${active ? styles.mobilePrimaryCtaActive : ''}`
+                  : `${styles.mobileNavLink} ${active ? styles.mobileNavLinkActive : ''}`;
                 return (
                   <li key={item.href}>
                     <a
                       href={item.href}
-                      className={`${styles.mobileNavLink} ${active ? styles.mobileNavLinkActive : ''}`}
+                      className={mobileLinkClass}
                       aria-current={active ? 'page' : undefined}
                       onClick={() => setIsOpen(false)}
                     >
@@ -158,28 +173,9 @@ export function Navbar() {
                   </li>
                 );
               })}
-              {isOffersContext && (
-                <>
-                  <li>
-                    <a
-                      href="/offers/all?country=IN"
-                      className={styles.mobileNavLink}
-                      onClick={() => setIsOpen(false)}
-                    >
-                      Region: India (IN)
-                    </a>
-                  </li>
-                  <li>
-                    <a
-                      href="/"
-                      className={styles.mobileNavLink}
-                      onClick={() => setIsOpen(false)}
-                    >
-                      DevSaathi Labs Home
-                    </a>
-                  </li>
-                </>
-              )}
+              <li>
+                <ThemeSwitcher />
+              </li>
             </ul>
           </nav>
         )}

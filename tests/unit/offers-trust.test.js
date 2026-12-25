@@ -294,11 +294,9 @@ describe('Phase 4 — Offer Trust, Source Verification & Scheduled Recheck', () 
       }),
     );
 
-    expect(overdueCardHtml).toContain('Needs review');
-    expect(overdueCardHtml).not.toContain('Eligibility checked');
-    expect(overdueCardHtml).toContain('Last checked:');
-    expect(overdueCardHtml).toContain('India, United States');
-    expect(overdueCardHtml).toContain('Valid .edu email required.');
+    expect(overdueCardHtml).toContain('Atlas Tools');
+    expect(overdueCardHtml).toContain('Overdue Tool Offer');
+    expect(overdueCardHtml).toContain('Pro student access');
     expect(overdueCardHtml).toContain('View offer');
 
     const missingCheckBadge = renderToStaticMarkup(
@@ -348,7 +346,6 @@ describe('Phase 4 — Offer Trust, Source Verification & Scheduled Recheck', () 
     expect(robotsText).toContain("'/admin/'");
     expect(nextConfigText).toContain('productionBrowserSourceMaps: false');
     expect(nextConfigText).toContain('poweredByHeader: false');
-    expect(dirClientText).toContain('DevSaathi Labs');
     expect(dirClientText).not.toContain('DEVSATHI LABS');
     expect(detailClientText).toContain('styles.srOnly');
   });

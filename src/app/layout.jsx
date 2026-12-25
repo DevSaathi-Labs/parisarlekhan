@@ -1,4 +1,5 @@
 import './globals.css';
+import Script from 'next/script';
 import { COMPANY_FACTS, SITE_URL } from '@/lib/seo.js';
 import { SITE_CONFIG } from '@/config/site.js';
 import { Navbar } from '@/components/common/navbar.jsx';
@@ -55,12 +56,12 @@ export const metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='devsaathi-theme';var m=localStorage.getItem(k)||'dark';if(m!=='dark'&&m!=='light'&&m!=='system'){m='dark';}var r=m==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m;document.documentElement.setAttribute('data-theme',r);document.documentElement.setAttribute('data-theme-mode',m);}catch(e){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-theme-mode','dark');}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k='devsaathi-theme';var m=localStorage.getItem(k)||'dark';if(m!=='dark'&&m!=='light'&&m!=='system'){m='dark';}var r=m==='system'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m;document.documentElement.setAttribute('data-theme',r);document.documentElement.setAttribute('data-theme-mode',m);document.documentElement.style.colorScheme=r;var t=document.querySelector('meta[name="theme-color"]');if(t){t.setAttribute('content',r==='light'?'#FFFFFF':'#000000');}}catch(e){document.documentElement.setAttribute('data-theme','dark');document.documentElement.setAttribute('data-theme-mode','dark');document.documentElement.style.colorScheme='dark';}})();`;
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="dark" data-theme-mode="dark" suppressHydrationWarning>
-      <head>
+      <head suppressHydrationWarning>
         <link
           rel="preload"
           as="font"
@@ -68,9 +69,13 @@ export default function RootLayout({ children }) {
           href="/fonts/inter-latin.v1.woff2"
           crossOrigin="anonymous"
         />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className={styles.body}>
+        <Script
+          id="devsaathi-theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
         <SvgSprite />
         <Navbar />
 

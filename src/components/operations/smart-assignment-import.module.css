@@ -7,7 +7,7 @@
 }
 
 .dropzone {
-  border: 2px dashed var(--color-border-hover);
+  border: 2px dashed rgba(250, 80, 15, 0.5);
   border-radius: 0.75rem;
   padding: 2.25rem 1.25rem;
   background-color: var(--color-bg-base);
@@ -23,18 +23,18 @@
 }
 
 .dropzone:hover {
-  border-color: var(--color-cobalt);
-  background-color: rgba(0, 66, 255, 0.04);
+  border-color: var(--ds-momentum-orange);
+  background-color: rgba(250, 80, 15, 0.06);
 }
 
 .dropzone:focus-visible {
-  outline: 2px solid var(--color-cobalt);
+  outline: 2px solid var(--ds-momentum-orange);
   outline-offset: 3px;
 }
 
 .dragOver {
-  border-color: var(--color-cobalt);
-  background-color: rgba(0, 66, 255, 0.06);
+  border-color: var(--ds-momentum-orange);
+  background-color: rgba(250, 80, 15, 0.1);
   border-style: solid;
 }
 
@@ -57,7 +57,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-cobalt);
+  color: var(--ds-momentum-orange);
 }
 
 .dropzoneText {
@@ -155,8 +155,17 @@
   font-size: 1.125rem;
   color: var(--color-error);
   cursor: pointer;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+}
+
+.dismissBtn:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
 }
 
 /* Selected Files List */

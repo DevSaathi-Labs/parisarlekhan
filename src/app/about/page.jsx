@@ -29,7 +29,7 @@ const COMPANY_FAQS = [
   },
   {
     q: 'What does DevSaathi Labs build?',
-    a: 'DevSaathi Labs builds ParisarLekhan, a browser-based PDF editing tool, and Studo, a student discount directory.',
+    a: 'DevSaathi Labs builds ParisarLekhan (a browser-based PDF editing toolkit), Studo (a student discount directory), and VidCompressor (a local browser-based video compressor).',
   },
   {
     q: 'Who is DevSaathi Labs for?',
@@ -42,6 +42,10 @@ const COMPANY_FAQS = [
   {
     q: 'What is Studo?',
     a: 'Studo is a directory where students find discounts and offers from companies using their student or college ID, with India as the default country.',
+  },
+  {
+    q: 'What is VidCompressor?',
+    a: 'VidCompressor is a beta browser-based video compressor that uses WebCodecs and Mediabunny in a local Web Worker on desktop Chromium to compress 8-bit SDR videos up to 250 MiB without uploading files.',
   },
   {
     q: 'How do I contact DevSaathi Labs?',
@@ -86,11 +90,15 @@ export default function AboutPage() {
           <Link href="/tools" className={styles.inlineLink}>
             ParisarLekhan
           </Link>{' '}
-          for browser-based PDF editing and{' '}
+          for browser-based PDF editing,{' '}
           <Link href="/offers" className={styles.inlineLink}>
             Studo
           </Link>{' '}
-          for student discounts verified through official company pages.
+          for student discounts verified through official company pages, and{' '}
+          <Link href="/vidcompressor" className={styles.inlineLink}>
+            VidCompressor
+          </Link>{' '}
+          for local browser-based video compression.
         </p>
         <p className={styles.paragraph}>
           For questions or feedback, write to{' '}

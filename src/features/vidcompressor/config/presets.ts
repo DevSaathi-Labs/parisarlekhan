@@ -158,7 +158,7 @@ export const COMPRESSION_PRESETS: Record<CompressionPresetId, CompressionPreset>
   'smaller-file': {
     id: 'smaller-file',
     label: 'Smaller File',
-    description: 'Prioritizes reducing file size with lower bitrate settings.',
+    description: 'Best for sharing and quick uploads.',
     videoQuality: QUALITY_LOW,
     audioQuality: QUALITY_LOW,
     maxWidth: 1280,
@@ -167,7 +167,7 @@ export const COMPRESSION_PRESETS: Record<CompressionPresetId, CompressionPreset>
   balanced: {
     id: 'balanced',
     label: 'Balanced',
-    description: 'Balances visual quality and file size with moderate bitrate settings.',
+    description: 'Recommended balance of quality and size.',
     videoQuality: QUALITY_MEDIUM,
     audioQuality: QUALITY_MEDIUM,
     maxWidth: 1920,
@@ -176,7 +176,7 @@ export const COMPRESSION_PRESETS: Record<CompressionPresetId, CompressionPreset>
   'higher-quality': {
     id: 'higher-quality',
     label: 'Higher Quality',
-    description: 'Prioritizes visual quality with higher bitrate settings.',
+    description: 'Best visual clarity with a larger file.',
     videoQuality: QUALITY_HIGH,
     audioQuality: QUALITY_HIGH,
     maxWidth: null,

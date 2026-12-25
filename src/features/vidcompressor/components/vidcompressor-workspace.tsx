@@ -151,24 +151,8 @@ export function VidCompressorWorkspace() {
     <div className={styles.pageShell}>
       <div className={styles.container}>
         <header className={styles.header}>
-          <span className={styles.eyebrow}>DevSaathi Labs · VidCompressor</span>
           <h1 className={styles.title}>Compress video in your browser</h1>
-          <p className={styles.subtitle}>
-            {supportsDirectDiskStreaming
-              ? 'Supports videos up to 1 GiB on compatible browsers and devices.'
-              : 'Supports videos up to 250 MiB on this browser.'}{' '}
-            Your video never leaves your device.{' '}
-            <a href="/vidcompressor/privacy" style={{ color: '#0042ff', fontWeight: 500 }}>
-              How privacy works
-            </a>
-            {' · '}
-            <a
-              href="mailto:feedback.devsaathilabs@gmail.com?subject=%5BVidCompressor%20Beta%20Feedback%5D"
-              style={{ color: '#0042ff', fontWeight: 500 }}
-            >
-              Send beta feedback
-            </a>
-          </p>
+          <p className={styles.subtitle}>Your video never leaves your device.</p>
         </header>
 
         {browserUnsupported ? (
@@ -222,13 +206,6 @@ export function VidCompressorWorkspace() {
                 </div>
 
                 <div className={styles.columnStack}>
-                  {requiresDirectDiskStream ? (
-                    <section className={styles.softSurface} role="note" aria-label="Direct-to-disk streaming notice">
-                      <p className={styles.audioNote}>
-                        Large-file direct-to-disk mode: {formatBytes(selectedFile.size)} exceeds the 250 MiB in-memory buffer limit. Your browser will ask where to save the output file before compression begins.
-                      </p>
-                    </section>
-                  ) : null}
                   <CompressionSettings
                     metadata={state.metadata}
                     capabilities={state.capabilities}

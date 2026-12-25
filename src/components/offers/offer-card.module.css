@@ -47,12 +47,14 @@
 .logoTile {
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: 9999px;
   background-color: var(--ds-white);
+  border: 1px solid rgba(0, 0, 0, 0.08);
   padding: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   flex-shrink: 0;
 }
 
@@ -60,6 +62,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: 9999px;
   display: block;
 }
 
@@ -69,12 +72,9 @@
   color: var(--ds-cobalt-blue);
 }
 
-.brandMeta {
+.brandName {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.brandName {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
@@ -85,41 +85,9 @@
   text-overflow: ellipsis;
 }
 
-.categoryLabel {
-  margin: 2px 0 0;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.3;
-  color: var(--ds-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.statusIconWrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.statusBrand {
-  color: var(--ds-accent-ink);
-}
-
-.statusWarn {
-  color: var(--ds-brand-terracotta);
-}
-
-.statusMuted {
-  color: var(--ds-text-secondary);
-}
-
-/* 2. Title */
+/* 2. Offer title */
 .offerTitle {
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.375;
@@ -130,9 +98,9 @@
   overflow: hidden;
 }
 
-/* 3. Description (fixed 2-line height so short cards stay balanced) */
+/* 3. Offer summary (fixed 2-line height so cards align smoothly) */
 .offerSummary {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.55;
@@ -145,91 +113,44 @@
   overflow: hidden;
 }
 
-/* 4. Meta row (max 2 chips) + plain muted verification line */
-.metaChips {
-  margin-top: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.typeChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--ds-accent-ink);
-  background-color: color-mix(in srgb, var(--ds-cobalt-blue) 14%, transparent);
-}
-
-.regionChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.2;
-  color: var(--ds-text-secondary);
-  background-color: rgba(0, 0, 0, 0.04);
-}
-
-:global(html[data-theme='dark']) .regionChip {
-  color: #D0D5DD;
-  background-color: rgba(255, 255, 255, 0.05);
-}
-
-.verificationLine {
-  margin: 12px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--ds-text-secondary);
-  min-width: 0;
-}
-
-.shieldIcon {
-  flex-shrink: 0;
-}
-
-.verificationText {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 5. Pinned bottom footer with stretched card link */
+/* 4. Pinned bottom footer with stretched card link */
 .cardFooter {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.checkedText {
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--ds-text-secondary);
+  justify-content: center;
 }
 
 .viewLink {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--ds-accent-ink);
+  justify-content: center;
+  min-height: 34px;
+  padding: 0.375rem 1.15rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(250, 80, 15, 0.3);
+  background-color: rgba(250, 80, 15, 0.12);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #B83505;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+:global(html[data-theme='dark']) .viewLink {
+  background-color: rgba(250, 80, 15, 0.14);
+  border-color: rgba(250, 80, 15, 0.32);
+  color: #FF9A73;
+}
+
+@media (hover: hover) {
+  .card:hover .viewLink {
+    background-color: rgba(250, 80, 15, 0.22);
+    border-color: rgba(250, 80, 15, 0.5);
+  }
 }
 
 .viewLink::after {
@@ -242,20 +163,9 @@
   outline: none;
 }
 
-.viewArrow {
-  display: inline-block;
-  transition: transform 0.2s ease;
-}
-
-@media (hover: hover) {
-  .card:hover .viewArrow {
-    transform: translateX(2px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .viewArrow {
+  .viewLink {
     transition: none;
   }
 

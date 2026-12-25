@@ -38,7 +38,7 @@ export class ToolErrorBoundary extends Component {
     }
 
     const toolName = this.props.toolName || 'ParisarLekhan';
-    const reportHref = `/feedback?tool=${encodeURIComponent(toolName)}&errorId=${encodeURIComponent(this.state.errorId)}`;
+    const reportHref = '/tools/contact';
     const { isChunkError } = this.state;
 
     return (

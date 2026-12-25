@@ -7,7 +7,7 @@ import styles from './email-contact-card.module.css';
 export function EmailContactCard({
   subjectPrefix = '[DevSaathi Labs] ',
   heading = 'Write directly to us',
-  description = 'Questions, feedback, or corrections? Email the team directly.',
+  description = 'Questions or feedback Email the team directly.',
   note,
 }) {
   const [copied, setCopied] = useState(false);

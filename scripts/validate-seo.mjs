@@ -149,9 +149,18 @@ function validate() {
       errors.push(`${rel}: incomplete twitter:card=summary_large_image metadata`);
     }
 
-    // JSON-LD check for / and live /tools/*
+    // JSON-LD check for /, live /tools/*, /smart-assignment, /vidcompressor*, and /offers*
     const jsonLdMatches = [...html.matchAll(/<script\s+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)];
-    if (rel === 'index.html' || rel.startsWith('tools/')) {
+    if (
+      rel === 'index.html' ||
+      rel.startsWith('tools/') ||
+      rel === 'smart-assignment.html' ||
+      rel === 'vidcompressor.html' ||
+      rel === 'vidcompressor/privacy.html' ||
+      rel === 'offers.html' ||
+      rel === 'offers/all.html' ||
+      rel === 'offers/category.html'
+    ) {
       if (jsonLdMatches.length === 0) {
         errors.push(`${rel}: missing JSON-LD structured data`);
       } else {

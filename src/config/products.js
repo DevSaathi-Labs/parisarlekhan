@@ -35,9 +35,9 @@ export const COMPANY_PRODUCTS = Object.freeze([
     name: 'ParisarLekhan',
     category: 'Document Productivity',
     shortDescription:
-      'Browser-first PDF utilities and a guided Smart Assignment workspace that help students manage everyday document tasks.',
+      'Edit, merge, split, and convert PDFs right in your browser, plus a guided Smart Assignment workspace.',
     description:
-      'Browser-first PDF utilities and a guided Smart Assignment workspace that help students manage everyday document tasks.',
+      'Edit, merge, split, and convert PDFs right in your browser, plus a guided Smart Assignment workspace.',
     websiteUrl: '/tools',
     url: '/tools',
     status: 'live',
@@ -50,10 +50,9 @@ export const COMPANY_PRODUCTS = Object.freeze([
     name: 'Studo',
     category: 'Student Benefits',
     shortDescription:
-      'Discover student offers, understand eligibility and conditions, and continue directly to official provider websites.',
+      'Find student discounts, free plans, and credits from official providers, all in one place.',
     description:
-      'Discover student offers, understand eligibility and conditions, and continue directly to official provider websites.',
-    providerNote: 'Providers handle student verification and redemption directly.',
+      'Find student discounts, free plans, and credits from official providers, all in one place.',
     websiteUrl: studoDestinationUrl,
     url: studoDestinationUrl,
     status: 'live',
@@ -66,10 +65,9 @@ export const COMPANY_PRODUCTS = Object.freeze([
     name: 'VidCompressor',
     category: 'Video Compression',
     shortDescription:
-      'Compress videos in your browser with simple quality presets, compare results, and download locally with zero uploads.',
+      'Shrink video files right in your browser with simple presets and no uploads.',
     description:
-      'Compress videos in your browser with simple quality presets, compare results, and download locally with zero uploads.',
-    providerNote: 'Beta · Runs locally in desktop Chromium (8-bit SDR up to 250 MiB).',
+      'Shrink video files right in your browser with simple presets and no uploads.',
     websiteUrl: '/vidcompressor',
     url: '/vidcompressor',
     status: 'live',

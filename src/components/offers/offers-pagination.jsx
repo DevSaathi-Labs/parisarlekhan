@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Icon } from '@/components/common/icon.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
 /**
@@ -88,19 +89,7 @@ export function OffersPagination({
           aria-disabled="true"
           aria-label="Previous page"
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
+          <Icon name="chevron-left" size={18} />
         </button>
       ) : (
         <Link
@@ -109,19 +98,7 @@ export function OffersPagination({
           className={styles.paginationBtn}
           aria-label="Previous page"
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
+          <Icon name="chevron-left" size={18} />
         </Link>
       )}
 
@@ -169,19 +146,7 @@ export function OffersPagination({
           aria-disabled="true"
           aria-label="Next page"
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
+          <Icon name="chevron-right" size={18} />
         </button>
       ) : (
         <Link
@@ -190,19 +155,7 @@ export function OffersPagination({
           className={styles.paginationBtn}
           aria-label="Next page"
         >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
+          <Icon name="chevron-right" size={18} />
         </Link>
       )}
     </nav>

@@ -18,7 +18,6 @@ globalThis.React = React;
 import HomePage from '@/app/page.jsx';
 import ToolsDirectoryPage from '@/app/tools/page.jsx';
 import SmartAssignmentPage from '@/app/smart-assignment/page.jsx';
-import FeedbackPage from '@/app/feedback/page.jsx';
 import AboutPage from '@/app/about/page.jsx';
 import ContactPage from '@/app/contact/page.jsx';
 import PrivacyPage from '@/app/privacy/page.jsx';
@@ -139,7 +138,6 @@ describe('DevSaathi Labs Official Brand Token System (Website-Wide)', () => {
 
     const auditedCss = [
       'src/components/common/button.module.css',
-      'src/components/common/feedback.module.css',
       'src/components/common/pdf-preview.module.css',
       'src/components/operations/split-workspace.module.css',
       'src/components/operations/smart-assignment-organize.module.css',
@@ -186,7 +184,6 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(studo.number).toBe('02');
     expect(studo.name).toBe('Studo');
     expect(studo.category).toBe('Student Benefits');
-    expect(studo.providerNote).toBe('Providers handle student verification and redemption directly.');
     expect(studo.websiteUrl).toBe('/offers/all');
     expect(studo.status).toBe('live');
     expect(studo.buttonLabel).toBe('Explore Studo');
@@ -222,7 +219,6 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     );
     expect(gridHtml).toContain('Studo');
     expect(gridHtml).toContain('card-chai');
-    expect(gridHtml).toContain('Providers handle student verification and redemption directly.');
     expect(gridHtml).toContain('href="/offers/all"');
     expect(gridHtml).not.toContain('LIVE');
     expect(gridHtml).not.toContain('/logo.png');
@@ -302,7 +298,6 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).toContain('Explore ParisarLekhan');
     expect(html).toContain('Studo');
     expect(html).toContain('Explore Studo');
-    expect(html).toContain('Providers handle student verification and redemption directly.');
     expect(html).toContain('href="/offers/all"');
     expect(html).not.toContain('/images/products/studo-discovery.png');
     expect(html).not.toContain('ParisarLekhan is just the first.');
@@ -358,17 +353,15 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(html).not.toContain('href="/smart-assignment');
     expect(html).not.toContain('<canvas');
 
-    // Existing screenshot files stay on disk while omitted from product cards; navbar still renders brand logo
+    // Product screenshots are removed from disk and omitted from product cards; navbar still renders brand logo
     expect(html).toContain('src="/logo.png"');
     const productsMatch = html.match(/<section[^>]*id="products"[\s\S]*?<\/section>/);
     expect(productsMatch?.[0]).not.toContain('/logo.png');
     expect(productsMatch?.[0]).not.toContain('<img');
     expect(html).not.toContain('loading="lazy"');
-    ['tools-directory.png', 'studo-discovery.png'].forEach((filename) => {
-      expect(
-        fs.existsSync(path.resolve(process.cwd(), 'public/images/products', filename)),
-      ).toBe(true);
-    });
+    expect(
+      fs.existsSync(path.resolve(process.cwd(), 'public/images/products')),
+    ).toBe(false);
     const globalsCss = fs.readFileSync(path.resolve(process.cwd(), 'src/app/globals.css'), 'utf8');
     expect(globalsCss).toContain('.card-chai');
     expect(globalsCss).toContain('backdrop-filter: blur(');
@@ -396,7 +389,20 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(toolsNavbarHtml).toContain('Home');
     expect(toolsNavbarHtml).toContain('Smart Assignment');
     expect(toolsNavbarHtml).toContain('Tools');
-    expect(toolsNavbarHtml).toContain('Beta Feedback');
+    expect(toolsNavbarHtml).toContain('navPrimaryCta');
+    expect(toolsNavbarHtml).not.toContain('Beta Feedback');
+    expect(toolsNavbarHtml).not.toContain('/feedback');
+
+    mockUsePathname.mockReturnValue('/smart-assignment');
+    const smartAssignmentNavbarHtml = renderToStaticMarkup(React.createElement(Navbar));
+    expect(smartAssignmentNavbarHtml).toContain('navPrimaryCtaActive');
+    expect(smartAssignmentNavbarHtml).toContain('aria-current="page"');
+
+    const toolsPageHtml = renderToStaticMarkup(React.createElement(ToolsDirectoryPage));
+    expect(toolsPageHtml).toContain('Smart Assignment');
+    expect(toolsPageHtml).toContain('href="/smart-assignment"');
+    expect(toolsPageHtml).not.toContain('FEATURED WORKFLOW');
+    expect(toolsPageHtml).not.toContain('Working on an assignment?');
 
     const heroCss = fs.readFileSync(
       path.resolve(process.cwd(), 'src/components/ui/responsive-hero-banner.module.css'),
@@ -438,7 +444,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(siteFooterHtml).toContain('Studo');
     expect(siteFooterHtml).toContain('href="/offers"');
     expect(siteFooterHtml).toContain('href="/tools"');
-    expect(siteFooterHtml).toContain('mailto:feedback.devsaathilabs@gmail.com?subject=%5BBeta%20feedback%5D%20');
+    expect(siteFooterHtml).not.toContain('Beta Feedback');
+    expect(siteFooterHtml).not.toContain('href="/feedback"');
     expect(siteFooterHtml).toContain('/privacy');
     expect(siteFooterHtml).toContain('/terms');
     expect(siteFooterHtml).not.toContain('href="#"');
@@ -482,7 +489,6 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     const pages = [
       ToolsDirectoryPage,
       SmartAssignmentPage,
-      FeedbackPage,
       AboutPage,
       ContactPage,
       PrivacyPage,

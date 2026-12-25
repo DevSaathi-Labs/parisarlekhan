@@ -1,7 +1,12 @@
 .studoFooter {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background-color: var(--ds-bg);
   color: var(--ds-text-primary);
-  padding: 2.25rem 0;
+  border-top: 1px solid var(--ds-border-subtle);
+  padding: 2.5rem 0;
   margin-top: auto;
 }
 
@@ -12,45 +17,49 @@
   padding-left: max(20px, env(safe-area-inset-left));
   padding-right: max(20px, env(safe-area-inset-right));
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1.25rem 2rem;
+  gap: 1.25rem 2.5rem;
 }
 
 .identityBlock {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0.375rem;
   min-width: 0;
 }
 
 .copyright {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ds-text-secondary);
-  line-height: 1.5;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ds-text-primary);
+  line-height: 1.4;
 }
 
 .statement {
   margin: 0;
-  max-width: 560px;
-  font-size: 0.78rem;
+  max-width: 68ch;
+  font-size: 0.8125rem;
+  font-weight: 400;
   color: var(--ds-text-secondary);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .linksNav {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: 0.75rem 1.5rem;
 }
 
 .footerLink {
   font-size: 0.875rem;
   font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.4;
   color: var(--ds-text-secondary);
   text-decoration: none;
   transition: color 0.15s ease;

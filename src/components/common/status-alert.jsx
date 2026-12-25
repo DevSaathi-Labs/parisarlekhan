@@ -23,10 +23,7 @@ export function StatusAlert({
   if (!message) return null;
 
   const showReport = type === 'error' && customReportHref !== null;
-  const resolvedReportHref = showReport
-    ? customReportHref ||
-      `/feedback?tool=${encodeURIComponent(toolName || 'ParisarLekhan')}${errorId ? `&errorId=${encodeURIComponent(errorId)}` : ''}`
-    : null;
+  const resolvedReportHref = showReport ? customReportHref || '/tools/contact' : null;
 
   return (
     <div
