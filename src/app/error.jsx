@@ -47,7 +47,7 @@ export default function AppErrorPage({ error, reset }) {
           {isChunkError ? 'Reload page' : 'Try Again'}
         </Button>
         <a
-          href={`/feedback?tool=Global&errorId=${encodeURIComponent(errorId)}`}
+          href="/contact"
           style={{ fontSize: '0.875rem', fontWeight: 600, textDecoration: 'underline' }}
         >
           Report Issue

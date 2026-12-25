@@ -36,8 +36,14 @@ export function CompressionPresets({
               className={`${styles.presetOption} ${isSelected ? styles.presetOptionSelected : ''}`}
               onClick={() => onSelectPreset(id)}
             >
-              <span className={styles.presetName}>{preset.label}</span>
-              <span className={styles.presetDesc}>{preset.description}</span>
+              <span
+                className={`${styles.presetRadio} ${isSelected ? styles.presetRadioSelected : ''}`}
+                aria-hidden="true"
+              />
+              <span className={styles.presetCopy}>
+                <span className={styles.presetName}>{preset.label}</span>
+                <span className={styles.presetDesc}>{preset.description}</span>
+              </span>
             </button>
           );
         })}

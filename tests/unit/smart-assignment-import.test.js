@@ -5,7 +5,7 @@ import {
   createAssignmentSourceItem,
   SUPPORTED_ASSIGNMENT_EXTENSIONS,
 } from '@/operations/smart-assignment.js';
-import { LIMITS } from '@/config/limits.js';
+import { ASSIGNMENT_LIMITS } from '@/config/limits.js';
 
 // Minimal 1x1 PNG header bytes
 const PNG_BYTES = new Uint8Array([
@@ -87,15 +87,15 @@ describe('Smart Assignment Multi-File Import Verification', () => {
       expect(res.error).toContain('unsupported format');
     });
 
-    it('rejects files exceeding MAX_FILE_SIZE_BYTES limit (50 MB)', async () => {
+    it('rejects files exceeding ASSIGNMENT_LIMITS.MAX_FILE_SIZE_BYTES limit (250 MB)', async () => {
       const oversized = new File(['x'], 'huge_scan.pdf', { type: 'application/pdf' });
       Object.defineProperty(oversized, 'size', {
-        value: LIMITS.MAX_FILE_SIZE_BYTES + 1024,
+        value: ASSIGNMENT_LIMITS.MAX_FILE_SIZE_BYTES + 1024,
       });
 
       const res = await validateAssignmentFile(oversized);
       expect(res.isValid).toBe(false);
-      expect(res.error).toContain('exceeds the maximum allowed size of 50 MB');
+      expect(res.error).toContain('exceeds the maximum allowed size of 250 MB');
     });
   });
 

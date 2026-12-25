@@ -74,94 +74,109 @@ function FilterFieldsGroup({
         <label htmlFor={`${idPrefix}-country`} className={styles.fieldLabel}>
           Country
         </label>
-        <select
-          id={`${idPrefix}-country`}
-          value={country}
-          onChange={(e) => onCountryChange(e.target.value)}
-          className={styles.selectInput}
-        >
-          {OFFER_COUNTRIES.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.label}
-            </option>
-          ))}
-          <option value="ALL">All regions</option>
-        </select>
+        <div className={styles.selectWrap}>
+          <select
+            id={`${idPrefix}-country`}
+            value={country}
+            onChange={(e) => onCountryChange(e.target.value)}
+            className={`${styles.selectInput} ${styles.selectControl} ${country !== 'IN' ? styles.selectControlActive : ''}`}
+          >
+            {OFFER_COUNTRIES.map((c) => (
+              <option key={c.code} value={c.code}>
+                {c.label}
+              </option>
+            ))}
+            <option value="ALL">All regions</option>
+          </select>
+          <Icon name="chevron-down" size={15} className={styles.selectChevron} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.fieldGroup}>
         <label htmlFor={`${idPrefix}-category-select`} className={styles.fieldLabel}>
           Category
         </label>
-        <select
-          id={`${idPrefix}-category-select`}
-          value={category}
-          onChange={(e) => onCategoryChange(e.target.value)}
-          className={styles.selectInput}
-        >
-          <option value="all">All 15 categories</option>
-          {categories.map((cat) => (
-            <option key={cat.slug} value={cat.slug}>
-              {cat.name} ({cat.active_offer_count ?? 0})
-            </option>
-          ))}
-        </select>
+        <div className={styles.selectWrap}>
+          <select
+            id={`${idPrefix}-category-select`}
+            value={category}
+            onChange={(e) => onCategoryChange(e.target.value)}
+            className={`${styles.selectInput} ${styles.selectControl} ${category !== 'all' ? styles.selectControlActive : ''}`}
+          >
+            <option value="all">All 15 categories</option>
+            {categories.map((cat) => (
+              <option key={cat.slug} value={cat.slug}>
+                {cat.name} ({cat.active_offer_count ?? 0})
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron-down" size={15} className={styles.selectChevron} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.fieldGroup}>
         <label htmlFor={`${idPrefix}-type`} className={styles.fieldLabel}>
           Offer type
         </label>
-        <select
-          id={`${idPrefix}-type`}
-          value={offerType}
-          onChange={(e) => onOfferTypeChange(e.target.value)}
-          className={styles.selectInput}
-        >
-          <option value="all">All offer types</option>
-          {OFFER_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {formatOfferType(type)}
-            </option>
-          ))}
-        </select>
+        <div className={styles.selectWrap}>
+          <select
+            id={`${idPrefix}-type`}
+            value={offerType}
+            onChange={(e) => onOfferTypeChange(e.target.value)}
+            className={`${styles.selectInput} ${styles.selectControl} ${offerType !== 'all' ? styles.selectControlActive : ''}`}
+          >
+            <option value="all">All offer types</option>
+            {OFFER_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {formatOfferType(type)}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron-down" size={15} className={styles.selectChevron} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.fieldGroup}>
         <label htmlFor={`${idPrefix}-eligibility`} className={styles.fieldLabel}>
           Eligibility
         </label>
-        <select
-          id={`${idPrefix}-eligibility`}
-          value={eligibility}
-          onChange={(e) => onEligibilityChange(e.target.value)}
-          className={styles.selectInput}
-        >
-          {ELIGIBILITY_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        <div className={styles.selectWrap}>
+          <select
+            id={`${idPrefix}-eligibility`}
+            value={eligibility}
+            onChange={(e) => onEligibilityChange(e.target.value)}
+            className={`${styles.selectInput} ${styles.selectControl} ${eligibility !== 'all' ? styles.selectControlActive : ''}`}
+          >
+            {ELIGIBILITY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron-down" size={15} className={styles.selectChevron} aria-hidden="true" />
+        </div>
       </div>
 
       <div className={styles.fieldGroup}>
         <label htmlFor={`${idPrefix}-verify-method`} className={styles.fieldLabel}>
           Verification method
         </label>
-        <select
-          id={`${idPrefix}-verify-method`}
-          value={verification}
-          onChange={(e) => onVerificationChange(e.target.value)}
-          className={styles.selectInput}
-        >
-          <option value="all">Any verification method</option>
-          {VERIFICATION_METHODS.map((method) => (
-            <option key={method} value={method}>
-              {VERIFICATION_METHOD_LABELS[method] || method}
-            </option>
-          ))}
-        </select>
+        <div className={styles.selectWrap}>
+          <select
+            id={`${idPrefix}-verify-method`}
+            value={verification}
+            onChange={(e) => onVerificationChange(e.target.value)}
+            className={`${styles.selectInput} ${styles.selectControl} ${verification !== 'all' ? styles.selectControlActive : ''}`}
+          >
+            <option value="all">Any verification method</option>
+            {VERIFICATION_METHODS.map((method) => (
+              <option key={method} value={method}>
+                {VERIFICATION_METHOD_LABELS[method] || method}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevron-down" size={15} className={styles.selectChevron} aria-hidden="true" />
+        </div>
       </div>
     </div>
   );
@@ -200,8 +215,37 @@ export function OffersDirectoryClient({
   const searchInputRef = useRef(null);
   const shouldFocusGridRef = useRef(false);
   const hasLoadedOnceRef = useRef(false);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
+  const filterPopoverRef = useRef(null);
+  const searchExpanded = isSearchOpen || searchQuery.length > 0;
   const basePath = mode === 'category' ? '/offers/category' : '/offers/all';
+
+  useEffect(() => {
+    if (searchExpanded) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchExpanded]);
+
+  useEffect(() => {
+    if (!filterPopoverOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (filterPopoverRef.current && !filterPopoverRef.current.contains(event.target)) {
+        setFilterPopoverOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setFilterPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [filterPopoverOpen]);
 
   const scrollCategoryRail = (delta) => {
     if (categoryRailRef.current && typeof categoryRailRef.current.scrollBy === 'function') {
@@ -331,10 +375,8 @@ export function OffersDirectoryClient({
       ) {
         return;
       }
-      if (searchInputRef.current) {
-        e.preventDefault();
-        searchInputRef.current.focus();
-      }
+      e.preventDefault();
+      setIsSearchOpen(true);
     };
     window.addEventListener('keydown', onGlobalKeyDown);
     return () => window.removeEventListener('keydown', onGlobalKeyDown);
@@ -737,11 +779,11 @@ export function OffersDirectoryClient({
   const headingTitle =
     mode === 'category' && activeCategoryObj
       ? activeCategoryObj.name
-      : 'Studo: Find student offers worth claiming.';
+      : 'Studo where students find offers worth claiming.';
   const headingSubtitle =
     mode === 'category' && activeCategoryObj?.description
       ? activeCategoryObj.description
-      : 'Explore student plans, useful credits and discounts from official providers.';
+      : null;
 
   return (
     <div className={styles.pageWrap}>
@@ -750,54 +792,80 @@ export function OffersDirectoryClient({
         <div className={styles.container}>
           <div className={styles.heroHeaderGrid}>
             <div className={styles.heroCopyCol}>
-              <span className={styles.eyebrow}>
-                <span className={styles.brandCase}>Studo</span> · DevSaathi Labs
-              </span>
               <h1 className={styles.pageTitle}>{headingTitle}</h1>
-              <p className={styles.pageSubtitle}>{headingSubtitle}</p>
+              {headingSubtitle && (
+                <p className={styles.pageSubtitle}>{headingSubtitle}</p>
+              )}
             </div>
 
             <div className={styles.heroSearchCol}>
-              <form
-                className={styles.searchBarForm}
-                role="search"
-                aria-label="Search offers"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setDebouncedQuery(searchQuery);
-                  setPageIndex(0);
-                  if (typeof window !== 'undefined' && window.history?.replaceState) {
-                    const params = new URLSearchParams(window.location.search);
-                    const trimmed = searchQuery.trim();
-                    if (trimmed) params.set('q', trimmed);
-                    else params.delete('q');
-                    params.delete('page');
-                    const qs = params.toString();
-                    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-                    window.history.replaceState(null, '', nextUrl);
-                  }
-                }}
-              >
-                <div className={styles.searchFieldWrap}>
-                  <label htmlFor="offers-search" className={styles.srOnly}>
-                    Search offers
-                  </label>
-                  <Icon name="search" size={18} className={styles.searchIcon} />
-                  <input
-                    ref={searchInputRef}
-                    id="offers-search"
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    onFocus={() => setIsSearchFocused(true)}
-                    onBlur={() => setIsSearchFocused(false)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') {
-                        if (searchQuery) {
-                          e.preventDefault();
+              <div className={styles.heroActionsRow}>
+                {searchExpanded ? (
+                  <form
+                    className={styles.searchBarForm}
+                    role="search"
+                    aria-label="Search offers"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setDebouncedQuery(searchQuery);
+                      setPageIndex(0);
+                      if (typeof window !== 'undefined' && window.history?.replaceState) {
+                        const params = new URLSearchParams(window.location.search);
+                        const trimmed = searchQuery.trim();
+                        if (trimmed) params.set('q', trimmed);
+                        else params.delete('q');
+                        params.delete('page');
+                        const qs = params.toString();
+                        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+                        window.history.replaceState(null, '', nextUrl);
+                      }
+                    }}
+                  >
+                    <div className={styles.searchFieldWrap}>
+                      <label htmlFor="offers-search" className={styles.srOnly}>
+                        Search offers
+                      </label>
+                      <Icon name="search" size={16} className={styles.searchIcon} aria-hidden="true" />
+                      <input
+                        ref={searchInputRef}
+                        id="offers-search"
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onBlur={() => {
+                          if (searchQuery.trim() === '') {
+                            setIsSearchOpen(false);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            setSearchQuery('');
+                            setDebouncedQuery('');
+                            setPageIndex(0);
+                            setIsSearchOpen(false);
+                            if (typeof window !== 'undefined' && window.history?.replaceState) {
+                              const params = new URLSearchParams(window.location.search);
+                              params.delete('q');
+                              params.delete('page');
+                              const qs = params.toString();
+                              const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+                              window.history.replaceState(null, '', nextUrl);
+                            }
+                          }
+                        }}
+                        placeholder="Search offers or companies..."
+                        aria-controls="offers-results-grid"
+                        className={styles.textInput}
+                      />
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
                           setSearchQuery('');
                           setDebouncedQuery('');
                           setPageIndex(0);
+                          setIsSearchOpen(false);
                           if (typeof window !== 'undefined' && window.history?.replaceState) {
                             const params = new URLSearchParams(window.location.search);
                             params.delete('q');
@@ -806,45 +874,108 @@ export function OffersDirectoryClient({
                             const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
                             window.history.replaceState(null, '', nextUrl);
                           }
-                        } else {
-                          searchInputRef.current?.blur();
-                        }
-                      }
+                        }}
+                        aria-label="Close search"
+                        className={styles.clearSearchBtn}
+                      >
+                        <Icon name="close" size={16} />
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.searchIconBtn}
+                    onClick={() => {
+                      setFilterPopoverOpen(false);
+                      setIsSearchOpen(true);
                     }}
-                    placeholder="Search offers or companies"
-                    aria-controls="offers-results-grid"
-                    className={styles.textInput}
-                  />
-                  {!isSearchFocused && !searchQuery && (
-                    <kbd className={styles.searchShortcutBadge} aria-hidden="true">
-                      /
-                    </kbd>
-                  )}
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setDebouncedQuery('');
+                    aria-label="Search offers"
+                    aria-expanded="false"
+                    title="Search offers"
+                  >
+                    <Icon name="search" size={18} aria-hidden="true" />
+                  </button>
+                )}
+
+                <div className={styles.filterPopoverAnchor} ref={filterPopoverRef}>
+                  <button
+                    type="button"
+                    className={`${styles.filterToggleBtn} ${filterPopoverOpen || activeFilterCount > 0 ? styles.filterToggleBtnActive : ''}`}
+                    aria-expanded={filterPopoverOpen}
+                    aria-controls="offers-filter-popover"
+                    onClick={() => setFilterPopoverOpen((prev) => !prev)}
+                  >
+                    <Icon name="sliders-horizontal" size={16} aria-hidden="true" />
+                    <span>Filters</span>
+                    {activeFilterCount > 0 && (
+                      <span className={styles.filterBadgeCount}>{activeFilterCount}</span>
+                    )}
+                  </button>
+
+                  <div
+                    id="offers-filter-popover"
+                    className={styles.filterPopover}
+                    role="region"
+                    aria-label="Offer filters"
+                    hidden={!filterPopoverOpen}
+                  >
+                    <div className={styles.sidebarHeader}>
+                      <div className={styles.sidebarTitleGroup}>
+                        <h2 className={styles.sidebarTitle}>Filters</h2>
+                        {activeFilterCount > 0 && (
+                          <span className={styles.sidebarActiveBadge}>{activeFilterCount}</span>
+                        )}
+                      </div>
+                      {hasActiveFilters && (
+                        <button type="button" onClick={resetFilters} className={styles.textClearBtn}>
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    <FilterFieldsGroup
+                      idPrefix="offers"
+                      country={selectedCountry}
+                      category={selectedCategory}
+                      offerType={selectedOfferType}
+                      eligibility={selectedEligibility}
+                      verification={selectedVerification}
+                      categories={categories}
+                      onCountryChange={(val) => {
+                        setSelectedCountry(val);
                         setPageIndex(0);
-                        if (typeof window !== 'undefined' && window.history?.replaceState) {
-                          const params = new URLSearchParams(window.location.search);
-                          params.delete('q');
-                          params.delete('page');
-                          const qs = params.toString();
-                          const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-                          window.history.replaceState(null, '', nextUrl);
-                        }
-                        searchInputRef.current?.focus();
                       }}
-                      aria-label="Clear search"
-                      className={styles.clearSearchBtn}
-                    >
-                      <Icon name="close" size={16} />
-                    </button>
-                  )}
+                      onCategoryChange={(val) => {
+                        setSelectedCategory(val);
+                        setPageIndex(0);
+                      }}
+                      onOfferTypeChange={(val) => {
+                        setSelectedOfferType(val);
+                        setPageIndex(0);
+                      }}
+                      onEligibilityChange={(val) => {
+                        setSelectedEligibility(val);
+                        setPageIndex(0);
+                      }}
+                      onVerificationChange={(val) => {
+                        setSelectedVerification(val);
+                        setPageIndex(0);
+                      }}
+                    />
+
+                    <div className={styles.filterPopoverFooter}>
+                      <button
+                        type="button"
+                        className={styles.filterDoneBtn}
+                        onClick={() => setFilterPopoverOpen(false)}
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </form>
+              </div>
             </div>
           </div>
 
@@ -856,9 +987,7 @@ export function OffersDirectoryClient({
               aria-label="Scroll categories left"
               onClick={() => scrollCategoryRail(-260)}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
+              <Icon name="chevron-left" size={16} />
             </button>
 
             <div
@@ -905,9 +1034,7 @@ export function OffersDirectoryClient({
               aria-label="Scroll categories right"
               onClick={() => scrollCategoryRail(260)}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+              <Icon name="chevron-right" size={16} />
             </button>
           </div>
         </div>
@@ -917,49 +1044,7 @@ export function OffersDirectoryClient({
       <div className={styles.contentBand}>
         <div className={styles.container}>
           <div className={styles.directoryLayout}>
-            {/* Desktop Filter Sidebar (5 core filters) */}
-            <aside className={styles.filterSidebar} aria-label="Offer filters">
-              <div className={styles.sidebarHeader}>
-                <h2 className={styles.sidebarTitle}>Filters</h2>
-                {hasActiveFilters && (
-                  <button type="button" onClick={resetFilters} className={styles.textClearBtn}>
-                    Clear all filters
-                  </button>
-                )}
-              </div>
-
-              <FilterFieldsGroup
-                idPrefix="offers"
-                country={selectedCountry}
-                category={selectedCategory}
-                offerType={selectedOfferType}
-                eligibility={selectedEligibility}
-                verification={selectedVerification}
-                categories={categories}
-                onCountryChange={(val) => {
-                  setSelectedCountry(val);
-                  setPageIndex(0);
-                }}
-                onCategoryChange={(val) => {
-                  setSelectedCategory(val);
-                  setPageIndex(0);
-                }}
-                onOfferTypeChange={(val) => {
-                  setSelectedOfferType(val);
-                  setPageIndex(0);
-                }}
-                onEligibilityChange={(val) => {
-                  setSelectedEligibility(val);
-                  setPageIndex(0);
-                }}
-                onVerificationChange={(val) => {
-                  setSelectedVerification(val);
-                  setPageIndex(0);
-                }}
-              />
-            </aside>
-
-            {/* Results Toolbar + Cards Grid */}
+            {/* Results Toolbar + Full-Width Cards Grid */}
             <div className={styles.resultsColumn}>
               <div className={styles.resultsToolbar}>
                 <div className={styles.toolbarTopRow}>
@@ -987,23 +1072,26 @@ export function OffersDirectoryClient({
 
                     <div className={styles.sortWrap}>
                       <label htmlFor="offers-sort" className={styles.sortLabel}>
-                        Sort:
+                        Sort
                       </label>
-                      <select
-                        id="offers-sort"
-                        value={sortBy}
-                        onChange={(e) => {
-                          setSortBy(e.target.value);
-                          setPageIndex(0);
-                        }}
-                        className={`${styles.selectInput} ${styles.sortSelect}`}
-                      >
-                        {OFFER_SORT_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>
-                            {SORT_LABELS[opt] || opt}
-                          </option>
-                        ))}
-                      </select>
+                      <div className={styles.selectWrap}>
+                        <select
+                          id="offers-sort"
+                          value={sortBy}
+                          onChange={(e) => {
+                            setSortBy(e.target.value);
+                            setPageIndex(0);
+                          }}
+                          className={`${styles.selectInput} ${styles.sortSelect}`}
+                        >
+                          {OFFER_SORT_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt}>
+                              {SORT_LABELS[opt] || opt}
+                            </option>
+                          ))}
+                        </select>
+                        <Icon name="chevron-down" size={14} className={styles.selectChevron} aria-hidden="true" />
+                      </div>
                     </div>
                   </div>
                 </div>

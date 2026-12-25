@@ -42,6 +42,11 @@ function applyThemeToDocument(preference) {
   const resolved = resolveThemeFromPreference(preference, getSystemPrefersLight());
   document.documentElement.setAttribute('data-theme', resolved);
   document.documentElement.setAttribute('data-theme-mode', preference);
+  document.documentElement.style.colorScheme = resolved;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', resolved === 'light' ? '#FFFFFF' : '#000000');
+  }
 }
 
 /**

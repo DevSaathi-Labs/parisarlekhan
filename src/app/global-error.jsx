@@ -39,7 +39,7 @@ export default function GlobalErrorPage({ error, reset }) {
           <button type="button" onClick={handleRetry}>
             {isChunkError ? 'Reload page' : 'Reload'}
           </button>
-          <a href={`/feedback?tool=Global&errorId=${encodeURIComponent(errorId)}`}>
+          <a href="/contact">
             Report Issue
           </a>
         </div>
