@@ -135,7 +135,6 @@ export function Navbar() {
 
         {/* Mobile Controls */}
         <div className={styles.mobileControls}>
-          <ThemeSwitcher />
           <button
             type="button"
             className={styles.mobileMenuToggle}
@@ -174,6 +173,9 @@ export function Navbar() {
                   </li>
                 );
               })}
+              <li>
+                <ThemeSwitcher />
+              </li>
             </ul>
           </nav>
         )}
