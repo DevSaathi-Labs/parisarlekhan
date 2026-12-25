@@ -46,6 +46,7 @@ export const SUPPORTED_ICON_NAMES = Object.freeze([
   'code',
   'scan-text',
   'search',
+  'sliders-horizontal',
   'lock',
   'arrow-right',
   'check',
@@ -56,6 +57,8 @@ export const SUPPORTED_ICON_NAMES = Object.freeze([
   'x',
   'info',
   'file',
+  'video',
+  'upload',
   'eye',
   'graduation-cap',
   'briefcase-business',
@@ -64,8 +67,12 @@ export const SUPPORTED_ICON_NAMES = Object.freeze([
   'moon-star',
   'monitor',
   'arrow-up-right',
+  'chevron-down',
+  'chevron-left',
+  'chevron-right',
   'chevrons-right',
   'chevrons-down',
+  'circle-check',
 ]);
 
 /**
@@ -432,6 +439,20 @@ function renderIconElement(name, sharedProps) {
           <line x1="21" y1="21" x2="16.65" y2="16.65" />
         </svg>
       );
+    case 'sliders-horizontal':
+      return (
+        <svg {...sharedProps}>
+          <line x1="21" x2="14" y1="4" y2="4" />
+          <line x1="10" x2="3" y1="4" y2="4" />
+          <line x1="21" x2="12" y1="12" y2="12" />
+          <line x1="8" x2="3" y1="12" y2="12" />
+          <line x1="21" x2="16" y1="20" y2="20" />
+          <line x1="12" x2="3" y1="20" y2="20" />
+          <line x1="14" x2="14" y1="2" y2="6" />
+          <line x1="8" x2="8" y1="10" y2="14" />
+          <line x1="16" x2="16" y1="18" y2="22" />
+        </svg>
+      );
     case 'lock':
       return (
         <svg {...sharedProps}>
@@ -498,6 +519,21 @@ function renderIconElement(name, sharedProps) {
         <svg {...sharedProps}>
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <polyline points="14 2 14 8 20 8" />
+        </svg>
+      );
+    case 'video':
+      return (
+        <svg {...sharedProps}>
+          <path d="m22 8-6 4 6 4V8z" />
+          <rect x="2" y="6" width="14" height="12" rx="2" ry="2" />
+        </svg>
+      );
+    case 'upload':
+      return (
+        <svg {...sharedProps}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
         </svg>
       );
     case 'eye':
@@ -579,6 +615,31 @@ function renderIconElement(name, sharedProps) {
         <svg {...sharedProps}>
           <path d="m7 6 5 5 5-5" />
           <path d="m7 13 5 5 5-5" />
+        </svg>
+      );
+    case 'chevron-down':
+      return (
+        <svg {...sharedProps}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      );
+    case 'chevron-left':
+      return (
+        <svg {...sharedProps}>
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      );
+    case 'chevron-right':
+      return (
+        <svg {...sharedProps}>
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+      );
+    case 'circle-check':
+      return (
+        <svg {...sharedProps}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
         </svg>
       );
     default:

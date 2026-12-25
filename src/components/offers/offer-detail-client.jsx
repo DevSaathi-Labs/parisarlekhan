@@ -16,6 +16,7 @@ import {
   formatSourceType,
   getVerificationDisplay,
 } from '@/lib/offers/formatters.js';
+import { OfferBrandLogo } from '@/components/offers/offer-brand-logo.jsx';
 import { OfferStatusBadge } from '@/components/offers/offer-status-badge.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
@@ -161,17 +162,15 @@ export function OfferDetailClient({
           </nav>
 
           <div className={styles.detailIdentityRow}>
-            {safeLogoCheck.valid && (
-              <div className={styles.detailLogoFrame}>
-                <img
-                  src={safeLogoCheck.url}
-                  alt={`${brandName} logo`}
-                  width={32}
-                  height={32}
-                  className={styles.detailLogoImg}
-                />
-              </div>
-            )}
+            <div className={styles.detailLogoFrame}>
+              <OfferBrandLogo
+                offer={offer}
+                brandName={brandName}
+                size={30}
+                imgClassName={styles.detailLogoImg}
+                fallbackClassName={styles.detailLogoFallback}
+              />
+            </div>
             <span className={styles.eyebrow} style={{ marginBottom: 0 }}>
               {brandName} · {offer.category_name} · {formatOfferType(offer.offer_type)}
             </span>

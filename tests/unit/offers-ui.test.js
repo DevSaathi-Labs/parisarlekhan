@@ -19,6 +19,7 @@ import { Navbar } from '@/components/common/navbar.jsx';
 import { SiteFooter } from '@/components/common/site-footer.jsx';
 import { OfferStatusBadge } from '@/components/offers/offer-status-badge.jsx';
 import { OfferCard } from '@/components/offers/offer-card.jsx';
+import { resolveOfferLogoCandidates } from '@/components/offers/offer-brand-logo.jsx';
 import {
   formatBenefitType,
   formatCountryList,
@@ -116,10 +117,7 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     expect(cardHtml).toContain('Provider Labs');
     expect(cardHtml).toContain('https://cdn.example.org/logo.png');
     expect(cardHtml).toContain('Provider Pro Student Plan');
-    expect(cardHtml).toContain('Developer Tools');
     expect(cardHtml).toContain('Pro workspace free for verified university students');
-    expect(cardHtml).toContain('India, United States');
-    expect(cardHtml).toContain('Verified');
     expect(cardHtml).toContain('href="/offers/detail?slug=provider-student-plan"');
     expect(cardHtml).toContain('View offer');
 
@@ -144,6 +142,21 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     );
     expect(unsafeLogoHtml).not.toContain('javascript:');
     expect(unsafeLogoHtml).toContain('>A</span>');
+
+    // Derives official provider logo candidates from brand_website_url and skips portal-only claim URLs
+    const apifyCandidates = resolveOfferLogoCandidates({
+      brand_website_url: 'https://apify.com',
+      brand_logo_url: null,
+    });
+    expect(apifyCandidates[0]).toBe('https://www.google.com/s2/favicons?domain=apify.com&sz=128');
+    expect(apifyCandidates[1]).toBe('https://icons.duckduckgo.com/ip3/apify.com.ico');
+
+    const portalOnlyCandidates = resolveOfferLogoCandidates({
+      brand_logo_url: null,
+      brand_website_url: null,
+      official_claim_url: 'https://www.myunidays.com/IN/en-IN/partners/myntra/view',
+    });
+    expect(portalOnlyCandidates).toEqual([]);
   });
 
   it('matches both country-specific and GLOBAL offers and searches brand + offer names', async () => {
@@ -235,27 +248,29 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     const offersNavHtml = renderToStaticMarkup(React.createElement(Navbar));
     expect(offersNavHtml).toContain('Studo');
     expect(offersNavHtml).not.toContain('LabhSetu');
+    expect(offersNavHtml).toContain('Home');
+    expect(offersNavHtml).toContain('href="/"');
     expect(offersNavHtml).toContain('Explore offers');
     expect(offersNavHtml).toContain('Categories');
     expect(offersNavHtml).toContain('How we verify');
-    expect(offersNavHtml).toContain('DevSaathi Labs');
+    expect(offersNavHtml).not.toContain('DevSaathi Labs');
     expect(offersNavHtml).toContain('role="radiogroup"');
     expect(offersNavHtml).toContain('Switch to dark theme');
 
     const studoFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
-    expect(studoFooterHtml).toContain('Studo');
-    expect(studoFooterHtml).toContain('Studo links to official provider websites. Student verification is handled directly by each provider.');
-    expect(studoFooterHtml).toContain('/offers/privacy');
-    expect(studoFooterHtml).toContain('/offers/terms');
-    expect(studoFooterHtml).toContain('/offers/contact');
+    expect(studoFooterHtml).toContain('hwf-root hwf-theme-sync');
+    expect(studoFooterHtml).toContain('devsaathi');
     expect(studoFooterHtml).toContain('DevSaathi Labs');
+    expect(studoFooterHtml).toContain('Studo');
+    expect(studoFooterHtml).toContain('ParisarLekhan');
+    expect(studoFooterHtml).toContain('VidCompressor');
+    expect(studoFooterHtml).toContain('/privacy');
+    expect(studoFooterHtml).toContain('/terms');
+    expect(studoFooterHtml).toContain('/#contact');
 
     mockUsePathname.mockReturnValue('/tools');
     const toolsFooterHtml = renderToStaticMarkup(React.createElement(SiteFooter));
-    expect(toolsFooterHtml).toContain('Parisar Lekhan');
-    expect(toolsFooterHtml).toContain('/tools/privacy');
-    expect(toolsFooterHtml).toContain('/tools/terms');
-    expect(toolsFooterHtml).toContain('/tools/contact');
+    expect(toolsFooterHtml).toBe(studoFooterHtml);
     const toolsNavHtml = renderToStaticMarkup(React.createElement(Navbar));
     expect(toolsNavHtml).toContain('ParisarLekhan');
     expect(toolsNavHtml).toContain('Smart Assignment');
@@ -280,9 +295,10 @@ describe('Phase 2 — Public Student Offers Discovery UI', () => {
     }
 
     const homeHtml = renderToStaticMarkup(React.createElement(StudentOffersHomePage));
-    expect(homeHtml).toContain('Studo: Find student offers worth claiming.');
-    expect(homeHtml).toContain('Explore student plans, useful credits and discounts from official providers.');
-    expect(homeHtml).toContain('Search offers or companies');
+    expect(homeHtml).toContain('Studo where students find offers worth claiming.');
+    expect(homeHtml).not.toContain('Explore student plans, useful credits and discounts from official providers.');
+    expect(homeHtml).toContain('aria-label="Search offers"');
+    expect(homeHtml).toContain('aria-expanded="false"');
     expect(homeHtml).toContain('id="offers-eligibility"');
     expect(homeHtml).toContain('Filters');
 

@@ -1,17 +1,33 @@
 import Link from 'next/link';
 import { buildPageMetadata } from '@/config/site.js';
+import {
+  PAGE_SEO,
+  buildBreadcrumbJsonLd,
+  serializeJsonLd,
+} from '@/lib/seo.js';
 import styles from '@/features/vidcompressor/components/vidcompressor.module.css';
 
 export const metadata = buildPageMetadata({
-  title: 'VidCompressor Privacy — DevSaathi Labs',
-  description:
-    'Verified local-first privacy behavior of VidCompressor: browser-only WebCodecs processing with zero file uploads.',
+  title: PAGE_SEO.vidcompressorPrivacy.title,
+  description: PAGE_SEO.vidcompressorPrivacy.description,
   path: '/vidcompressor/privacy',
 });
 
 export default function VidCompressorPrivacyPage() {
+  const jsonLd = [
+    buildBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'VidCompressor', url: '/vidcompressor' },
+      { name: 'Privacy', url: '/vidcompressor/privacy' },
+    ]),
+  ];
+
   return (
     <div className={styles.pageShell}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <div className={styles.container}>
         <header className={styles.header}>
           <span className={styles.eyebrow}>DevSaathi Labs · VidCompressor</span>

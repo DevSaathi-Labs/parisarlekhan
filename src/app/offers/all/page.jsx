@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import { buildPageMetadata } from '@/config/site.js';
+import { buildBreadcrumbJsonLd, serializeJsonLd } from '@/lib/seo.js';
 import { OffersDirectoryClient } from '@/components/offers/offers-directory-client.jsx';
+import { StudoStaticGuide } from '@/components/offers/studo-static-guide.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
 export const metadata = {
@@ -20,13 +22,7 @@ function AllOffersFallback() {
     <div className={styles.pageWrap}>
       <section className={styles.heroBandPlain}>
         <div className={styles.container}>
-          <span className={styles.eyebrow}>
-            <span className={styles.brandCase}>Studo</span> · DevSaathi Labs
-          </span>
-          <h1 className={styles.pageTitle}>Find offers worth claiming.</h1>
-          <p className={styles.pageSubtitle}>
-            Explore student plans, useful credits and discounts from official providers.
-          </p>
+          <h1 className={styles.pageTitle}>Studo where students find offers worth claiming.</h1>
         </div>
       </section>
     </div>
@@ -34,9 +30,27 @@ function AllOffersFallback() {
 }
 
 export default function AllOffersPage() {
+  const jsonLd = [
+    buildBreadcrumbJsonLd([
+      { name: 'Home', url: '/' },
+      { name: 'Studo', url: '/offers' },
+      { name: 'All Offers', url: '/offers/all' },
+    ]),
+  ];
+
   return (
-    <Suspense fallback={<AllOffersFallback />}>
-      <OffersDirectoryClient mode="all" />
-    </Suspense>
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
+      <Suspense fallback={<AllOffersFallback />}>
+        <OffersDirectoryClient mode="all" />
+      </Suspense>
+      <StudoStaticGuide
+        heading="About the All Offers directory"
+        intro="Search and filter active student offers by country, category, and benefit type. Always review the provider's official eligibility and verification requirements before applying."
+      />
+    </>
   );
 }

@@ -2,100 +2,16 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Icon } from '@/components/common/icon.jsx';
-import { LIMITS } from '@/config/limits.js';
-import { formatBytes } from '@/components/common/file-dropzone.jsx';
 import {
-  validateAssignmentFile,
-  createAssignmentSourceItem,
+  ASSIGNMENT_LIMITS,
   SUPPORTED_ASSIGNMENT_EXTENSIONS,
+  calculateAssignmentCapacity,
+  formatDecimalMb,
+  validateAndBuildAssignmentFiles,
 } from '@/operations/smart-assignment.js';
 import styles from './smart-assignment-import.module.css';
 
-function mapAssignmentImportError(errorMsg, fileSize = 100) {
-  const lower = (errorMsg || '').toLowerCase();
-  if (lower.includes('empty') || fileSize === 0) {
-    return 'This file is empty (0 bytes). Please select a file containing document pages.';
-  }
-  if (lower.includes('exceeds')) {
-    return 'This file is too large (maximum 50 MB per file). Please select a smaller file or split it.';
-  }
-  if (lower.includes('password') || lower.includes('encrypted')) {
-    return 'This PDF is password-protected. Please remove the password before adding it.';
-  }
-  if (lower.includes('corrupt') || lower.includes('signature')) {
-    return 'This file could not be read or appears damaged. Please re-export or re-photograph the page.';
-  }
-  return "This file doesn't appear to be a supported PDF or image. Try another file.";
-}
-
-/**
- * Validates incoming candidate files against batch count, duplicate signatures,
- * batch byte limit, and magic-byte content validation without mutating existing items.
- * Reused by both Step 2 ("Add files") and Step 3 ("Add more files").
- *
- * @param {FileList | File[]} fileList
- * @param {Array<{ id: string, file: File, type: 'pdf' | 'image', name: string, size: number }>} existingItems
- * @param {{ excludeItemId?: string | null }} [options]
- * @returns {Promise<{ validItems: Array<Object>, rejections: Array<{ name: string, reason: string }> }>}
- */
-export async function validateAndBuildAssignmentFiles(fileList, existingItems = [], options = {}) {
-  const { excludeItemId = null } = options;
-  const baselineItems = excludeItemId
-    ? existingItems.filter((item) => item.id !== excludeItemId)
-    : existingItems;
-
-  const rejections = [];
-  const validItems = [];
-  const incomingArray = Array.from(fileList || []);
-
-  const existingKeys = new Set(
-    baselineItems.map((item) => `${item.file.name}-${item.file.size}-${item.file.lastModified}`),
-  );
-  let currentTotalBytes = baselineItems.reduce((sum, item) => sum + item.file.size, 0);
-
-  for (const file of incomingArray) {
-    if (baselineItems.length + validItems.length >= LIMITS.MAX_MERGE_FILE_COUNT) {
-      rejections.push({
-        name: file.name,
-        reason: `Batch limit reached (${LIMITS.MAX_MERGE_FILE_COUNT} files maximum).`,
-      });
-      continue;
-    }
-
-    const fileKey = `${file.name}-${file.size}-${file.lastModified}`;
-    if (existingKeys.has(fileKey)) {
-      rejections.push({
-        name: file.name,
-        reason: 'Duplicate file: this exact document or image is already added.',
-      });
-      continue;
-    }
-
-    if (currentTotalBytes + file.size > LIMITS.MAX_TOTAL_BATCH_BYTES) {
-      const maxMb = Math.round(LIMITS.MAX_TOTAL_BATCH_BYTES / (1024 * 1024));
-      rejections.push({
-        name: file.name,
-        reason: `Adding this file exceeds the total combined batch limit of ${maxMb} MB.`,
-      });
-      continue;
-    }
-
-    const validation = await validateAssignmentFile(file);
-    if (!validation.isValid) {
-      rejections.push({
-        name: file.name,
-        reason: mapAssignmentImportError(validation.error, file.size),
-      });
-      continue;
-    }
-
-    existingKeys.add(fileKey);
-    currentTotalBytes += file.size;
-    validItems.push(createAssignmentSourceItem(file, validation.type));
-  }
-
-  return { validItems, rejections };
-}
+export { validateAndBuildAssignmentFiles };
 
 /**
  * Smart Assignment Multi-File Import Component (Step 2).
@@ -116,8 +32,8 @@ export function SmartAssignmentImport({ items, onItemsChange, disabled = false }
     }
   }, [items.length, rejectedFiles.length]);
 
-  const maxFileMb = Math.round(LIMITS.MAX_FILE_SIZE_BYTES / (1024 * 1024));
-  const maxBatchMb = Math.round(LIMITS.MAX_TOTAL_BATCH_BYTES / (1024 * 1024));
+  const maxFileMb = Math.round(ASSIGNMENT_LIMITS.MAX_FILE_SIZE_BYTES / ASSIGNMENT_LIMITS.BYTES_PER_MB);
+  const maxBatchMb = Math.round(ASSIGNMENT_LIMITS.MAX_TOTAL_SIZE_BYTES / ASSIGNMENT_LIMITS.BYTES_PER_MB);
 
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -202,7 +118,7 @@ export function SmartAssignmentImport({ items, onItemsChange, disabled = false }
     setRejectedFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
-  const totalBytes = items.reduce((sum, item) => sum + item.size, 0);
+  const capacity = calculateAssignmentCapacity(items);
 
   return (
     <div className={styles.container}>
@@ -227,6 +143,7 @@ export function SmartAssignmentImport({ items, onItemsChange, disabled = false }
         onClick={() => !disabled && fileInputRef.current?.click()}
         role="button"
         tabIndex={disabled ? -1 : 0}
+        aria-busy={isProcessingFiles}
         onKeyDown={(e) => {
           if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
@@ -252,10 +169,13 @@ export function SmartAssignmentImport({ items, onItemsChange, disabled = false }
 
         <div className={styles.dropzoneText}>
           <span className={styles.primaryPrompt}>
-            {isProcessingFiles ? 'Checking selected files...' : 'Choose PDFs or photos, or drop them here'}
+            {isProcessingFiles ? 'Checking selected files...' : 'Choose PDFs or photos, or drop them here.'}
           </span>
           <span className={styles.secondaryPrompt}>
-            Accepted: PDF, JPG, PNG, WebP &middot; Up to {maxFileMb} MB per file &middot; Max {LIMITS.MAX_MERGE_FILE_COUNT} files ({maxBatchMb} MB total)
+            Accepted: PDF, JPG, PNG, WebP.
+          </span>
+          <span className={styles.secondaryPrompt}>
+            Up to {maxFileMb} MB per file &middot; Max {ASSIGNMENT_LIMITS.MAX_FILE_COUNT} files ({maxBatchMb} MB total).
           </span>
         </div>
       </div>
@@ -299,12 +219,14 @@ export function SmartAssignmentImport({ items, onItemsChange, disabled = false }
         <div className={styles.filesSection}>
           <div className={styles.filesHeader}>
             <div className={styles.filesCount}>
-              <span className={styles.countBadge}>{items.length}</span>
+              <span className={styles.countBadge}>{capacity.fileCount}</span>
               <span className={styles.countText}>
-                {items.length === 1 ? '1 file added' : `${items.length} files added`} ({formatBytes(totalBytes)})
+                {capacity.fileCount} of {ASSIGNMENT_LIMITS.MAX_FILE_COUNT} files selected
               </span>
             </div>
-            <span className={styles.filesHint}>Next: arrange pages in Step 3</span>
+            <span className={styles.filesHint}>
+              Total size: {formatDecimalMb(capacity.totalBytes)} / {maxBatchMb} MB &middot; {capacity.remainingFiles} files ({formatDecimalMb(capacity.remainingBytes)}) remaining
+            </span>
           </div>
 
           <ul className={styles.fileList} aria-label="Selected files">
@@ -321,7 +243,7 @@ export function SmartAssignmentImport({ items, onItemsChange, disabled = false }
                     </span>
                     <div className={styles.fileMeta}>
                       <span className={styles.fileTypeBadge}>{item.type.toUpperCase()}</span>
-                      <span className={styles.fileSize}>{formatBytes(item.size)}</span>
+                      <span className={styles.fileSize}>{formatDecimalMb(item.size)}</span>
                     </div>
                   </div>
                 </div>

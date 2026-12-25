@@ -12,9 +12,9 @@ export function VideoFileDetails({ metadata }: VideoFileDetailsProps) {
   return (
     <section className={styles.softSurface} aria-label="Video file details">
       <h2 className={styles.sectionTitle}>Detected video details</h2>
-      <dl className={styles.metaGrid}>
+      <dl className={styles.metaGridCompact}>
         <div className={styles.metaItem}>
-          <dt className={styles.metaLabel}>File size</dt>
+          <dt className={styles.metaLabel}>Size</dt>
           <dd className={styles.metaValue}>{formatBytes(metadata.sizeBytes)}</dd>
         </div>
         <div className={styles.metaItem}>
@@ -22,29 +22,22 @@ export function VideoFileDetails({ metadata }: VideoFileDetailsProps) {
           <dd className={styles.metaValue}>{formatDuration(metadata.durationSeconds)}</dd>
         </div>
         <div className={styles.metaItem}>
-          <dt className={styles.metaLabel}>Dimensions</dt>
+          <dt className={styles.metaLabel}>Resolution</dt>
           <dd className={styles.metaValue}>
             {metadata.width} × {metadata.height}
           </dd>
         </div>
         <div className={styles.metaItem}>
-          <dt className={styles.metaLabel}>Container</dt>
+          <dt className={styles.metaLabel}>Format</dt>
           <dd className={styles.metaValue}>{metadata.containerFormat.toUpperCase()}</dd>
         </div>
-        <div className={styles.metaItem}>
-          <dt className={styles.metaLabel}>Video codec</dt>
-          <dd className={styles.metaValue}>
-            {metadata.videoCodec.toUpperCase()}
-            {metadata.frameRate !== 'unknown' ? ` · ${metadata.frameRate} fps` : ''}
-          </dd>
-        </div>
-        <div className={styles.metaItem}>
-          <dt className={styles.metaLabel}>Audio</dt>
-          <dd className={styles.metaValue}>
-            {metadata.hasAudio ? metadata.audioCodec.toUpperCase() : 'No audio track'}
-          </dd>
-        </div>
       </dl>
+      <p className={styles.metaFootnote}>
+        Video: {metadata.videoCodec.toUpperCase()}
+        {metadata.frameRate !== 'unknown' ? ` · ${metadata.frameRate} fps` : ''}
+        {' · '}
+        Audio: {metadata.hasAudio ? metadata.audioCodec.toUpperCase() : 'None'}
+      </p>
     </section>
   );
 }

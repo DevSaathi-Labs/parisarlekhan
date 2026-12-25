@@ -1,6 +1,6 @@
 /**
  * @fileoverview Central site and navigation configuration for ParisarLekhan.
- * Contains product metadata, canonical placeholders, navigation links, and pilot feedback destinations.
+ * Contains product metadata, canonical placeholders, and navigation links.
  */
 
 import {
@@ -10,23 +10,6 @@ import {
   buildCanonicalUrl,
   serializeJsonLd,
 } from '@/lib/seo.js';
-
-const envBetaFeedbackUrl =
-  typeof process !== 'undefined' && process.env && process.env.NEXT_PUBLIC_BETA_FEEDBACK_URL !== undefined
-    ? process.env.NEXT_PUBLIC_BETA_FEEDBACK_URL
-    : undefined;
-
-const envPilotFeedbackUrl =
-  typeof process !== 'undefined' && process.env && process.env.NEXT_PUBLIC_PILOT_FEEDBACK_URL !== undefined
-    ? process.env.NEXT_PUBLIC_PILOT_FEEDBACK_URL
-    : undefined;
-
-const rawPilotFeedbackUrl =
-  envBetaFeedbackUrl !== undefined
-    ? envBetaFeedbackUrl
-    : envPilotFeedbackUrl !== undefined
-    ? envPilotFeedbackUrl
-    : 'https://forms.gle/YDdbKAoACJeVnjWbA';
 
 const rawSupportEmail = COMPANY_FACTS.contactEmail;
 
@@ -38,16 +21,12 @@ export const SITE_CONFIG = Object.freeze({
   tagline: COMPANY_FACTS.tagline,
   description: COMPANY_FACTS.officialDescription,
   canonicalUrl: SITE_URL,
-  feedbackUrl: '/feedback',
-  pilotFeedbackUrl: rawPilotFeedbackUrl,
-  betaFeedbackUrl: rawPilotFeedbackUrl,
   supportEmail: rawSupportEmail,
   githubIssuesUrl: 'https://github.com/parisarlekhan/parisarlekhan/issues',
   navigation: Object.freeze([
     { label: 'Home', href: '/' },
     { label: 'Tools', href: '/tools' },
     { label: 'FAQ', href: '/#faq' },
-    { label: 'Feedback', href: '/feedback' },
     { label: 'Privacy', href: '/privacy' },
   ]),
 });

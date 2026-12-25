@@ -1,11 +1,13 @@
 'use client';
 
 import { useCallback, useId, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { Icon } from '@/components/common/icon.jsx';
 import { MAX_IN_MEMORY_OUTPUT_BYTES } from '@/features/vidcompressor/config/presets';
 import { formatBytes } from '@/features/vidcompressor/utils/format';
 import styles from './vidcompressor.module.css';
 
 const ALLOWED_EXTENSIONS = new Set(['mp4', 'mov', 'm4v', 'webm', 'mkv']);
+const FORMAT_LABELS = ['MP4', 'MOV', 'WebM', 'MKV'] as const;
 
 interface UploadDropzoneProps {
   selectedFile: File | null;
@@ -74,11 +76,12 @@ export function UploadDropzone({
   };
 
   return (
-    <section className={styles.surface} aria-label="Upload video">
-      <h2 className={styles.sectionTitle}>Select video file</h2>
+    <section aria-label="Upload video">
       <label
         htmlFor={inputId}
-        className={`${styles.dropzone} ${isDragging ? styles.dropzoneActive : ''}`}
+        className={`${styles.dropzone} ${isDragging ? styles.dropzoneActive : ''} ${
+          selectedFile ? styles.dropzoneCompact : ''
+        }`}
         onDragOver={(e) => {
           e.preventDefault();
           if (!disabled) setIsDragging(true);
@@ -96,19 +99,38 @@ export function UploadDropzone({
           onChange={onChange}
           aria-describedby={`${inputId}-hint`}
         />
-        <span className={styles.dropzoneTitle}>
-          {selectedFile ? selectedFile.name : 'Drop a video here or choose a file'}
+
+        <span className={styles.dropzoneIconWrap} aria-hidden="true">
+          <Icon name="video" size={24} />
         </span>
-        <span id={`${inputId}-hint`} className={styles.dropzoneHint}>
-          {selectedFile
-            ? `${formatBytes(selectedFile.size)} · Processed locally on your device, never uploaded`
-            : supportsDirectDiskStreaming
-              ? 'Supports videos up to 1 GiB on compatible browsers and devices (MP4, MOV, WebM, MKV).'
-              : 'Supports videos up to 250 MiB on this browser (MP4, MOV, WebM, MKV).'}
-        </span>
+
+        <div className={styles.dropzoneCopy}>
+          <span className={styles.dropzoneTitle}>
+            {selectedFile ? selectedFile.name : 'Drop a video here or choose a file'}
+          </span>
+          <span id={`${inputId}-hint`} className={styles.dropzoneHint}>
+            {selectedFile
+              ? `${formatBytes(selectedFile.size)} · Processed locally on your device`
+              : supportsDirectDiskStreaming
+                ? 'Up to 1 GiB on compatible browsers and devices'
+                : 'Up to 250 MiB on this browser'}
+          </span>
+        </div>
+
         <span className={styles.primaryButton} aria-hidden="true">
-          {selectedFile ? 'Replace video' : 'Choose video'}
+          <Icon name="upload" size={16} />
+          <span>{selectedFile ? 'Replace video' : 'Choose video'}</span>
         </span>
+
+        {!selectedFile && (
+          <div className={styles.formatChips} aria-hidden="true">
+            {FORMAT_LABELS.map((fmt) => (
+              <span key={fmt} className={styles.formatChip}>
+                {fmt}
+              </span>
+            ))}
+          </div>
+        )}
       </label>
     </section>
   );

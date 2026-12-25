@@ -201,6 +201,7 @@ export function SmartAssignmentShell() {
   const [compilationStage, setCompilationStage] = useState('');
   const [isCompiling, setIsCompiling] = useState(false);
   const compileLockRef = useRef(false);
+  const compileAbortRef = useRef(null);
   const [showResetWarning, setShowResetWarning] = useState(false);
   const [validationError, setValidationError] = useState('');
 
@@ -346,6 +347,8 @@ export function SmartAssignmentShell() {
       }
 
       compileLockRef.current = true;
+      const controller = new AbortController();
+      compileAbortRef.current = controller;
       setIsCompiling(true);
       setCompilationStage('Preparing your document...');
       try {
@@ -355,6 +358,7 @@ export function SmartAssignmentShell() {
           pageSize: submissionRequirements.preferredPageSize || 'A4',
           standardizePdfPages: Boolean(submissionRequirements.standardizePdfPages),
           onStageChange: setCompilationStage,
+          signal: controller.signal,
         });
 
         setCompiledPdfBlob(compileResult.blob);
@@ -387,12 +391,17 @@ export function SmartAssignmentShell() {
         setHealthReport(report);
         setMaxReachedStep((prev) => Math.max(prev, 6));
       } catch (err) {
+        if (err?.diagnosticCode === 'ERR_CANCELLED' || controller.signal.aborted) {
+          setValidationError('Document preparation was cancelled. Your uploaded files were not modified.');
+          return;
+        }
         logger.error('smart-assignment', 'Compilation step error', { error: err?.message || 'Unknown compile error' });
         setValidationError(
           "We couldn't prepare your PDF. Your uploaded files were not modified. You can retry or go back to check your pages.",
         );
         return;
       } finally {
+        compileAbortRef.current = null;
         compileLockRef.current = false;
         setIsCompiling(false);
         setCompilationStage('');
@@ -423,6 +432,17 @@ export function SmartAssignmentShell() {
       resetSession();
     }
   };
+
+  useEffect(() => {
+    if (!showResetWarning) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowResetWarning(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showResetWarning]);
 
   const resetSession = () => {
     setCurrentStep(1);
@@ -521,8 +541,17 @@ export function SmartAssignmentShell() {
 
         {isCompiling && (
           <div className={styles.compilingBanner} role="status" aria-live="polite">
-            <Icon name="split" size={18} aria-hidden="true" />
-            <span>{compilationStage || 'Preparing your PDF...'}</span>
+            <div className={styles.compilingStatus}>
+              <Icon name="split" size={18} aria-hidden="true" />
+              <span>{compilationStage || 'Preparing your PDF...'}</span>
+            </div>
+            <button
+              type="button"
+              className={styles.cancelCompileBtn}
+              onClick={() => compileAbortRef.current?.abort()}
+            >
+              Cancel
+            </button>
           </div>
         )}
 
