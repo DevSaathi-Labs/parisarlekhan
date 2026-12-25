@@ -41,8 +41,8 @@ export function CompressionSettings({
 }: CompressionSettingsProps) {
   const resolutionOptions = getValidResolutionChoices(metadata.width, metadata.height);
   const formats: Array<{ id: SupportedOutputContainer; label: string; supported: boolean }> = [
-    { id: 'mp4', label: 'MP4 (H.264 + AAC)', supported: capabilities.supportedOutputs.mp4 },
-    { id: 'webm', label: 'WebM (VP9 + Opus)', supported: capabilities.supportedOutputs.webm },
+    { id: 'mp4', label: 'MP4', supported: capabilities.supportedOutputs.mp4 },
+    { id: 'webm', label: 'WebM', supported: capabilities.supportedOutputs.webm },
   ];
 
   return (
@@ -109,32 +109,18 @@ export function CompressionSettings({
               );
             })}
           </div>
-          {!resolutionOptions.some((opt) => opt.id !== 'original' && opt.valid) ? (
-            <p className={styles.audioNote}>
-              This video is already below the available resolution presets. Original resolution is recommended.
-            </p>
-          ) : null}
-          {resolutionResetNotice ? (
-            <p className={styles.audioNote} role="status">
-              {resolutionResetNotice}
-            </p>
-          ) : null}
         </fieldset>
 
-        <p className={styles.audioNote}>
-          {metadata.hasAudio
-            ? 'Audio track will be preserved and re-encoded for compatibility.'
-            : 'No audio track detected in source video.'}
-        </p>
-
-        <button
-          type="button"
-          className={styles.primaryButton}
-          disabled={disabled || !canStart}
-          onClick={onStartCompression}
-        >
-          Compress video
-        </button>
+        <div className={styles.settingsFooter}>
+          <button
+            type="button"
+            className={`${styles.primaryButton} ${styles.fullWidthButton}`}
+            disabled={disabled || !canStart}
+            onClick={onStartCompression}
+          >
+            Compress video
+          </button>
+        </div>
       </div>
     </section>
   );

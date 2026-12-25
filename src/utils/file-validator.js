@@ -19,9 +19,14 @@ import { measureAsync } from '@/utils/perf.js';
  *
  * @param {File} file - User-selected file.
  * @param {string[]} [acceptedExtensions=['.pdf']] - Permitted extensions.
+ * @param {{ maxFileSizeBytes?: number, bytesPerMb?: number }} [options]
  * @returns {Promise<{ isValid: boolean, error: string | null, code?: string }>}
  */
-export async function validateInputFile(file, acceptedExtensions = ['.pdf']) {
+export async function validateInputFile(file, acceptedExtensions = ['.pdf'], options = {}) {
+  const {
+    maxFileSizeBytes = LIMITS.MAX_FILE_SIZE_BYTES,
+    bytesPerMb = 1024 * 1024,
+  } = options;
   if (!file || !(file instanceof File)) {
     return {
       isValid: false,
@@ -41,8 +46,8 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf']) {
   }
 
   // 2. File size boundary check
-  if (file.size > LIMITS.MAX_FILE_SIZE_BYTES) {
-    const maxMb = Math.round(LIMITS.MAX_FILE_SIZE_BYTES / (1024 * 1024));
+  if (file.size > maxFileSizeBytes) {
+    const maxMb = Math.round(maxFileSizeBytes / bytesPerMb);
     logger.warn('validator', 'File exceeds max size limit', { size: file.size });
     return {
       isValid: false,

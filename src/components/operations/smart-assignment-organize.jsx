@@ -4,10 +4,10 @@ import { useState, useRef, useEffect } from 'react';
 import { Icon } from '@/components/common/icon.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { getPdfjs } from '@/utils/pdf-loader.js';
-import { LIMITS } from '@/config/limits.js';
-import { validateAndBuildAssignmentFiles } from '@/components/operations/smart-assignment-import.jsx';
 import {
+  ASSIGNMENT_LIMITS,
   SUPPORTED_ASSIGNMENT_EXTENSIONS,
+  validateAndBuildAssignmentFiles,
   reorderManifestPage,
   rotateManifestPage,
   toggleExcludeManifestPage,
@@ -471,7 +471,7 @@ export function SmartAssignmentOrganize({
           </span>
         </div>
 
-        {typeof onFilesChange === 'function' && files.length < LIMITS.MAX_MERGE_FILE_COUNT && (
+        {typeof onFilesChange === 'function' && files.length < ASSIGNMENT_LIMITS.MAX_FILE_COUNT && (
           <div>
             <input
               ref={addMoreInputRef}

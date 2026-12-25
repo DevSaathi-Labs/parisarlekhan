@@ -7,6 +7,7 @@ import {
 } from '@/lib/seo.js';
 import { buildPageMetadata } from '@/config/site.js';
 import { OffersHomeClient } from '@/components/offers/offers-home-client.jsx';
+import { StudoStaticGuide } from '@/components/offers/studo-static-guide.jsx';
 import styles from '@/components/offers/offers-pages.module.css';
 
 export const metadata = {
@@ -25,13 +26,7 @@ function OffersHomeFallback() {
     <div className={styles.pageWrap}>
       <section className={styles.heroBandPlain}>
         <div className={styles.container}>
-          <span className={styles.eyebrow}>
-            <span className={styles.brandCase}>Studo</span> · DevSaathi Labs
-          </span>
-          <h1 className={styles.pageTitle}>Studo: Find student offers worth claiming.</h1>
-          <p className={styles.pageSubtitle}>
-            Explore student plans, useful credits and discounts from official providers.
-          </p>
+          <h1 className={styles.pageTitle}>Studo where students find offers worth claiming.</h1>
         </div>
       </section>
     </div>
@@ -56,6 +51,7 @@ export default function StudentOffersHomePage() {
       <Suspense fallback={<OffersHomeFallback />}>
         <OffersHomeClient />
       </Suspense>
+      <StudoStaticGuide />
     </>
   );
 }

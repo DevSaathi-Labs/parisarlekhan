@@ -13,9 +13,7 @@ function isExternalHttpUrl(href) {
 
 /**
  * Reusable parent-company portfolio card showcasing an independent DevSaathi Labs product.
- * Follows the restrained ChaiCode Card styling without interface screenshots,
- * product logo, or status badges — keeping only number, title, category, description,
- * and bottom-aligned primary action.
+ * Keeps only product name, concise plain-language description, and bottom-aligned pill CTA.
  */
 export function ProductCard({ product }) {
   const isLive = product.status === 'live' || product.status === 'available';
@@ -33,16 +31,7 @@ export function ProductCard({ product }) {
       data-product-status={product.status}
     >
       <CardBody className={styles.cardBody}>
-        <div className={styles.cardTopRow}>
-          <span className={styles.productNumber}>{product.number}</span>
-        </div>
-
-        <div className={styles.titleBlock}>
-          <CardTitle className={styles.productName}>{product.name}</CardTitle>
-          {product.category && (
-            <p className={styles.categoryLabel}>{product.category}</p>
-          )}
-        </div>
+        <CardTitle className={styles.productName}>{product.name}</CardTitle>
 
         <div className={styles.copyGroup}>
           <CardText className={styles.productDescription}>{descriptionText}</CardText>
@@ -62,8 +51,7 @@ export function ProductCard({ product }) {
               ? { target: '_blank', rel: 'noopener noreferrer' }
               : {})}
           >
-            <span>{ctaText}</span>
-            <span aria-hidden="true">&rarr;</span>
+            {ctaText}
           </a>
         ) : (
           <span className={styles.statusNotice} role="status">

@@ -154,7 +154,7 @@ async function run() {
 
       // Verify audio track status matches fixture
       if (hasAudioFixture) {
-        await page.waitForSelector('text=Audio track will be preserved', { timeout: 5000 });
+        await page.waitForSelector('text=/Audio:\\s*(?!None)/', { timeout: 5000 });
       }
 
       // Confirm upscaling resolutions are disabled for 640x360 source

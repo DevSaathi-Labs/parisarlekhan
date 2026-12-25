@@ -41,7 +41,6 @@ const DEFAULT_COLUMNS = [
     title: 'Connect',
     links: [
       { label: 'Contact', href: '/#contact' },
-      { label: 'Beta Feedback', href: '/feedback' },
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms of Service', href: '/terms' },
     ],
@@ -49,7 +48,7 @@ const DEFAULT_COLUMNS = [
 ];
 
 const SANS_STACK =
-  '"Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif';
+  '"Inter Variable", "Inter Fallback", "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif';
 const MONO_STACK =
   '"JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, Menlo, Monaco, monospace';
 
@@ -143,30 +142,39 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
   gap: 24px 16px;
   padding: clamp(28px, 4vw, 48px) max(var(--ds-gutter, 16px), env(safe-area-inset-left)) 0;
   padding-right: max(var(--ds-gutter, 16px), env(safe-area-inset-right));
-  font-family: var(--font-sans, 'Inter', ui-sans-serif, system-ui, sans-serif);
-  font-size: 14px;
-  letter-spacing: normal;
+  font-family: var(--font-sans, 'Inter Variable', 'Inter Fallback', 'Inter', ui-sans-serif, system-ui, sans-serif);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size: 0.875rem;
+  letter-spacing: -0.005em;
   text-transform: none;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .hwf-brand strong {
   display: block;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
   color: var(--hwf-ink);
 }
 .hwf-brand span {
   display: block;
-  margin-top: 6px;
-  font-size: 13px;
-  opacity: 0.68;
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.5;
+  opacity: 0.72;
   letter-spacing: normal;
+}
+.hwf-brand span + span {
+  margin-top: 0.125rem;
 }
 .hwf-col h3 {
   margin: 0 0 12px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
+  line-height: 1.3;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   opacity: 0.65;
@@ -189,12 +197,15 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
   min-height: 44px;
   color: inherit;
   text-decoration: none;
-  opacity: 0.9;
+  opacity: 0.85;
   background: none;
   border: 0;
   padding: 6px 0;
-  font: inherit;
-  letter-spacing: inherit;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
   text-transform: inherit;
   cursor: pointer;
   background-image: linear-gradient(var(--hwf-accent), var(--hwf-accent));
@@ -229,9 +240,10 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
   justify-content: flex-end;
   align-items: center;
   gap: 16px;
-  font-family: var(--font-sans, 'Inter', ui-sans-serif, system-ui, sans-serif);
-  font-size: 14px;
-  letter-spacing: normal;
+  font-family: var(--font-sans, 'Inter Variable', 'Inter Fallback', 'Inter', ui-sans-serif, system-ui, sans-serif);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-size: 0.875rem;
+  letter-spacing: -0.005em;
   text-transform: none;
 }
 .hwf-sr {
@@ -265,8 +277,8 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
   .hwf-top {
     grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
     gap: 24px;
-    font-size: 14px;
-    letter-spacing: normal;
+    font-size: 0.875rem;
+    letter-spacing: -0.005em;
   }
   .hwf-brand {
     grid-column: auto;
@@ -281,8 +293,8 @@ html[data-theme='light'] .hwf-root.hwf-theme-sync {
   }
   .hwf-rule {
     margin-bottom: 0;
-    font-size: 14px;
-    letter-spacing: normal;
+    font-size: 0.875rem;
+    letter-spacing: -0.005em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -621,7 +633,11 @@ export function HalftoneWordmarkFooter({
       <div className="hwf-top">
         <div className="hwf-brand">
           <strong>{label}</strong>
-          <span>{meta}</span>
+          {(Array.isArray(meta) ? meta : String(meta || '').split('\n').filter(Boolean)).map(
+            (line) => (
+              <span key={line}>{line}</span>
+            ),
+          )}
         </div>
         {columns.map((col) => (
           <nav className="hwf-col" key={col.title} aria-label={col.title}>

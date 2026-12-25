@@ -72,9 +72,9 @@ export function ToolShell({ tool, children }) {
           <div className={styles.headerRight}>
             <StatusBadge status={tool.status} />
             <a
-              href={`/feedback?tool=${encodeURIComponent(tool.name)}`}
+              href="/tools/contact"
               className={styles.reportIssueLink}
-              title="Report an issue or unexpected behavior with this tool"
+              title="Contact ParisarLekhan support or report an issue with this tool"
             >
               <span>Report Issue</span>
             </a>

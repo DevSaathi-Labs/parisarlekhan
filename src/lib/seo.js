@@ -62,6 +62,15 @@ export const PRODUCT_FACTS = Object.freeze({
     applicationCategory: 'EducationalApplication',
     operatingSystem: 'Web',
   }),
+  vidcompressor: Object.freeze({
+    id: 'vidcompressor',
+    name: 'VidCompressor',
+    route: '/vidcompressor',
+    shortDescription:
+      'Compress 8-bit SDR videos locally in desktop Chromium browsers using WebCodecs and Mediabunny with zero file uploads.',
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Web',
+  }),
 });
 
 export const AI_CRAWLERS = Object.freeze([
@@ -77,7 +86,6 @@ export const ROUTE_LAST_MODIFIED = Object.freeze({
   '': '2026-12-15',
   '/about': '2026-12-15',
   '/contact': '2026-12-15',
-  '/feedback': '2026-12-10',
   '/privacy': '2026-12-14',
   '/terms': '2026-12-14',
   '/tools': '2026-12-15',
@@ -92,6 +100,8 @@ export const ROUTE_LAST_MODIFIED = Object.freeze({
   '/offers/contact': '2026-12-10',
   '/offers/privacy': '2026-12-14',
   '/offers/terms': '2026-12-14',
+  '/vidcompressor': '2026-12-24',
+  '/vidcompressor/privacy': '2026-12-24',
 });
 
 export const PAGE_SEO = Object.freeze({
@@ -115,8 +125,20 @@ export const PAGE_SEO = Object.freeze({
   about: Object.freeze({
     title: 'About | DevSaathi Labs',
     description:
-      'DevSaathi Labs is a technology company building ParisarLekhan and Studo for students and professionals to save time.',
+      'DevSaathi Labs is a technology company building ParisarLekhan, Studo, and VidCompressor for students and professionals.',
     path: '/about',
+  }),
+  vidcompressor: Object.freeze({
+    title: 'VidCompressor | Browser Video Compressor | DevSaathi Labs',
+    description:
+      'Compress 8-bit SDR videos locally in desktop Chromium using WebCodecs and Mediabunny. Your video files never leave your device.',
+    path: '/vidcompressor',
+  }),
+  vidcompressorPrivacy: Object.freeze({
+    title: 'VidCompressor Privacy | DevSaathi Labs',
+    description:
+      'Verified local-first privacy behavior of VidCompressor: browser-only WebCodecs processing in a Web Worker with zero uploads.',
+    path: '/vidcompressor/privacy',
   }),
   contact: Object.freeze({
     title: 'Contact | DevSaathi Labs',
