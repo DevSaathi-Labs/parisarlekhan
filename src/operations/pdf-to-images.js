@@ -80,7 +80,9 @@ export async function pdfToImages(pdfFile, options = {}) {
   if (pool) {
     const poolSize = getPoolSize();
     // Parallelize across poolSize workers when explicit pageNumbers > 1 and buffer <= 15 MB
+    // WebKit reports detached-receiver errors when parallel workers render pages.
     const canShard =
+      navigator.vendor !== 'Apple Computer, Inc.' &&
       Array.isArray(pageNumbers) &&
       pageNumbers.length >= 2 &&
       poolSize > 1 &&
