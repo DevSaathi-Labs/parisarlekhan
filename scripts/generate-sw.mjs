@@ -3,6 +3,11 @@ import path from 'node:path';
 
 const OUT_DIR = path.resolve('out');
 const PUBLIC_SW_PATH = path.resolve('public', 'sw.js');
+const KILL_SWITCH_SW = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+    .then(() => self.registration.unregister()));
+});`;
 
 async function buildServiceWorker() {
   if (fs.existsSync(PUBLIC_SW_PATH)) {

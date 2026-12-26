@@ -398,8 +398,9 @@ export function ScanWorkspace() {
 
           <div className={styles.settingsGrid}>
             <div className={styles.settingField}>
-              <label className={styles.label}>Scan Mode Filter:</label>
+              <label className={styles.label} htmlFor="scan-mode-filter">Scan Mode Filter:</label>
               <select
+                id="scan-mode-filter"
                 value={filterMode}
                 onChange={(e) => setFilterMode(e.target.value)}
                 className={styles.select}
@@ -411,8 +412,9 @@ export function ScanWorkspace() {
             </div>
 
             <div className={styles.settingField}>
-              <label className={styles.label}>Paper Size Preset:</label>
+              <label className={styles.label} htmlFor="scan-paper-size">Paper Size Preset:</label>
               <select
+                id="scan-paper-size"
                 value={pageSize}
                 onChange={(e) => setPageSize(e.target.value)}
                 className={styles.select}
@@ -424,8 +426,9 @@ export function ScanWorkspace() {
             </div>
 
             <div className={styles.settingField}>
-              <label className={styles.label}>Brightness ({brightness}):</label>
+              <label className={styles.label} htmlFor="scan-brightness">Brightness ({brightness}):</label>
               <input
+                id="scan-brightness"
                 type="range"
                 min="-50"
                 max="50"
@@ -436,8 +439,9 @@ export function ScanWorkspace() {
             </div>
 
             <div className={styles.settingField}>
-              <label className={styles.label}>Contrast ({contrast}):</label>
+              <label className={styles.label} htmlFor="scan-contrast">Contrast ({contrast}):</label>
               <input
+                id="scan-contrast"
                 type="range"
                 min="-50"
                 max="50"

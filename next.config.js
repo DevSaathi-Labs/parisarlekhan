@@ -1,4 +1,5 @@
 const { execSync } = require('node:child_process');
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
 
 function resolveBuildId() {
   const envBuildId =
@@ -22,8 +23,11 @@ function resolveBuildId() {
   }
 }
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+/** @type {(phase: string) => import('next').NextConfig} */
+module.exports = (phase) => ({
+  // Keep dev server cache isolated from `next build` (.next) so concurrent or
+  // sequential builds never invalidate running webpack server runtime chunks.
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
   output: 'export',
   reactStrictMode: true,
   poweredByHeader: false,
@@ -35,6 +39,4 @@ const nextConfig = {
           process.env.NEXT_DEPLOYMENT_ID || process.env.VERCEL_DEPLOYMENT_ID,
       }
     : {}),
-};
-
-module.exports = nextConfig;
+});

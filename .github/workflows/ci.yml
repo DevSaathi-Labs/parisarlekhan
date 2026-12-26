@@ -57,7 +57,6 @@ jobs:
 
       - name: Audit dependencies (fail on high/critical vulnerabilities)
         run: npm audit --audit-level=high
-
       - name: Run TypeScript typecheck
         run: npm run typecheck
 
@@ -76,6 +75,9 @@ jobs:
       - name: Install Playwright Chromium
         run: npx --no-install playwright-core install --with-deps chromium
 
+      - name: Generate benchmark test corpus
+        run: node scripts/generate-corpus.mjs
+
       - name: Run Lightweight Chromium Smoke Suite
         env:
           SMOKE_BROWSERS: chromium
@@ -88,3 +90,17 @@ jobs:
       - name: Publish timing table to Job Summary
         if: always() && hashFiles('CI_TIMINGS.md') != ''
         run: cat CI_TIMINGS.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment timing table on PR
+        if: github.event_name == 'pull_request' && hashFiles('CI_TIMINGS.md') != ''
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('CI_TIMINGS.md', 'utf8');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
