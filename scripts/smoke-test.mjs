@@ -238,9 +238,9 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
       acceptDownloads: true,
       ...(viewportOpts || {}),
     });
-    const page = await context.newPage();
 
     for (const slug of ALL_24_TOOLS) {
+      const page = await context.newPage();
       const consoleErrors = [];
       const pageErrors = [];
       const failedRequests = [];
@@ -320,6 +320,7 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
         page.off('pageerror', onPageError);
         page.off('requestfailed', onReqFailed);
         page.off('request', onRequest);
+        await page.close();
       }
     }
   } finally {
