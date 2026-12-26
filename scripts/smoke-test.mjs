@@ -58,8 +58,21 @@ const MIME_TYPES = {
 function startStaticServer() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
+      let cleanUrl;
+      try {
+        cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
+      } catch {
+        res.statusCode = 400;
+        res.end('Bad request');
+        return;
+      }
+      let filePath = path.resolve(OUT_DIR, `.${cleanUrl === '/' ? '/index.html' : cleanUrl}`);
+      const relativePath = path.relative(OUT_DIR, filePath);
+      if (relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+        res.statusCode = 404;
+        res.end('Not found');
+        return;
+      }
       if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
         const dirIndex = path.join(filePath, 'index.html');
         if (fs.existsSync(dirIndex)) filePath = dirIndex;
