@@ -97,6 +97,7 @@ export function CropWorkspace() {
           height: logicalHeight,
           pdfWidth: unscaledViewport.width,
           pdfHeight: unscaledViewport.height,
+          rotation: activePage.rotate || 0,
         };
         setViewportDims(nextDims);
 
@@ -155,6 +156,7 @@ export function CropWorkspace() {
         previewHeight: viewportDims.height,
         pdfWidth: viewportDims.pdfWidth,
         pdfHeight: viewportDims.pdfHeight,
+        rotation: viewportDims.rotation || 0,
       });
 
       return cropPdfPages(activeFile, {

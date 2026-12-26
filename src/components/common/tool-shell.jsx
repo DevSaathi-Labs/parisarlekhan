@@ -76,7 +76,6 @@ export function ToolShell({ tool, children }) {
               className={styles.reportIssueLink}
               title="Report an issue or unexpected behavior with this tool"
             >
-              <Icon name="alert-circle" size={14} />
               <span>Report Issue</span>
             </a>
           </div>
@@ -87,9 +86,6 @@ export function ToolShell({ tool, children }) {
       <section className={styles.workspace} aria-label={`${tool.name} Workspace`}>
         {!isAvailable ? (
           <div className={styles.unavailableNotice} role="region" aria-label={`${tool.name} — Under development`}>
-            <div className={styles.noticeIcon}>
-              <Icon name="alert-circle" size={32} />
-            </div>
             <div className={styles.noticeContent}>
               <h2 className={styles.noticeTitle}>Under development</h2>
               <p className={styles.noticeText}>

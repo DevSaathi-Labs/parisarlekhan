@@ -9,10 +9,10 @@
 }
 
 .headerContainer {
-  max-width: 1220px;
+  max-width: var(--ds-container-max, 1240px);
   height: 100%;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 var(--ds-gutter, 16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -150,19 +150,69 @@
   outline-offset: 2px;
 }
 
+.headerStudo {
+  border-bottom: none;
+}
+
+.studoHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--ds-border-subtle);
+}
+
+.regionContextLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  background-color: var(--ds-surface-blue);
+  color: var(--ds-accent-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.regionContextLink:hover {
+  opacity: 0.88;
+}
+
+.parentLabLink {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.parentLabLink:hover {
+  color: var(--ds-text-primary);
+}
+
+.regionContextLink:focus-visible,
+.parentLabLink:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* Mobile Controls */
 .mobileControls {
   display: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .mobileMenuToggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--ds-surface);
   border: 1px solid var(--ds-border);
   color: var(--ds-text-primary);
@@ -173,7 +223,7 @@
 }
 
 .mobileMenuToggle:hover {
-  background-color: var(--ds-surface-soft);
+  background-color: var(--ds-primary-subtle);
   border-color: var(--ds-control-outline);
 }
 
@@ -228,7 +278,7 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: 8px;
     margin: 0;
     padding: 0;
   }
@@ -246,7 +296,7 @@
   }
 
   .mobileNavLink:hover {
-    background-color: var(--ds-surface-soft);
+    background-color: var(--ds-primary-subtle);
     color: var(--ds-text-primary);
   }
 
@@ -298,6 +348,7 @@
   .navLink,
   .navLink::after,
   .navPrimaryCta,
+  .parentLabLink,
   .mobileMenu {
     transition: none;
     animation: none;

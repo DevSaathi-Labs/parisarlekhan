@@ -65,6 +65,9 @@ export async function pdfToImages(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('A valid PDF file is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Conversion was cancelled.');
+  }
 
   const boundedScale = Math.min(Math.max(scale, 1.0), 3.0);
   const baseName = sanitizeFilename(pdfFile.name).replace(/\.pdf$/i, '');
@@ -93,10 +96,14 @@ export async function pdfToImages(pdfFile, options = {}) {
       let completedPages = 0;
       const totalPages = pageNumbers.length;
 
+      const shardBuffers = buckets.map((_, idx) =>
+        idx === buckets.length - 1 ? buffer : buffer.slice(0)
+      );
+
       const shardResults = await measureAsync('pdf-to-images', 'process', () =>
         Promise.all(
           buckets.map((bucketPages, idx) => {
-            const shardBuf = idx === 0 ? buffer : buffer.slice(0);
+            const shardBuf = shardBuffers[idx];
             return pool.run(
               'render-pdf-to-images',
               { buffer: shardBuf, options: { format, scale: boundedScale, quality, pageNumbers: bucketPages, skipZip: true }, baseName },

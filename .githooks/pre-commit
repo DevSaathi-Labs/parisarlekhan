@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+set -eu
+
+if command -v gitleaks >/dev/null 2>&1; then
+  exec gitleaks protect --staged --no-banner
+fi
+
+# Fallback staged-diff regex secret scan when gitleaks is not installed locally
+STAGED_DIFF="$(git diff --cached -U0 -- . ':(exclude)SECURITY_FINDINGS.md')"
+if [ -n "$STAGED_DIFF" ]; then
+  if printf '%s\n' "$STAGED_DIFF" | grep -E -q '(AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|sb_secret_[A-Za-z0-9_-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{20,}|xoxb-[0-9A-Za-z-]+)'; then
+    echo "ERROR: Potential secret detected in staged changes. Commit aborted." >&2
+    exit 1
+  fi
+fi

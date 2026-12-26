@@ -3,6 +3,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -17,6 +18,9 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
   if (!file) throw AppError.validation('Source PDF file is required.');
   if (!Array.isArray(newPageOrder) || newPageOrder.length === 0) {
     throw AppError.validation('The document must contain at least one page. Cannot delete all pages.');
+  }
+  if (signal?.aborted) {
+    throw AppError.cancellation('Organize operation was cancelled.');
   }
 
   logger.debug('organize', 'Starting page reorganization', {
@@ -40,7 +44,7 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, degrees } = await import('pdf-lib');
+  const { PDFDocument, degrees } = await retryImport(() => import('pdf-lib'), 3);
   let sourceDoc;
   try {
     sourceDoc = await measureAsync('organize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
@@ -55,7 +59,7 @@ export async function organizePdfPages(file, newPageOrder, options = {}) {
 
   const totalPages = sourceDoc.getPageCount();
   const zeroBasedIndices = newPageOrder.map((pageNum) => {
-    if (typeof pageNum !== 'number' || isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
+    if (typeof pageNum !== 'number' || !Number.isInteger(pageNum) || pageNum < 1 || pageNum > totalPages) {
       throw AppError.validation(
         `Invalid page reference "${pageNum}". Valid page numbers range from 1 to ${totalPages}.`
       );

@@ -3,6 +3,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -26,6 +27,9 @@ export async function resizePdfPages(pdfFile, options = {}) {
   } = options;
 
   if (!pdfFile) throw AppError.validation('Source PDF is required.');
+  if (signal?.aborted) {
+    throw AppError.cancellation('Resize operation was cancelled.');
+  }
 
   const preset = RESIZE_PRESETS[targetPreset] || RESIZE_PRESETS.A4;
   let targetW = preset.width;
@@ -57,8 +61,17 @@ export async function resizePdfPages(pdfFile, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument } = await import('pdf-lib');
-  const sourceDoc = await measureAsync('resize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
+  let sourceDoc;
+  try {
+    sourceDoc = await measureAsync('resize-pdf', 'parse', () => PDFDocument.load(buffer, LOAD_OPTIONS));
+  } catch (err) {
+    const msg = (err && err.message) || '';
+    if (msg.includes('encrypt') || msg.includes('password')) {
+      throw AppError.unsupported('Password-protected PDFs cannot be resized.');
+    }
+    throw AppError.processing('Corrupted PDF structure.', 'ERR_LOAD_PDF', err);
+  }
   buffer = null;
   const pages = sourceDoc.getPages();
   const totalPages = pages.length;

@@ -3,6 +3,14 @@
  * Contains product metadata, canonical placeholders, navigation links, and pilot feedback destinations.
  */
 
+import {
+  COMPANY_FACTS,
+  IS_PREVIEW_DEPLOYMENT,
+  SITE_URL,
+  buildCanonicalUrl,
+  serializeJsonLd,
+} from '@/lib/seo.js';
+
 const envBetaFeedbackUrl =
   typeof process !== 'undefined' && process.env && process.env.NEXT_PUBLIC_BETA_FEEDBACK_URL !== undefined
     ? process.env.NEXT_PUBLIC_BETA_FEEDBACK_URL
@@ -20,18 +28,16 @@ const rawPilotFeedbackUrl =
     ? envPilotFeedbackUrl
     : 'https://forms.gle/YDdbKAoACJeVnjWbA';
 
-const rawSupportEmail =
-  typeof process !== 'undefined' && process.env && process.env.NEXT_PUBLIC_SUPPORT_EMAIL !== undefined
-    ? process.env.NEXT_PUBLIC_SUPPORT_EMAIL
-    : 'feedback.devsaathilabs@gmail.com';
+const rawSupportEmail = COMPANY_FACTS.contactEmail;
 
 export const SITE_CONFIG = Object.freeze({
   name: 'ParisarLekhan',
+  companyName: COMPANY_FACTS.name,
   slug: 'parisar-lekhan',
   version: '0.1.0',
-  tagline: 'Browser-first, private PDF utilities',
-  description: 'Fast, trustworthy, browser-first PDF and document utility platform. All operations execute directly in your browser.',
-  canonicalUrl: 'https://devsaathilabs.com',
+  tagline: COMPANY_FACTS.tagline,
+  description: COMPANY_FACTS.officialDescription,
+  canonicalUrl: SITE_URL,
   feedbackUrl: '/feedback',
   pilotFeedbackUrl: rawPilotFeedbackUrl,
   betaFeedbackUrl: rawPilotFeedbackUrl,
@@ -59,18 +65,23 @@ export function buildPageMetadata({
   title,
   description,
   path = '/',
-  ogImage = '/og-image.jpg',
+  ogImage = COMPANY_FACTS.ogImage,
   robots,
 }) {
   const normalizedPath = path === '/' ? '' : path.startsWith('/') ? path : `/${path}`;
-  const fullUrl = `${SITE_CONFIG.canonicalUrl}${normalizedPath}`;
-  const imageUrl = ogImage.startsWith('http') ? ogImage : `${SITE_CONFIG.canonicalUrl}${ogImage}`;
-  const fullOgTitle = normalizedPath === '' ? title : `${title} | DevSaathi Labs`;
+  const fullUrl = buildCanonicalUrl(path);
+  const imageUrl = ogImage.startsWith('http') ? ogImage : buildCanonicalUrl(ogImage);
+  const hasBrandSuffix = title.includes(COMPANY_FACTS.name);
+  const fullOgTitle =
+    normalizedPath === '' || hasBrandSuffix ? title : `${title} | ${COMPANY_FACTS.name}`;
+  const effectiveRobots = IS_PREVIEW_DEPLOYMENT
+    ? { index: false, follow: false }
+    : robots;
 
   return {
     title,
     description,
-    ...(robots ? { robots } : {}),
+    ...(effectiveRobots ? { robots: effectiveRobots } : {}),
     alternates: {
       canonical: fullUrl,
     },
@@ -78,7 +89,7 @@ export function buildPageMetadata({
       title: fullOgTitle,
       description,
       url: fullUrl,
-      siteName: 'DevSaathi Labs',
+      siteName: COMPANY_FACTS.name,
       locale: 'en_US',
       type: 'website',
       images: [
@@ -99,18 +110,4 @@ export function buildPageMetadata({
   };
 }
 
-/**
- * Serializes JSON-LD payloads safely for inline <script type="application/ld+json">
- * by escaping HTML-significant characters so strings cannot break out of the script tag.
- *
- * @param {unknown} payload
- * @returns {string}
- */
-export function serializeJsonLd(payload) {
-  return JSON.stringify(payload)
-    .replace(/</g, '\\u003c')
-    .replace(/>/g, '\\u003e')
-    .replace(/&/g, '\\u0026')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
-}
+export { serializeJsonLd };

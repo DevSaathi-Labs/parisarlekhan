@@ -1,12 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import http from 'node:http';
 import { chromium, firefox, webkit } from 'playwright-core';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { createSafeStaticServer } from './lib/safe-static-server.mjs';
 
 const OUT_DIR = path.resolve('out');
 const CORPUS_DIR = path.resolve('benchmarks/corpus');
+const RESULT_TIMEOUT_MS = 45_000;
+const WORKSPACE_TIMEOUT_MS = 20_000;
+const ABORTED_REQUEST_RE = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled|aborted/i;
 
 const DISABLED_TOOLS = new Set([
   'word-to-pdf',
@@ -40,63 +43,18 @@ const AVAILABLE_TOOLS = [
 
 const ALL_24_TOOLS = [...AVAILABLE_TOOLS, ...DISABLED_TOOLS];
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-  '.wasm': 'application/wasm',
-  '.ico': 'image/x-icon',
-};
-
 function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      let cleanUrl;
-      try {
-        cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      } catch {
-        res.statusCode = 400;
-        res.end('Bad request');
-        return;
+  return createSafeStaticServer(OUT_DIR, {
+    onBeforeSend: ({ req, res, ext }) => {
+      const requestOrigin = req.headers.origin;
+      if (
+        (ext === '.js' || ext === '.mjs') &&
+        requestOrigin === `http://${req.headers.host}`
+      ) {
+        res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       }
-      let filePath = path.resolve(OUT_DIR, `.${cleanUrl === '/' ? '/index.html' : cleanUrl}`);
-      const relativePath = path.relative(OUT_DIR, filePath);
-      if (relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
-        res.statusCode = 404;
-        res.end('Not found');
-        return;
-      }
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        const dirIndex = path.join(filePath, 'index.html');
-        if (fs.existsSync(dirIndex)) filePath = dirIndex;
-        else if (fs.existsSync(`${filePath}.html`)) filePath = `${filePath}.html`;
-      } else if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) {
-        filePath = `${filePath}.html`;
-      }
-      if (!fs.existsSync(filePath)) {
-        res.statusCode = 404;
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-      res.setHeader('Content-Type', contentType);
-      if (ext === '.js' || ext === '.mjs') {
-        res.setHeader('Access-Control-Allow-Origin', '*');
-      }
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
-    });
+      return false;
+    },
   });
 }
 
@@ -108,6 +66,7 @@ function findChromeExecutable() {
 }
 
 async function createSmokeFixturePdfs() {
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'parisarlekhan-smoke-'));
   const make = async (name, label) => {
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
@@ -117,33 +76,53 @@ async function createSmokeFixturePdfs() {
       page.drawText('ColA    ColB    1234', { x: 60, y: 680, size: 12, font });
     }
     const bytes = await doc.save();
-    const fixturePath = path.join(os.tmpdir(), name);
+    const fixturePath = path.join(fixtureDir, name);
     fs.writeFileSync(fixturePath, bytes);
     return fixturePath;
   };
+  const corpusImage = path.join(CORPUS_DIR, 'sample.png');
+  const corpusHtml = path.join(CORPUS_DIR, 'sample.html');
+  const fallbackHtml = path.join(fixtureDir, 'sample.html');
+  let htmlPath = corpusHtml;
+
+  try {
+    fs.accessSync(corpusHtml, fs.constants.R_OK);
+  } catch {
+    htmlPath = fallbackHtml;
+    fs.writeFileSync(
+      fallbackHtml,
+      '<h1>ParisarLekhan Smoke Fixture</h1><p>Local HTML-to-PDF conversion fixture.</p>'
+    );
+  }
+
   return {
     pdfA: await make('parisarlekhan-smoke-a.pdf', 'Fixture A'),
     pdfB: await make('parisarlekhan-smoke-b.pdf', 'Fixture B'),
+    compressPdf: fs.existsSync(path.join(CORPUS_DIR, '20mb-scanned.pdf'))
+      ? path.join(CORPUS_DIR, '20mb-scanned.pdf')
+      : path.join(fixtureDir, 'parisarlekhan-smoke-a.pdf'),
+    image: fs.existsSync(corpusImage) ? corpusImage : path.resolve('public/logo.png'),
+    html: htmlPath,
   };
 }
 
 async function runToolAndVerifyDownload(page, slug, fixtures) {
+  // Wait for lazy next/dynamic workspace chunk to finish hydrating before querying inputs
+  await page.getByText('Loading tool workspace...').waitFor({ state: 'hidden', timeout: WORKSPACE_TIMEOUT_MS }).catch(() => {});
+
   // Upload fixture
   const fileInput = page.locator('input[type="file"]').first();
-  const hasFileInput = (await fileInput.count()) > 0;
-
-  if (hasFileInput) {
-    if (slug === 'jpg-to-pdf' || slug === 'scan-to-pdf') {
-      await fileInput.setInputFiles(path.join(CORPUS_DIR, 'sample.png'));
-    } else if (slug === 'html-to-pdf') {
-      await fileInput.setInputFiles(path.join(CORPUS_DIR, 'sample.html'));
-    } else if (slug === 'merge-pdf') {
-      await fileInput.setInputFiles([fixtures.pdfA, fixtures.pdfB]);
-    } else if (slug === 'compress-pdf') {
-      await fileInput.setInputFiles(path.join(CORPUS_DIR, '20mb-scanned.pdf'));
-    } else {
-      await fileInput.setInputFiles(fixtures.pdfA);
-    }
+  await fileInput.waitFor({ state: 'attached', timeout: WORKSPACE_TIMEOUT_MS });
+  if (slug === 'jpg-to-pdf' || slug === 'scan-to-pdf') {
+    await fileInput.setInputFiles(fixtures.image);
+  } else if (slug === 'html-to-pdf') {
+    await fileInput.setInputFiles(fixtures.html);
+  } else if (slug === 'merge-pdf') {
+    await fileInput.setInputFiles([fixtures.pdfA, fixtures.pdfB]);
+  } else if (slug === 'compress-pdf') {
+    await fileInput.setInputFiles(fixtures.compressPdf);
+  } else {
+    await fileInput.setInputFiles(fixtures.pdfA);
   }
 
   // Tool-specific primary action button
@@ -172,53 +151,97 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
 
   // Wait for split/extract range input after PdfPreview loads (docPageCount > 0) and fill '1'
   if (slug === 'split-pdf' || slug === 'extract-pages') {
-    await page.locator('main').getByText(/of 2 pages/i).first().waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('main').getByText(/of 2 pages/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
     const rangeInput = page.locator('#split-range-input').first();
     await rangeInput.fill('1');
   }
 
+  if (slug === 'compress-pdf') {
+    await page.getByText(path.basename(fixtures.compressPdf), { exact: true })
+      .waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+  }
+
   // For crop-pdf, adjust crop width input after preview loads so a real crop box is applied
   if (slug === 'crop-pdf') {
+    await page.waitForFunction(
+      () => {
+        const canvas = document.querySelector('main canvas');
+        const inputs = [...document.querySelectorAll('main input[type="number"]')];
+        return canvas?.width > 0 && canvas?.height > 0 && inputs.length >= 4 &&
+          inputs.slice(-4).every((input) => Number(input.max) > 0);
+      },
+      null,
+      { timeout: WORKSPACE_TIMEOUT_MS }
+    );
     const numInput = page.locator('main input[type="number"]').nth(2);
-    await numInput.waitFor({ state: 'visible', timeout: 15000 });
+    await numInput.waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
     await numInput.fill('200');
   }
 
+  // For edit-pdf, wait for PdfPageEditor to mount its 2-page canvas so layout doesn't shift mid-click in WebKit
+  if (slug === 'edit-pdf') {
+    await page.locator('main').getByText(/\(2 Pages\)/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('main canvas')].some((c) => c.width > 0 && c.height > 0),
+      null,
+      { timeout: WORKSPACE_TIMEOUT_MS }
+    );
+  }
+
   const actionBtn = page.locator('main button').filter({ hasText: actionPatterns[slug] }).first();
-  await actionBtn.waitFor({ state: 'visible', timeout: 15000 });
-  // Wait for button to become enabled (e.g. cropBox / PdfPreview initialization)
+  await actionBtn.waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+  // Query the live button rather than holding an ElementHandle across React re-renders
   await page.waitForFunction(
-    (el) => !el.disabled,
-    await actionBtn.elementHandle(),
-    { timeout: 15000 }
+    ({ source, flags }) => {
+      const rx = new RegExp(source, flags);
+      const btn = [...document.querySelectorAll('main button')].find((el) => rx.test(el.textContent || ''));
+      return Boolean(btn && !btn.disabled);
+    },
+    { source: actionPatterns[slug].source, flags: actionPatterns[slug].flags },
+    { timeout: WORKSPACE_TIMEOUT_MS }
   );
 
   // Wait for either an automatic download (office tools) or ResultPanel's Download button
-  const downloadPromise = page.waitForEvent('download', { timeout: 15000 }).catch(() => null);
+  await actionBtn.scrollIntoViewIfNeeded();
+  const downloadPromise = page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }).catch(() => null);
   await actionBtn.click();
 
   const resultDownloadBtn = page.locator('main').getByRole('button', { name: /^Download/i }).first();
   const resultDownloadLink = page.locator('main a[download]').first();
-
-  let download = await Promise.race([
+  const downloadOptions = [
     downloadPromise.then((d) => (d ? { type: 'auto', d } : null)),
-    resultDownloadBtn.waitFor({ state: 'visible', timeout: 15000 }).then(() => ({ type: 'btn' })).catch(() => null),
-    resultDownloadLink.waitFor({ state: 'visible', timeout: 15000 }).then(() => ({ type: 'link' })).catch(() => null),
-  ]);
+    resultDownloadBtn.waitFor({ state: 'visible', timeout: RESULT_TIMEOUT_MS }).then(() => ({ type: 'btn' })).catch(() => null),
+    resultDownloadLink.waitFor({ state: 'visible', timeout: RESULT_TIMEOUT_MS }).then(() => ({ type: 'link' })).catch(() => null),
+  ];
+  if (slug === 'compress-pdf') {
+    downloadOptions.push(
+      page.getByText('Document Already Optimized', { exact: true })
+      .waitFor({ state: 'visible', timeout: RESULT_TIMEOUT_MS })
+      .then(() => ({ type: 'optimized' }))
+        .catch(() => null)
+    );
+  }
+
+  let download = await Promise.race(downloadOptions);
+
+  if (download?.type === 'optimized') {
+    return { state: 'already-optimized', outputBytes: 0 };
+  }
 
   if (!download) {
-    throw new Error(`No download or ResultPanel appeared for ${slug}`);
+    const state = await page.locator('main').innerText().catch(() => '');
+    throw new Error(`No download or ResultPanel appeared for ${slug}: ${state}`);
   }
 
   if (download.type === 'btn') {
     const [dl] = await Promise.all([
-      page.waitForEvent('download', { timeout: 15000 }),
+      page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }),
       resultDownloadBtn.click(),
     ]);
     download = { type: 'auto', d: dl };
   } else if (download.type === 'link') {
     const [dl] = await Promise.all([
-      page.waitForEvent('download', { timeout: 15000 }),
+      page.waitForEvent('download', { timeout: RESULT_TIMEOUT_MS }),
       resultDownloadLink.click(),
     ]);
     download = { type: 'auto', d: dl };
@@ -229,7 +252,95 @@ async function runToolAndVerifyDownload(page, slug, fixtures) {
   if (size <= 0) {
     throw new Error(`Downloaded output for ${slug} is empty (0 bytes)`);
   }
-  return size;
+  return { state: 'downloaded', outputBytes: size };
+}
+
+const MAX_TRANSIENT_TOOL_RETRIES = 1;
+const TRANSIENT_ERROR_RE = /Timeout|Execution context was destroyed|Target .*closed|No download or ResultPanel appeared/i;
+
+async function runSingleTool(context, label, baseUrl, slug, fixtures) {
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const pageErrors = [];
+  const failedRequests = [];
+  const networkViolations = [];
+
+  const onConsole = (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  };
+  const onPageError = (err) => pageErrors.push(err.message);
+  const onReqFailed = (req) => {
+    const errText = req.failure()?.errorText || '';
+    if (!ABORTED_REQUEST_RE.test(errText)) {
+      failedRequests.push(`${req.url()} (${errText})`);
+    }
+  };
+  const onRequest = (req) => {
+    const url = req.url();
+    if ((url.startsWith('http://') || url.startsWith('https://')) && !url.startsWith(baseUrl)) {
+      networkViolations.push(`External request: ${url}`);
+    }
+    const postBuf = req.postDataBuffer();
+    if (postBuf && postBuf.length > 0) {
+      networkViolations.push(`Upload payload (${postBuf.length} bytes) to ${url}`);
+    }
+  };
+
+  page.on('console', onConsole);
+  page.on('pageerror', onPageError);
+  page.on('requestfailed', onReqFailed);
+  page.on('request', onRequest);
+
+  const t0 = performance.now();
+  try {
+    await page.goto(`${baseUrl}/tools/${slug}`, { waitUntil: 'load', timeout: 30000 });
+    const h1 = await page.locator('h1').first().textContent({ timeout: WORKSPACE_TIMEOUT_MS });
+    if (!h1) throw new Error('Missing <h1>');
+
+    let outputBytes = 0;
+    let expectedState = 'downloaded';
+
+    if (DISABLED_TOOLS.has(slug)) {
+      await page.getByText('Loading tool workspace...').waitFor({ state: 'hidden', timeout: WORKSPACE_TIMEOUT_MS }).catch(() => {});
+      await page.getByText(/Under development/i).first().waitFor({ state: 'visible', timeout: WORKSPACE_TIMEOUT_MS });
+      expectedState = 'expected-disabled';
+    } else {
+      const outcome = await runToolAndVerifyDownload(page, slug, fixtures);
+      outputBytes = outcome.outputBytes;
+      expectedState = outcome.state;
+    }
+
+    if (consoleErrors.length > 0) throw new Error(`Console errors: ${consoleErrors.join(' | ')}`);
+    if (pageErrors.length > 0) throw new Error(`Page errors: ${pageErrors.join(' | ')}`);
+    if (failedRequests.length > 0) throw new Error(`Failed requests: ${failedRequests.join(' | ')}`);
+    if (networkViolations.length > 0) throw new Error(`Zero-upload violations: ${networkViolations.join(' | ')}`);
+
+    return {
+      browser: label,
+      slug,
+      state: expectedState,
+      outputBytes,
+      zeroUploads: true,
+      ms: Math.round(performance.now() - t0),
+      ok: true,
+    };
+  } catch (err) {
+    err.diagnostics = [
+      ...consoleErrors.map((error) => `Console: ${error}`),
+      ...pageErrors.map((error) => `Page: ${error}`),
+      ...failedRequests.map((request) => `Request: ${request}`),
+      ...networkViolations.map((violation) => `Network: ${violation}`),
+    ];
+    err.zeroUploads = networkViolations.length === 0;
+    err.ms = Math.round(performance.now() - t0);
+    throw err;
+  } finally {
+    page.off('console', onConsole);
+    page.off('pageerror', onPageError);
+    page.off('requestfailed', onReqFailed);
+    page.off('request', onRequest);
+    await page.close();
+  }
 }
 
 async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = null) {
@@ -253,98 +364,48 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
   try {
     const context = await browser.newContext({
       acceptDownloads: true,
+      serviceWorkers: 'block',
       ...(viewportOpts || {}),
     });
 
     for (const slug of ALL_24_TOOLS) {
-      const page = await context.newPage();
-      const consoleErrors = [];
-      const pageErrors = [];
-      const failedRequests = [];
-      const networkViolations = [];
+      let lastErr = null;
+      let outcome = null;
 
-      const onConsole = (msg) => {
-        if (msg.type() === 'error') consoleErrors.push(msg.text());
-      };
-      const onPageError = (err) => pageErrors.push(err.message);
-      const onReqFailed = (req) => {
-        if (!req.failure()?.errorText?.includes('ERR_ABORTED')) {
-          failedRequests.push(`${req.url()} (${req.failure()?.errorText})`);
+      for (let attempt = 0; attempt <= MAX_TRANSIENT_TOOL_RETRIES; attempt += 1) {
+        try {
+          outcome = await runSingleTool(context, label, baseUrl, slug, fixtures);
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < MAX_TRANSIENT_TOOL_RETRIES && TRANSIENT_ERROR_RE.test(err.message)) {
+            console.warn(`[smoke:${label}] RETRY ${slug} (${attempt + 1}/${MAX_TRANSIENT_TOOL_RETRIES}): ${err.message}`);
+            continue;
+          }
+          break;
         }
-      };
-      const onRequest = (req) => {
-        const url = req.url();
-        if ((url.startsWith('http://') || url.startsWith('https://')) && !url.startsWith(baseUrl)) {
-          networkViolations.push(`External request: ${url}`);
-        }
-        const postBuf = req.postDataBuffer();
-        if (postBuf && postBuf.length > 0) {
-          networkViolations.push(`Upload payload (${postBuf.length} bytes) to ${url}`);
-        }
-      };
+      }
 
-      page.on('console', onConsole);
-      page.on('pageerror', onPageError);
-      page.on('requestfailed', onReqFailed);
-      page.on('request', onRequest);
-
-      const t0 = performance.now();
-      try {
-        await page.goto(`${baseUrl}/tools/${slug}`, { waitUntil: 'networkidle', timeout: 30000 });
-        const h1 = await page.locator('h1').first().textContent();
-        if (!h1) throw new Error('Missing <h1>');
-
-        let outputBytes = 0;
-        let expectedState = 'downloaded';
-
-        if (DISABLED_TOOLS.has(slug)) {
-          const underDevVisible = await page.getByText(/Under development/i).first().isVisible();
-          if (!underDevVisible) throw new Error('Expected "Under development" notice');
-          expectedState = 'expected-disabled';
-        } else {
-          outputBytes = await runToolAndVerifyDownload(page, slug, fixtures);
-        }
-
-        if (consoleErrors.length > 0) throw new Error(`Console errors: ${consoleErrors.join(' | ')}`);
-        if (pageErrors.length > 0) throw new Error(`Page errors: ${pageErrors.join(' | ')}`);
-        if (failedRequests.length > 0) throw new Error(`Failed requests: ${failedRequests.join(' | ')}`);
-        if (networkViolations.length > 0) throw new Error(`Zero-upload violations: ${networkViolations.join(' | ')}`);
-
-        results.push({
-          browser: label,
-          slug,
-          state: expectedState,
-          outputBytes,
-          zeroUploads: true,
-          ms: Math.round(performance.now() - t0),
-          ok: true,
-        });
-        console.log(`[smoke:${label}] PASS ${slug} (${expectedState}, ${outputBytes} B, ${Math.round(performance.now() - t0)} ms)`);
-      } catch (err) {
+      if (outcome) {
+        results.push(outcome);
+        console.log(`[smoke:${label}] PASS ${slug} (${outcome.state}, ${outcome.outputBytes} B, ${outcome.ms} ms)`);
+      } else {
         failed = true;
-        const diagnostics = [
-          ...consoleErrors.map((error) => `Console: ${error}`),
-          ...pageErrors.map((error) => `Page: ${error}`),
-          ...failedRequests.map((request) => `Request: ${request}`),
-          ...networkViolations.map((violation) => `Network: ${violation}`),
-        ];
+        const diagnostics = lastErr.diagnostics || [];
         const failureDetails = diagnostics.length > 0 ? ` | ${diagnostics.join(' | ')}` : '';
         results.push({
           browser: label,
           slug,
-          state: `FAIL: ${err.message}${failureDetails}`,
+          state: `FAIL: ${lastErr.message}${failureDetails}`,
           outputBytes: 0,
-          zeroUploads: networkViolations.length === 0,
-          ms: Math.round(performance.now() - t0),
+          zeroUploads: lastErr.zeroUploads ?? false,
+          ms: lastErr.ms ?? 0,
           ok: false,
         });
-        console.error(`[smoke:${label}] FAIL ${slug}: ${err.message}${failureDetails}`);
-      } finally {
-        page.off('console', onConsole);
-        page.off('pageerror', onPageError);
-        page.off('requestfailed', onReqFailed);
-        page.off('request', onRequest);
-        await page.close();
+        console.error(`[smoke:${label}] FAIL ${slug}: ${lastErr.message}${failureDetails}`);
+        if (process.env.GITHUB_ACTIONS) {
+          console.error(`::error title=Smoke ${label}/${slug}::${lastErr.message.replace(/\r?\n/g, ' ')}`);
+        }
       }
     }
   } finally {

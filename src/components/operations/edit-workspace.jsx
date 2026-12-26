@@ -144,7 +144,9 @@ export function EditWorkspace() {
         onReset={() => {
           runner.reset();
           setFiles([]);
+          setDocPageCount(0);
           setActivePageNum(1);
+          setRangeInput('');
         }}
       />
     );

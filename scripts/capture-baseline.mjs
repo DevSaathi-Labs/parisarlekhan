@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
 import zlib from 'node:zlib';
 import lighthouse from 'lighthouse';
 import { chromium } from 'playwright-core';
+import { createSafeStaticServer } from './lib/safe-static-server.mjs';
 
 const OUT_DIR = path.resolve('out');
 
@@ -41,43 +41,27 @@ function findChromeExecutable() {
 }
 
 function startStaticServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        const dirIndex = path.join(filePath, 'index.html');
-        if (fs.existsSync(dirIndex)) filePath = dirIndex;
-        else if (fs.existsSync(`${filePath}.html`)) filePath = `${filePath}.html`;
-      } else if (!fs.existsSync(filePath) && fs.existsSync(`${filePath}.html`)) {
-        filePath = `${filePath}.html`;
-      }
-      if (!fs.existsSync(filePath)) {
-        res.statusCode = 404;
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+  return createSafeStaticServer(OUT_DIR, {
+    onBeforeSend: async ({ req, res, ext, fh }) => {
+      const cleanUrl = (req.url || '/').split('?')[0];
       if (cleanUrl.startsWith('/_next/static/') || cleanUrl.startsWith('/workers/') || cleanUrl.startsWith('/fonts/')) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       }
-      const data = fs.readFileSync(filePath);
+      const data = await fh.readFile();
       const enc = String(req.headers['accept-encoding'] || '');
       if (COMPRESSIBLE.has(ext) && enc.includes('br')) {
         res.setHeader('Content-Encoding', 'br');
         res.end(zlib.brotliCompressSync(data));
-      } else if (COMPRESSIBLE.has(ext) && enc.includes('gzip')) {
+        return true;
+      }
+      if (COMPRESSIBLE.has(ext) && enc.includes('gzip')) {
         res.setHeader('Content-Encoding', 'gzip');
         res.end(zlib.gzipSync(data));
-      } else {
-        res.end(data);
+        return true;
       }
-    });
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      resolve({ server, baseUrl: `http://127.0.0.1:${port}` });
-    });
+      res.end(data);
+      return true;
+    },
   });
 }
 

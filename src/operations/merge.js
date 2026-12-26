@@ -5,6 +5,7 @@
  */
 
 import { LIMITS } from '@/config/limits.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
@@ -29,6 +30,25 @@ export async function mergePdfDocuments(files, options = {}) {
 
   if (files.length > LIMITS.MAX_MERGE_FILE_COUNT) {
     throw AppError.validation(`Cannot merge more than ${LIMITS.MAX_MERGE_FILE_COUNT} files at once.`);
+  }
+
+  let totalBytes = 0;
+  for (const file of files) {
+    if (!file || typeof file.arrayBuffer !== 'function') {
+      throw AppError.validation('All inputs must be valid PDF files.');
+    }
+    if (file.size === 0) {
+      throw AppError.validation(`"${file.name || 'File'}" is empty (0 bytes).`);
+    }
+    if (file.size > LIMITS.MAX_FILE_SIZE_BYTES) {
+      const maxMb = Math.round(LIMITS.MAX_FILE_SIZE_BYTES / (1024 * 1024));
+      throw AppError.validation(`"${file.name}" exceeds the per-file size limit of ${maxMb} MB.`);
+    }
+    totalBytes += file.size;
+  }
+  if (totalBytes > LIMITS.MAX_TOTAL_BATCH_BYTES) {
+    const maxBatchMb = Math.round(LIMITS.MAX_TOTAL_BATCH_BYTES / (1024 * 1024));
+    throw AppError.validation(`Combined input size exceeds the batch limit of ${maxBatchMb} MB.`);
   }
 
   if (signal?.aborted) {
@@ -80,7 +100,7 @@ export async function mergePdfDocuments(files, options = {}) {
   }
 
   // Fallback for Node/Vitest (no Web Worker)
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
 
   const sourceDocs = await Promise.all(
     buffers.map(async (buffer, i) => {

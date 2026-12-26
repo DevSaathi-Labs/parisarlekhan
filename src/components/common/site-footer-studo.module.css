@@ -1,0 +1,90 @@
+.studoFooter {
+  background-color: var(--ds-bg);
+  color: var(--ds-text-primary);
+  padding: 2.25rem 0;
+  margin-top: auto;
+}
+
+.container {
+  max-width: var(--ds-container-max, 1240px);
+  width: 100%;
+  margin: 0 auto;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+}
+
+.identityBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.copyright {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  line-height: 1.5;
+}
+
+.statement {
+  margin: 0;
+  max-width: 560px;
+  font-size: 0.78rem;
+  color: var(--ds-text-secondary);
+  line-height: 1.5;
+}
+
+.linksNav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.footerLink {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ds-text-secondary);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.footerLink:hover {
+  color: var(--ds-text-primary);
+}
+
+.footerLinkActive {
+  color: var(--ds-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.footerLink:focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (max-width: 639px) {
+  .container {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .linksNav {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footerLink {
+    transition: none;
+  }
+}

@@ -46,7 +46,8 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
       title: 'PDF to PowerPoint (PPTX)',
       extension: '.pptx',
       mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      disclosure: 'Each PDF page is converted into an editable PowerPoint slide with reconstructed title and content shapes. We never generate fake screenshot-based slides.',
+      disclosure:
+        'Fast mode creates native editable PowerPoint text boxes from extracted content. Best layout mode places a rendered page image as the slide background with editable text overlays on top; background graphics are not individually element-editable.',
       actionLabel: 'Convert to PowerPoint (.pptx)',
       converter: convertPdfToPowerPoint,
     },

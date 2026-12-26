@@ -355,6 +355,7 @@ export function OrganizeWorkspace() {
                 onDragStart={(e) => handleDragStart(e, idx)}
                 onDragOver={handleDragOver}
                 onDrop={(e) => handleDrop(e, idx)}
+                onDragEnd={() => setDraggedIdx(null)}
                 style={{
                   opacity: draggedIdx === idx ? 0.4 : 1,
                   cursor: 'grab',

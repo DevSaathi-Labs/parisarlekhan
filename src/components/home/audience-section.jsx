@@ -34,7 +34,7 @@ export function AudienceSection() {
         <header className={styles.header}>
           <span className={styles.eyebrow}>WHO WE BUILD FOR</span>
           <h2 id="audience-heading" className={styles.heading}>
-            Our aim is to save your time!
+            Our aim is to save your time.
           </h2>
           <p className={styles.subcopy}>
             Practical tools for students and professionals, built around the

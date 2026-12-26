@@ -11,6 +11,7 @@ import { evaluateMemoryGuard } from '@/utils/memory-guard.js';
  * @param {string} jobName
  */
 export function useOperationRunner(jobName) {
+  const [status, setStatus] = useState('idle'); // 'idle' | 'processing' | 'cancelling' | 'completed' | 'error'
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
@@ -19,15 +20,18 @@ export function useOperationRunner(jobName) {
   const [lowMemoryMode, setLowMemoryMode] = useState(false);
   const [result, setResult] = useState(null);
   const abortControllerRef = useRef(null);
+  const runIdRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      runIdRef.current += 1;
       abortControllerRef.current?.abort();
     };
   }, []);
 
   const cancel = useCallback(() => {
     if (abortControllerRef.current) {
+      setStatus('cancelling');
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
@@ -46,15 +50,20 @@ export function useOperationRunner(jobName) {
   const run = useCallback(
     async (taskFn) => {
       if (isProcessing) return null;
+      const currentRunId = ++runIdRef.current;
       setError(null);
       setErrorId(null);
       setProgress(0);
+      setStatus('processing');
 
       try {
         concurrencyGuard.acquire(jobName);
       } catch (guardErr) {
-        setError(guardErr.userMessage || guardErr.message);
-        setErrorId(guardErr.errorId || 'ERR_CONCURRENCY');
+        if (currentRunId === runIdRef.current) {
+          setError(guardErr.userMessage || guardErr.message);
+          setErrorId(guardErr.errorId || 'ERR_CONCURRENCY');
+          setStatus('error');
+        }
         return null;
       }
 
@@ -67,6 +76,7 @@ export function useOperationRunner(jobName) {
           signal: controller.signal,
           lowMemoryMode,
           onProgress: (p) => {
+            if (currentRunId !== runIdRef.current || controller.signal.aborted) return;
             const pct = typeof p === 'number' ? p : p?.percent ?? 0;
             setProgress(pct);
           },
@@ -79,34 +89,50 @@ export function useOperationRunner(jobName) {
         } catch (firstErr) {
           // Retry once automatically if a background worker crashed
           if (firstErr?.diagnosticCode === 'ERR_WORKER_CRASH' && !controller.signal.aborted) {
-            setProgress(0);
+            if (currentRunId === runIdRef.current) setProgress(0);
             output = await executeAttempt();
           } else {
             throw firstErr;
           }
         }
+        if (currentRunId !== runIdRef.current || controller.signal.aborted) {
+          return null;
+        }
         setResult(output);
+        setStatus('completed');
         return output;
       } catch (err) {
-        if (err?.category === 'CANCELLATION' || err?.diagnosticCode === 'ERR_CANCELLED') {
+        if (currentRunId !== runIdRef.current) {
+          return null;
+        }
+        if (err?.category === 'CANCELLATION' || err?.diagnosticCode === 'ERR_CANCELLED' || controller.signal.aborted) {
           setError('Operation cancelled.');
           setErrorId(null);
+          setStatus('idle');
         } else {
           setError(err?.userMessage || err?.message || 'Operation failed.');
           setErrorId(err?.errorId || err?.diagnosticCode || `ERR-${jobName.toUpperCase()}`);
+          setStatus('error');
         }
         return null;
       } finally {
-        abortControllerRef.current = null;
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
         concurrencyGuard.release(jobName);
-        setIsProcessing(false);
+        if (currentRunId === runIdRef.current) {
+          setIsProcessing(false);
+        }
       }
     },
     [isProcessing, jobName, lowMemoryMode]
   );
 
   const reset = useCallback(() => {
+    runIdRef.current += 1;
     cancel();
+    setIsProcessing(false);
+    setStatus('idle');
     setResult(null);
     setError(null);
     setErrorId(null);
@@ -116,6 +142,7 @@ export function useOperationRunner(jobName) {
   }, [cancel]);
 
   return {
+    status,
     isProcessing,
     progress,
     error,

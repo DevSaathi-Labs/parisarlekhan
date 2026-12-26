@@ -7,8 +7,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
 import zlib from 'node:zlib';
+import { createSafeStaticServer } from './lib/safe-static-server.mjs';
 
 const { chromium } = await import('playwright-core');
 
@@ -29,26 +29,7 @@ const MIME_TYPES = {
 };
 
 function startServer() {
-  return new Promise((resolve) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = decodeURIComponent((req.url || '/').split('?')[0]);
-      let filePath = path.join(OUT_DIR, reqUrl === '/' ? 'index.html' : reqUrl);
-      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(filePath, 'index.html');
-      } else if (!fs.existsSync(filePath) && fs.existsSync(filePath + '.html')) {
-        filePath = filePath + '.html';
-      }
-      if (!fs.existsSync(filePath)) {
-        res.writeHead(404);
-        res.end('Not found');
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.listen(0, '127.0.0.1', () => resolve({ server, url: `http://127.0.0.1:${server.address().port}` }));
-  });
+  return createSafeStaticServer(OUT_DIR);
 }
 
 function findChromium() {

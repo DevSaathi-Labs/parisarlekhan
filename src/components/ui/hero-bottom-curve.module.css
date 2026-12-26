@@ -1,0 +1,76 @@
+.curveWrap {
+  --curve-h: clamp(110px, 17vh, 190px);
+  --curve-brand: var(--ds-cobalt-blue);
+  --curve-brand-deep: color-mix(in srgb, var(--ds-cobalt-blue) 70%, var(--ds-black));
+  --curve-light-blue: color-mix(in srgb, var(--ds-cobalt-blue) 42%, var(--ds-white));
+  --curve-warm-tip: color-mix(in srgb, var(--ds-accent-energy) 48%, var(--ds-white));
+  --curve-fade-core: var(--ds-black);
+  --curve-pulse-left: var(--ds-white);
+
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: calc(var(--curve-h) + 1px);
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.curveSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fillPath {
+  opacity: 1;
+}
+
+:global(html[data-theme='light']) .curveWrap {
+  --curve-brand-deep: color-mix(in srgb, var(--ds-cobalt-blue) 18%, var(--ds-white));
+  --curve-light-blue: color-mix(in srgb, var(--ds-cobalt-blue) 68%, var(--ds-white));
+  --curve-warm-tip: color-mix(in srgb, var(--ds-accent-energy) 72%, var(--ds-cobalt-blue));
+  --curve-fade-core: var(--ds-white);
+  --curve-pulse-left: var(--ds-cobalt-blue);
+}
+
+:global(html[data-theme='light']) .fillPath {
+  opacity: 0.34;
+}
+
+@keyframes curvePulse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+.pulseLeft {
+  animation: curvePulse 8s linear infinite;
+}
+
+.pulseRight {
+  animation: curvePulse 11s linear -3s infinite reverse;
+}
+
+@media (max-width: 720px) {
+  .curveWrap {
+    --curve-h: 90px;
+  }
+
+  .curveSvg {
+    width: 180%;
+    margin-left: -40%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulseLeft,
+  .pulseRight {
+    animation: none;
+    display: none;
+  }
+}

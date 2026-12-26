@@ -174,7 +174,6 @@ export function FileDropzone({
             {files.map((file, idx) => (
               <li key={`${file.name}-${idx}`} className={styles.fileRow}>
                 <div className={styles.fileInfo}>
-                  <span className={styles.fileIcon}>📄</span>
                   <div className={styles.fileMeta}>
                     <span className={styles.fileName} title={file.name}>
                       {file.name}

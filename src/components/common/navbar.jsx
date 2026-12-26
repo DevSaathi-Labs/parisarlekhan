@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from './icon.jsx';
+import { CompanyHeader } from './company-header.jsx';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher.jsx';
 import { SITE_CONFIG } from '@/config/site.js';
+import { resolveRouteProduct } from '@/lib/route-product.js';
 import styles from './navbar.module.css';
 
 /**
@@ -15,6 +17,12 @@ const PRODUCT_NAV_ITEMS = Object.freeze([
   { label: 'Smart Assignment', href: '/smart-assignment' },
   { label: 'Tools', href: '/tools' },
   { label: 'Beta Feedback', href: '/feedback' },
+]);
+
+const OFFERS_NAV_ITEMS = Object.freeze([
+  { label: 'Explore offers', href: '/offers/all' },
+  { label: 'Categories', href: '/offers/category' },
+  { label: 'How we verify', href: '/offers/how-we-verify' },
 ]);
 
 export function Navbar() {
@@ -43,21 +51,29 @@ export function Navbar() {
     return null;
   }
 
-  const brandName = SITE_CONFIG.name;
+  const product = resolveRouteProduct(pathname);
+  if (product === 'company') {
+    return <CompanyHeader withSpacer />;
+  }
+
+  const isOffersContext = product === 'studo';
+  const brandName = isOffersContext ? 'Studo' : SITE_CONFIG.name;
+  const brandHomeHref = isOffersContext ? '/offers' : '/';
+  const navItems = isOffersContext ? OFFERS_NAV_ITEMS : PRODUCT_NAV_ITEMS;
 
   const isItemActive = (href) => {
-    if (href === '/') {
-      return pathname === '/';
+    if (href === '/' || href === '/offers') {
+      return pathname === href;
     }
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
-    <header className={styles.header}>
+    <header className={`${styles.header} ${isOffersContext ? styles.headerStudo : ''}`}>
       <div className={styles.headerContainer}>
         {/* Brand Identity */}
         <div className={styles.brand}>
-          <a href="/" className={styles.brandLink} aria-label={`${brandName} Home`}>
+          <a href={brandHomeHref} className={styles.brandLink} aria-label={`${brandName} Home`}>
             <picture>
               <source type="image/webp" srcSet="/logo.webp" />
               <img
@@ -76,7 +92,7 @@ export function Navbar() {
         {/* Desktop Navigation */}
         <nav className={styles.desktopNav} aria-label="Main Navigation">
           <ul className={styles.navList}>
-            {PRODUCT_NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isItemActive(item.href);
               return (
                 <li key={item.href}>
@@ -91,6 +107,16 @@ export function Navbar() {
               );
             })}
           </ul>
+          {isOffersContext && (
+            <div className={styles.studoHeaderRight}>
+              <a href="/offers/all?country=IN" className={styles.regionContextLink} title="India default offer catalog">
+                India (IN)
+              </a>
+              <a href="/" className={styles.parentLabLink}>
+                DevSaathi Labs
+              </a>
+            </div>
+          )}
           <ThemeSwitcher />
         </nav>
 
@@ -117,7 +143,7 @@ export function Navbar() {
             aria-label="Mobile Navigation"
           >
             <ul className={styles.mobileNavList}>
-              {PRODUCT_NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const active = isItemActive(item.href);
                 return (
                   <li key={item.href}>
@@ -132,6 +158,28 @@ export function Navbar() {
                   </li>
                 );
               })}
+              {isOffersContext && (
+                <>
+                  <li>
+                    <a
+                      href="/offers/all?country=IN"
+                      className={styles.mobileNavLink}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      Region: India (IN)
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="/"
+                      className={styles.mobileNavLink}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      DevSaathi Labs Home
+                    </a>
+                  </li>
+                </>
+              )}
             </ul>
           </nav>
         )}

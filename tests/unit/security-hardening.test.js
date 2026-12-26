@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { serializeJsonLd } from '@/config/site.js';
+import { wrapHtmlWithPrintStyles } from '@/operations/html-to-pdf.js';
+import { redactSensitiveData } from '@/utils/logger.js';
+import { validateBuildEnv } from '../../scripts/validate-env.mjs';
 
 describe('Security Hardening & Dependency Hygiene', () => {
   it('escapes HTML-significant characters in serializeJsonLd to prevent script breakout XSS', () => {
@@ -68,5 +71,62 @@ describe('Security Hardening & Dependency Hygiene', () => {
     expect(ciYml).toContain('permissions:');
     expect(ciYml).toContain('contents: read');
     expect(ciYml).toContain('npm audit --audit-level=high');
+  });
+
+  it('neutralizes CSS injection in wrapHtmlWithPrintStyles options', () => {
+    const html = wrapHtmlWithPrintStyles('<p>Test</p>', {
+      pageSize: 'A4; } body { background: url(https://evil.example) } @page { size: A4',
+      orientation: 'portrait}</style><script>alert(1)</script>',
+      marginMm: '10mm; } body { color: red',
+    });
+    expect(html).toContain('@page { size: A4 portrait; margin: 15mm; }');
+    expect(html).not.toContain('evil.example');
+    expect(html).not.toContain('<script>alert(1)</script>');
+  });
+
+  it('rejects service_role keys, non-HTTPS URLs, and debug=true in production env', () => {
+    const fakeServiceJwt = [
+      Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),
+      Buffer.from('{"role":"service_role"}').toString('base64url'),
+      'sig',
+    ].join('.');
+
+    expect(() =>
+      validateBuildEnv({ NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_ANON_KEY: fakeServiceJwt }),
+    ).toThrow(/service_role/);
+
+    expect(() =>
+      validateBuildEnv({ NODE_ENV: 'production', NEXT_PUBLIC_DEBUG: 'true' }),
+    ).toThrow(/NEXT_PUBLIC_DEBUG/);
+
+    expect(() =>
+      validateBuildEnv({ NODE_ENV: 'production', NEXT_PUBLIC_SITE_URL: 'http://devsaathilabs.com' }),
+    ).toThrow(/https:\/\//);
+
+    expect(
+      validateBuildEnv({
+        NODE_ENV: 'production',
+        NEXT_PUBLIC_SITE_URL: 'https://www.devsaathilabs.com',
+      }),
+    ).toBe(true);
+  });
+
+  it('redacts passwords, bearer tokens, JWTs, and sb_secret_ keys in logger metadata', () => {
+    const redacted = redactSensitiveData({
+      password: 'MySecretPassword123',
+      authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.payload12345.sig6789',
+      nested: {
+        note: 'Leak check sb_secret_abc123456 and Bearer tok_987654321',
+        token: 'raw-token',
+      },
+      safeCount: 42,
+    });
+
+    expect(redacted.password).toBe('[REDACTED]');
+    expect(redacted.authorization).toBe('[REDACTED]');
+    expect(redacted.nested.token).toBe('[REDACTED]');
+    expect(redacted.nested.note).not.toContain('sb_secret_abc123456');
+    expect(redacted.nested.note).not.toContain('tok_987654321');
+    expect(redacted.safeCount).toBe(42);
   });
 });

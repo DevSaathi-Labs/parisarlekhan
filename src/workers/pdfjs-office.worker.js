@@ -343,16 +343,24 @@ const HANDLERS = {
 };
 
 self.onmessage = async (event) => {
-  const { id, op, payload } = event.data || {};
-  const handler = HANDLERS[op];
-  if (!handler) {
-    self.postMessage({
-      id,
-      type: 'error',
-      error: makeWorkerError('UNSUPPORTED', `Unknown worker operation: ${op}`, 'ERR_UNKNOWN_OP'),
-    });
+  if (event.origin && event.origin !== self.location.origin) {
     return;
   }
+  const data = event.data;
+  if (!data || typeof data !== 'object') return;
+  const { id, op, payload } = data;
+  const hasValidId = (typeof id === 'string' && id.length > 0) || (typeof id === 'number' && Number.isFinite(id));
+  if (!hasValidId || typeof op !== 'string' || !Object.hasOwn(HANDLERS, op) || !payload || typeof payload !== 'object') {
+    if (hasValidId) {
+      self.postMessage({
+        id,
+        type: 'error',
+        error: makeWorkerError('UNSUPPORTED', `Invalid or unknown worker operation: ${String(op)}`, 'ERR_UNKNOWN_OP'),
+      });
+    }
+    return;
+  }
+  const handler = HANDLERS[op];
 
   try {
     const { result, transfer } = await handler(id, payload);

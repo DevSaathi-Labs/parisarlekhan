@@ -9,7 +9,6 @@
 }
 
 .header {
-  border-bottom: 1px solid var(--color-border);
   padding-bottom: 1.5rem;
 }
 
@@ -162,7 +161,6 @@
 }
 
 .specifications {
-  border-top: 1px solid var(--color-border);
   padding-top: 1.5rem;
 }
 

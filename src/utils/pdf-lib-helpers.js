@@ -122,7 +122,12 @@ export async function copyPagesInChunks(targetDoc, sourceDoc, indices, opts = {}
  */
 export function resizePageInPlace(page, targetW, targetH, mode = 'contain') {
   const { width: origW, height: origH } = page.getSize();
-  if (Math.abs(origW - targetW) < 0.01 && Math.abs(origH - targetH) < 0.01) {
+  const rot = ((page.getRotation().angle % 360) + 360) % 360;
+  const isQuarterTurn = rot === 90 || rot === 270;
+  const effTargetW = isQuarterTurn ? targetH : targetW;
+  const effTargetH = isQuarterTurn ? targetW : targetH;
+
+  if (Math.abs(origW - effTargetW) < 0.01 && Math.abs(origH - effTargetH) < 0.01) {
     return false;
   }
 
@@ -132,22 +137,22 @@ export function resizePageInPlace(page, targetW, targetH, mode = 'contain') {
   let ty = 0;
 
   if (mode === 'fill') {
-    scaleX = targetW / origW;
-    scaleY = targetH / origH;
+    scaleX = effTargetW / origW;
+    scaleY = effTargetH / origH;
   } else {
     const scale = mode === 'crop'
-      ? Math.max(targetW / origW, targetH / origH)
-      : Math.min(targetW / origW, targetH / origH);
+      ? Math.max(effTargetW / origW, effTargetH / origH)
+      : Math.min(effTargetW / origW, effTargetH / origH);
     scaleX = scale;
     scaleY = scale;
-    tx = (targetW - origW * scale) / 2;
-    ty = (targetH - origH * scale) / 2;
+    tx = (effTargetW - origW * scale) / 2;
+    ty = (effTargetH - origH * scale) / 2;
   }
 
   page.scaleContent(scaleX, scaleY);
   if (Math.abs(tx) > 0.01 || Math.abs(ty) > 0.01) {
     page.translateContent(tx, ty);
   }
-  page.setSize(targetW, targetH);
+  page.setSize(effTargetW, effTargetH);
   return true;
 }

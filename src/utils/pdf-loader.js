@@ -4,6 +4,7 @@
  */
 
 import { measureAsync } from '@/utils/perf.js';
+import { retryImport } from '@/utils/chunk-error.js';
 
 export const PINNED_PDFJS_WORKER_SRC = '/workers/pdf.worker.4.10.38.min.mjs';
 
@@ -24,7 +25,7 @@ export async function getPdfjs() {
   }
 
   return measureAsync('pdfjs', 'library_load', async () => {
-    const pdfjs = await import('pdfjs-dist');
+    const pdfjs = await retryImport(() => import('pdfjs-dist'), 3);
 
     // Configure worker src pointing directly to the pinned, versioned public worker file
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {

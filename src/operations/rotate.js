@@ -3,6 +3,7 @@
  */
 
 import { AppError } from '@/utils/error-model.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
@@ -23,6 +24,10 @@ export async function rotatePdfPages(file, options = {}) {
   } = options;
 
   if (!file) throw AppError.validation('Source PDF file is required.');
+
+  if (signal?.aborted) {
+    throw AppError.cancellation('Rotate operation was cancelled.');
+  }
 
   if (!pageRotations) {
     if (![90, 180, 270].includes(rotationAngle)) {
@@ -54,8 +59,8 @@ export async function rotatePdfPages(file, options = {}) {
     return { blob: outputBlob, pageCount: res.pageCount, sizeBytes: outputBlob.size };
   }
 
-  const { PDFDocument, degrees } = await import('pdf-lib');
-  const { precheckPdfBuffer } = await import('@/utils/pdf-lib-helpers.js');
+  const { PDFDocument, degrees } = await retryImport(() => import('pdf-lib'), 3);
+  const { precheckPdfBuffer } = await retryImport(() => import('@/utils/pdf-lib-helpers.js'), 3);
   const pre = precheckPdfBuffer(buffer, file.name);
   if (!pre.ok) {
     if (pre.diagnosticCode === 'ERR_PASSWORD_PROTECTED') {
