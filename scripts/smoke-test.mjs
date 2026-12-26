@@ -73,7 +73,11 @@ function startStaticServer() {
         return;
       }
       const ext = path.extname(filePath).toLowerCase();
-      res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+      const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+      res.setHeader('Content-Type', contentType);
+      if (ext === '.js' || ext === '.mjs') {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      }
       fs.createReadStream(filePath).pipe(res);
     });
     server.listen(0, '127.0.0.1', () => {
@@ -305,16 +309,23 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
         console.log(`[smoke:${label}] PASS ${slug} (${expectedState}, ${outputBytes} B, ${Math.round(performance.now() - t0)} ms)`);
       } catch (err) {
         failed = true;
+        const diagnostics = [
+          ...consoleErrors.map((error) => `Console: ${error}`),
+          ...pageErrors.map((error) => `Page: ${error}`),
+          ...failedRequests.map((request) => `Request: ${request}`),
+          ...networkViolations.map((violation) => `Network: ${violation}`),
+        ];
+        const failureDetails = diagnostics.length > 0 ? ` | ${diagnostics.join(' | ')}` : '';
         results.push({
           browser: label,
           slug,
-          state: `FAIL: ${err.message}`,
+          state: `FAIL: ${err.message}${failureDetails}`,
           outputBytes: 0,
           zeroUploads: networkViolations.length === 0,
           ms: Math.round(performance.now() - t0),
           ok: false,
         });
-        console.error(`[smoke:${label}] FAIL ${slug}: ${err.message}`);
+        console.error(`[smoke:${label}] FAIL ${slug}: ${err.message}${failureDetails}`);
       } finally {
         page.off('console', onConsole);
         page.off('pageerror', onPageError);
