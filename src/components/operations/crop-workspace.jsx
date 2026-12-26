@@ -58,6 +58,7 @@ export function CropWorkspace() {
     if (!activeFile) {
       setDocInstance(null);
       setDocPageCount(0);
+      setViewportDims({ width: 0, height: 0, pdfWidth: 595, pdfHeight: 842 });
     }
   }, [activeFile]);
 
@@ -355,7 +356,14 @@ export function CropWorkspace() {
               variant="primary"
               size="lg"
               onClick={handleCrop}
-              disabled={isProcessing || cropBox.width <= 10 || cropBox.height <= 10}
+              disabled={
+                isProcessing ||
+                !docInstance ||
+                viewportDims.width <= 0 ||
+                viewportDims.height <= 0 ||
+                cropBox.width <= 10 ||
+                cropBox.height <= 10
+              }
             >
               {isProcessing ? 'Cropping document...' : `Crop ${targetScope === 'all' ? 'all pages' : `page ${activePageNum}`} and export`}
             </Button>

@@ -47,6 +47,9 @@ jobs:
       - name: Run Lighthouse CI & Web Vitals gate (mobile 4G)
         run: npm run lhci
 
+      - name: Generate benchmark test corpus
+        run: node scripts/generate-corpus.mjs
+
       - name: Run 24-tool Zero-Upload & Cross-Browser Smoke Suite (Chromium, Firefox, WebKit + Mobile)
         env:
           SMOKE_BROWSERS: chromium,firefox,webkit
