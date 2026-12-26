@@ -206,4 +206,44 @@ describe('Smart Assignment Final PDF Export Pipeline', () => {
     await compileAssignment(pages);
     expect(pdfFile.size).toBe(originalSize);
   });
+
+  it('propagates cancellation during pre-flight and downstream post-processing without swallowing it', async () => {
+    const pdfFile = await createTestPdfFile('cancel.pdf');
+    const pages = [
+      {
+        id: 'p1',
+        sourceFile: pdfFile,
+        sourceType: 'pdf',
+        sourcePageIndex: 1,
+        rotationAngle: 0,
+        isExcluded: false,
+      },
+    ];
+
+    const preAborted = new AbortController();
+    preAborted.abort();
+    await expect(
+      compileAssignment(pages, { signal: preAborted.signal })
+    ).rejects.toMatchObject({
+      category: 'CANCELLATION',
+      diagnosticCode: 'ERR_CANCELLED',
+    });
+
+    const midAborted = new AbortController();
+    await expect(
+      compileAssignment(pages, {
+        studentDetails: { studentName: 'Test Student' },
+        includePageNumbers: true,
+        signal: midAborted.signal,
+        onStageChange: (stage) => {
+          if (stage.includes('page numbering')) {
+            midAborted.abort();
+          }
+        },
+      })
+    ).rejects.toMatchObject({
+      category: 'CANCELLATION',
+      diagnosticCode: 'ERR_CANCELLED',
+    });
+  });
 });

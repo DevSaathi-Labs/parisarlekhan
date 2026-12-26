@@ -336,8 +336,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     // Section 9 — Contact (#contact)
     expect(html).toContain('id="contact"');
     expect(html).toContain('Questions or feedback?');
-    expect(html).toContain('href="/contact"');
-    expect(html).toContain('href="mailto:feedback.devsaathilabs@gmail.com"');
+    expect(html).toContain('href="mailto:feedback.devsaathilabs@gmail.com?subject=Hello%20DevSaathi%20Labs"');
+    expect(html).toContain('https://mail.google.com/mail/?view=cm');
     expect(html).toContain('feedback.devsaathilabs@gmail.com');
     const pageCss = fs.readFileSync(
       path.resolve(process.cwd(), 'src/app/page.module.css'),
@@ -348,7 +348,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
 
     // Strict same-tab navigation to /tools & zero individual subtool links dumped on "/"
     expect(html).toContain('href="/tools"');
-    expect(html).not.toContain('target="_blank"');
+    expect(html).not.toMatch(/href="\/(?!\/)[^"]*"[^>]*target="_blank"/);
     expect(html).not.toContain('href="/tools/');
     expect(html).not.toContain('href="/smart-assignment');
     expect(html).not.toContain('<canvas');

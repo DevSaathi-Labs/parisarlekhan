@@ -4,7 +4,7 @@ import { useState, useRef } from 'react';
 import { validateBatchQueue } from '@/utils/file-validator.js';
 import { Icon } from '@/components/common/icon.jsx';
 import { evaluateMemoryGuard } from '@/utils/memory-guard.js';
-import { prefetchOnFileInteraction } from '@/utils/prefetch-engine.js';
+import { prefetchOnFileInteraction, resolveToolSlug } from '@/utils/prefetch-engine.js';
 import styles from './file-dropzone.module.css';
 
 /**
@@ -28,6 +28,7 @@ export function formatBytes(bytes) {
  * @param {string[]} [props.acceptedExtensions=['.pdf']] - Permitted extensions.
  * @param {string} [props.description] - Guidance prompt.
  * @param {boolean} [props.disabled=false] - Disabled state.
+ * @param {string} [props.toolSlug] - Optional tool slug for accurate prefetching and memory guard factors.
  */
 export function FileDropzone({
   files,
@@ -36,6 +37,7 @@ export function FileDropzone({
   acceptedExtensions = ['.pdf'],
   description,
   disabled = false,
+  toolSlug,
 }) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [validationErrors, setValidationErrors] = useState([]);
@@ -46,7 +48,7 @@ export function FileDropzone({
     e.stopPropagation();
     if (!disabled) {
       setIsDragOver(true);
-      prefetchOnFileInteraction();
+      prefetchOnFileInteraction(toolSlug);
     }
   };
 
@@ -58,7 +60,7 @@ export function FileDropzone({
 
   const processIncomingFiles = async (incomingFiles) => {
     if (disabled || !incomingFiles || incomingFiles.length === 0) return;
-    prefetchOnFileInteraction();
+    prefetchOnFileInteraction(toolSlug);
 
     setValidationErrors([]);
     const { validFiles, rejected } = await validateBatchQueue(files, incomingFiles, {
@@ -104,9 +106,10 @@ export function FileDropzone({
 
   const acceptString = acceptedExtensions.join(',');
 
+  const resolvedSlug = resolveToolSlug(toolSlug) || 'compress-pdf';
   const memoryAdvisory =
     files.length > 0 && files.reduce((s, f) => s + (f?.size || 0), 0) >= 25 * 1024 * 1024
-      ? evaluateMemoryGuard(files, 'compress-pdf').warning
+      ? evaluateMemoryGuard(files, resolvedSlug).warning
       : null;
 
   return (

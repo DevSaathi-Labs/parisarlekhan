@@ -78,6 +78,7 @@ function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
 
     renderPage();
 
+    const canvas = canvasRef.current;
     return () => {
       isCancelled = true;
       if (renderTask) {
@@ -87,11 +88,11 @@ function OrganizeThumbnailCanvas({ doc, pageNumber, rotation = 0 }) {
           // ignore
         }
       }
-      if (canvasRef.current) {
-        const ctx = canvasRef.current.getContext('2d');
-        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-        canvasRef.current.width = 0;
-        canvasRef.current.height = 0;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = 0;
+        canvas.height = 0;
       }
     };
   }, [doc, pageNumber, isVisible]);

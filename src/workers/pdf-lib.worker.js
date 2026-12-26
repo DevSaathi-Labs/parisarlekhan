@@ -865,6 +865,107 @@ const HANDLERS = {
     const outBuf = toTransferredBuffer(outputBytes);
     return { result: { buffer: outBuf, pageCount }, transfer: [outBuf] };
   },
+
+  async 'assemble-assignment'(id, { pdfBuffers = [], pdfNames = [], pageDescriptors = [], pageSize = 'A4' }) {
+    if (!Array.isArray(pageDescriptors) || pageDescriptors.length === 0) {
+      throw makeWorkerError('VALIDATION', 'At least one page is required to generate the assignment PDF.', 'ERR_EMPTY_PAGES');
+    }
+
+    postProgress(id, 5, 'Initializing document compiler');
+    const outputDoc = await PDFDocument.create();
+    const targetDims = pageSize === 'Letter' ? PageSizes.Letter : PageSizes.A4;
+    const targetW = targetDims[0];
+    const targetH = targetDims[1];
+    const margin = 20;
+    const availW = targetW - margin * 2;
+    const availH = targetH - margin * 2;
+
+    // Bound parsed source PDFDocument cache (max 2 open PDFs) to limit peak worker RAM
+    const sourceDocCache = new Map();
+    const total = pageDescriptors.length;
+
+    try {
+      for (let i = 0; i < total; i++) {
+        const desc = pageDescriptors[i];
+        const rotationAngle = Number(desc.rotationAngle) || 0;
+
+        if (desc.sourceType === 'image') {
+          const embeddedImg = await outputDoc.embedPng(desc.pngBytes);
+          const page = outputDoc.addPage([targetW, targetH]);
+          const scale = Math.min(availW / desc.width, availH / desc.height);
+          const drawW = desc.width * scale;
+          const drawH = desc.height * scale;
+          page.drawImage(embeddedImg, {
+            x: margin + (availW - drawW) / 2,
+            y: margin + (availH - drawH) / 2,
+            width: drawW,
+            height: drawH,
+          });
+          if (rotationAngle !== 0) {
+            page.setRotation(degrees(rotationAngle));
+          }
+        } else if (desc.sourceType === 'pdf') {
+          const pdfIdx = desc.pdfIdx;
+          const buf = pdfBuffers[pdfIdx];
+          const fileName = pdfNames[pdfIdx] || 'document.pdf';
+          if (!buf) {
+            throw makeWorkerError('PROCESSING', `Missing source PDF buffer for "${fileName}".`, 'ERR_MISSING_BUFFER');
+          }
+          let srcDoc = sourceDocCache.get(pdfIdx);
+          if (!srcDoc) {
+            if (sourceDocCache.size >= 2) {
+              const oldestKey = sourceDocCache.keys().next().value;
+              sourceDocCache.delete(oldestKey);
+            }
+            srcDoc = await loadPdfSafe(
+              buf,
+              `"${fileName}" is password-protected and cannot be compiled.`,
+              fileName,
+              `"${fileName}" is corrupted.`
+            );
+            sourceDocCache.set(pdfIdx, srcDoc);
+          }
+
+          const zeroIndex = desc.sourcePageIndex - 1;
+          if (zeroIndex < 0 || zeroIndex >= srcDoc.getPageCount()) {
+            throw makeWorkerError(
+              'VALIDATION',
+              `Invalid page index ${desc.sourcePageIndex} for source file "${fileName}".`,
+              'ERR_PAGE_INDEX'
+            );
+          }
+
+          const [copiedPage] = await outputDoc.copyPages(srcDoc, [zeroIndex]);
+          if (rotationAngle !== 0) {
+            const existingAngle = copiedPage.getRotation().angle || 0;
+            copiedPage.setRotation(degrees((existingAngle + rotationAngle) % 360));
+          }
+          outputDoc.addPage(copiedPage);
+        } else {
+          throw makeWorkerError('UNSUPPORTED', `Unsupported source type "${String(desc.sourceType)}".`, 'ERR_UNSUPPORTED_SOURCE');
+        }
+
+        const pct = 10 + ((i + 1) / total) * 80;
+        postProgress(id, pct, `Processing page ${i + 1} of ${total} (${desc.sourceType})`);
+        if ((i + 1) % CHUNK_SIZE === 0 && i + 1 < total) {
+          await yieldToEventLoop();
+        }
+      }
+    } finally {
+      sourceDocCache.clear();
+    }
+
+    const pageCount = outputDoc.getPageCount();
+    if (pageCount === 0) {
+      throw makeWorkerError('PROCESSING', 'No pages were assembled into the output PDF.', 'ERR_EMPTY_OUTPUT');
+    }
+
+    postProgress(id, 95, 'Saving assembled PDF stream');
+    const outputBytes = await outputDoc.save(SAVE_OPTIONS);
+    postProgress(id, 100);
+    const outBuf = toTransferredBuffer(outputBytes);
+    return { result: { buffer: outBuf, pageCount }, transfer: [outBuf] };
+  },
 };
 
 self.onmessage = async (event) => {

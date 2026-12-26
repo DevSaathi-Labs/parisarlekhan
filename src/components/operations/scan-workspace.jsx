@@ -338,6 +338,8 @@ export function ScanWorkspace() {
                     Page #{idx + 1}
                   </span>
 
+                  {/* Local blob URL preview cannot use Next.js image optimization */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={page.url}
                     alt={`Scanned page ${idx + 1}`}

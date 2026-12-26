@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   OFFER_SOURCE_TYPES,
   VERIFICATION_TRANSITIONS,
@@ -22,8 +22,10 @@ import { OfferStatusBadge } from '@/components/offers/offer-status-badge.jsx';
 import styles from './admin-offers.module.css';
 
 export function AdminVerificationPanel({ offer, reviewerEmail, supabase, onUpdated }) {
-  const allowedNextStatuses =
-    VERIFICATION_TRANSITIONS[offer.verification_status || 'unconfirmed'] || [];
+  const allowedNextStatuses = useMemo(
+    () => VERIFICATION_TRANSITIONS[offer.verification_status || 'unconfirmed'] || [],
+    [offer.verification_status]
+  );
 
   const [sources, setSources] = useState([]);
   const [logs, setLogs] = useState([]);

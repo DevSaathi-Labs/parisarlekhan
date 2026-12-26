@@ -23,6 +23,7 @@ const IN_DEV_SLUGS = new Set([
 ]);
 
 const prefetchedSlugs = new Set();
+const warmedKinds = new Set();
 
 export function isSlowConnection() {
   if (typeof navigator === 'undefined') return false;
@@ -32,8 +33,20 @@ export function isSlowConnection() {
   return conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g';
 }
 
+/**
+ * Resolves the active tool slug from an explicit prop or current `/tools/<slug>` pathname.
+ * @param {string} [explicitSlug]
+ * @returns {string | null}
+ */
+export function resolveToolSlug(explicitSlug) {
+  if (explicitSlug && typeof explicitSlug === 'string') return explicitSlug;
+  if (typeof window === 'undefined' || !window.location?.pathname) return null;
+  const match = window.location.pathname.match(/^\/tools\/([^/]+)/);
+  return match ? match[1] : null;
+}
+
 export function getEngineKindForSlug(slug) {
-  if (IN_DEV_SLUGS.has(slug)) return null;
+  if (!slug || IN_DEV_SLUGS.has(slug)) return null;
   if (PDFJS_OFFICE_SLUGS.has(slug)) return 'pdfjs-office';
   return 'pdf-lib';
 }
@@ -48,18 +61,21 @@ export function prefetchToolEngine(slug) {
   prefetchedSlugs.add(slug);
 
   const kind = getEngineKindForSlug(slug);
-  if (!kind) return;
-
+  if (!kind || warmedKinds.has(kind)) return;
+  warmedKinds.add(kind);
   preWarmWorkerOnIdle(kind);
 }
 
 /**
  * Pre-warms the matching engine worker when a user drags or drops a file into FileDropzone.
+ * Idempotent per engine kind so repeated `dragover` events stay zero-cost.
  * @param {string} [slug]
  */
 export function prefetchOnFileInteraction(slug) {
   if (typeof window === 'undefined' || isSlowConnection()) return;
-  const kind = slug ? getEngineKindForSlug(slug) : 'pdf-lib';
-  if (!kind) return;
+  const resolved = resolveToolSlug(slug);
+  const kind = resolved ? getEngineKindForSlug(resolved) : 'pdf-lib';
+  if (!kind || warmedKinds.has(kind)) return;
+  warmedKinds.add(kind);
   preWarmWorkerOnIdle(kind);
 }

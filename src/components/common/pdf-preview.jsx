@@ -105,6 +105,7 @@ function PageThumbnail({
 
     enqueueThumbRender(renderPage);
 
+    const canvas = canvasRef.current;
     return () => {
       isCancelled = true;
       if (renderTask) {
@@ -115,11 +116,11 @@ function PageThumbnail({
         }
       }
       // Release canvas pixel memory
-      if (canvasRef.current) {
-        const ctx = canvasRef.current.getContext('2d');
-        if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-        canvasRef.current.width = 0;
-        canvasRef.current.height = 0;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.width = 0;
+        canvas.height = 0;
       }
     };
   }, [doc, pageNumber, isVisible]);
@@ -201,6 +202,13 @@ export function PdfPreview({
   const [errorMessage, setErrorMessage] = useState(null);
   const [docInstance, setDocInstance] = useState(null);
   const [pageCount, setPageCount] = useState(0);
+  const onLoadSuccessRef = useRef(onLoadSuccess);
+  const onDocumentReadyRef = useRef(onDocumentReady);
+
+  useEffect(() => {
+    onLoadSuccessRef.current = onLoadSuccess;
+    onDocumentReadyRef.current = onDocumentReady;
+  }, [onLoadSuccess, onDocumentReady]);
 
   useEffect(() => {
     let isCancelled = false;
@@ -237,8 +245,8 @@ export function PdfPreview({
         setDocInstance(inspection.doc);
         setPageCount(inspection.pageCount);
         setLoadingState('success');
-        onLoadSuccess?.(inspection.pageCount);
-        onDocumentReady?.(inspection.doc, inspection.pageCount);
+        onLoadSuccessRef.current?.(inspection.pageCount);
+        onDocumentReadyRef.current?.(inspection.doc, inspection.pageCount);
       } catch (err) {
         if (!isCancelled) {
           setLoadingState('error');

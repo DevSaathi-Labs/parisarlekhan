@@ -290,6 +290,11 @@ export function PdfPageEditor({
   const [visiblePages, setVisiblePages] = useState(() => new Set([1]));
   const containerRef = useRef(null);
   const lruRef = useRef(new PageBitmapLru(MAX_LRU_PAGES));
+  const onLoadSuccessRef = useRef(onLoadSuccess);
+
+  useEffect(() => {
+    onLoadSuccessRef.current = onLoadSuccess;
+  }, [onLoadSuccess]);
 
   useEffect(() => {
     let cancelled = false;
@@ -321,7 +326,7 @@ export function PdfPageEditor({
         setDoc(inspection.doc);
         setPageCount(inspection.pageCount);
         setVisiblePages(new Set([1]));
-        onLoadSuccess?.(inspection.pageCount);
+        onLoadSuccessRef.current?.(inspection.pageCount);
       } catch {
         if (!cancelled) setError('Failed to load PDF preview.');
       }

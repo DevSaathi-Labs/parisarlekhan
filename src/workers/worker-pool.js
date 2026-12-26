@@ -1,7 +1,8 @@
 /**
  * @fileoverview Managed Web Worker pool with transferable ArrayBuffer support,
  * typed message protocol ({ id, op, payload } -> progress | result | error),
- * AbortController cancellation (terminate & recycle), and idle pre-warming.
+ * AbortController cancellation (terminate & recycle), timeout & crash recovery,
+ * and idle pre-warming.
  */
 
 import { AppError } from '@/utils/error-model.js';
@@ -28,10 +29,40 @@ export function createWorkerPool(createWorker, options = {}) {
 
   /** @type {Array<{ worker: Worker, busy: boolean, currentTask: any }>} */
   const slots = [];
-  /** @type {Array<{ op: string, payload: any, transfer: Transferable[], signal?: AbortSignal, onProgress?: Function, resolve: Function, reject: Function }>} */
+  /** @type {Array<any>} */
   const queue = [];
 
   let nextId = 1;
+
+  function detachAndTerminateWorker(slot) {
+    const idx = slots.indexOf(slot);
+    if (idx !== -1) slots.splice(idx, 1);
+    const worker = slot.worker;
+    if (!worker) return;
+    try {
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.onmessageerror = null;
+      worker.terminate();
+    } catch {
+      // ignore teardown errors
+    }
+  }
+
+  function cleanupTask(slot, task) {
+    if (slot) {
+      slot.busy = false;
+      slot.currentTask = null;
+    }
+    if (task.timeoutHandle) {
+      clearTimeout(task.timeoutHandle);
+      task.timeoutHandle = null;
+    }
+    if (task.signal && task.abortListener) {
+      task.signal.removeEventListener('abort', task.abortListener);
+      task.abortListener = null;
+    }
+  }
 
   function spawnSlot() {
     const worker = createWorker();
@@ -73,16 +104,25 @@ export function createWorkerPool(createWorker, options = {}) {
       pumpQueue();
     };
 
+    worker.onmessageerror = () => {
+      const task = slot.currentTask;
+      detachAndTerminateWorker(slot);
+      if (task) {
+        cleanupTask(slot, task);
+        task.reject(
+          AppError.processing(
+            `Failed to read response from the ${poolName} background worker.`,
+            'ERR_WORKER_MESSAGE_ERROR'
+          )
+        );
+      }
+      pumpQueue();
+    };
+
     worker.onerror = (errEvent) => {
       const task = slot.currentTask;
       // Remove crashed worker slot so a fresh one is spawned
-      const idx = slots.indexOf(slot);
-      if (idx !== -1) slots.splice(idx, 1);
-      try {
-        worker.terminate();
-      } catch {
-        // ignore
-      }
+      detachAndTerminateWorker(slot);
 
       if (task) {
         cleanupTask(slot, task);
@@ -107,32 +147,26 @@ export function createWorkerPool(createWorker, options = {}) {
     return slot;
   }
 
-  function cleanupTask(slot, task) {
-    slot.busy = false;
-    slot.currentTask = null;
-    if (task.timeoutHandle) {
-      clearTimeout(task.timeoutHandle);
-      task.timeoutHandle = null;
-    }
+  function dispatchToSlot(slot, task) {
+    // Detach any queued-state abort listener before attaching the active-slot abort listener
     if (task.signal && task.abortListener) {
       task.signal.removeEventListener('abort', task.abortListener);
+      task.abortListener = null;
     }
-  }
 
-  function dispatchToSlot(slot, task) {
+    if (task.signal?.aborted) {
+      task.reject(AppError.cancellation('Operation was cancelled.'));
+      pumpQueue();
+      return;
+    }
+
     slot.busy = true;
     slot.currentTask = task;
 
     if (task.timeoutMs > 0) {
       task.timeoutHandle = setTimeout(() => {
-        const idx = slots.indexOf(slot);
-        if (idx !== -1) slots.splice(idx, 1);
+        detachAndTerminateWorker(slot);
         cleanupTask(slot, task);
-        try {
-          slot.worker.terminate();
-        } catch {
-          // ignore
-        }
         task.reject(
           AppError.processing(
             `The operation timed out after ${Math.round(task.timeoutMs / 1000)}s. Please try a smaller file or low-memory mode.`,
@@ -144,21 +178,15 @@ export function createWorkerPool(createWorker, options = {}) {
     }
 
     if (task.signal) {
-      task.abortListener = () => {
-        // Terminate and recycle the worker immediately on abort
-        const idx = slots.indexOf(slot);
-        if (idx !== -1) slots.splice(idx, 1);
-        slot.currentTask = null;
-        slot.busy = false;
-        try {
-          slot.worker.terminate();
-        } catch {
-          // ignore
-        }
+      const onActiveAbort = () => {
+        // Clear timeout handle, detach listeners, terminate, and recycle immediately on abort
+        cleanupTask(slot, task);
+        detachAndTerminateWorker(slot);
         task.reject(AppError.cancellation('Operation was cancelled.'));
         pumpQueue();
       };
-      task.signal.addEventListener('abort', task.abortListener, { once: true });
+      task.abortListener = onActiveAbort;
+      task.signal.addEventListener('abort', onActiveAbort, { once: true });
     }
 
     try {
@@ -184,6 +212,10 @@ export function createWorkerPool(createWorker, options = {}) {
 
     const nextTask = queue.shift();
     if (nextTask.signal?.aborted) {
+      if (nextTask.signal && nextTask.abortListener) {
+        nextTask.signal.removeEventListener('abort', nextTask.abortListener);
+        nextTask.abortListener = null;
+      }
       nextTask.reject(AppError.cancellation('Operation was cancelled.'));
       pumpQueue();
       return;
@@ -198,7 +230,7 @@ export function createWorkerPool(createWorker, options = {}) {
      * @template T
      * @param {string} op
      * @param {any} payload
-     * @param {{ transfer?: Transferable[], signal?: AbortSignal, onProgress?: (percent: number, detail?: any) => void }} [opts]
+     * @param {{ transfer?: Transferable[], signal?: AbortSignal, onProgress?: (percent: number, detail?: any) => void, timeoutMs?: number, retries?: number }} [opts]
      * @returns {Promise<T>}
      */
     run(op, payload, opts = {}) {
@@ -236,6 +268,7 @@ export function createWorkerPool(createWorker, options = {}) {
             const onQueuedAbort = () => {
               const qIdx = queue.indexOf(task);
               if (qIdx !== -1) queue.splice(qIdx, 1);
+              task.abortListener = null;
               reject(AppError.cancellation('Operation was cancelled.'));
             };
             signal.addEventListener('abort', onQueuedAbort, { once: true });
@@ -263,20 +296,19 @@ export function createWorkerPool(createWorker, options = {}) {
         const t = queue.shift();
         if (t.signal && t.abortListener) {
           t.signal.removeEventListener('abort', t.abortListener);
+          t.abortListener = null;
         }
         t.reject(AppError.cancellation('Worker pool terminated.'));
       }
-      for (const slot of slots) {
+      // Snapshot because detachAndTerminateWorker splices from `slots`
+      const activeSlots = slots.slice();
+      for (const slot of activeSlots) {
         const activeTask = slot.currentTask;
         if (activeTask) {
           cleanupTask(slot, activeTask);
           activeTask.reject(AppError.cancellation('Worker pool terminated.'));
         }
-        try {
-          slot.worker.terminate();
-        } catch {
-          // ignore
-        }
+        detachAndTerminateWorker(slot);
       }
       slots.length = 0;
     },

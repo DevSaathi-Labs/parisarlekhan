@@ -20,6 +20,28 @@ import { addPageNumbers, addTextOverlay } from '@/operations/overlays.js';
 import { MAX_IMAGE_DIMENSION, processImageForPdf } from '@/operations/images-to-pdf.js';
 import { resizePdfPages } from '@/operations/resize.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
+import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
+
+function isCancellationError(err, signal) {
+  return Boolean(
+    signal?.aborted ||
+    err?.category === 'CANCELLATION' ||
+    err?.diagnosticCode === 'ERR_CANCELLED'
+  );
+}
+
+function assertNotCancelled(signal) {
+  if (signal?.aborted) {
+    throw AppError.cancellation('Processing was cancelled.');
+  }
+}
+
+function toOwnedArrayBuffer(uint8) {
+  if (uint8.byteOffset === 0 && uint8.byteLength === uint8.buffer.byteLength) {
+    return uint8.buffer;
+  }
+  return uint8.buffer.slice(uint8.byteOffset, uint8.byteOffset + uint8.byteLength);
+}
 
 export { ASSIGNMENT_LIMITS };
 
@@ -413,68 +435,85 @@ export async function processAdjustedImageForPdf(file, adjustments = {}) {
 
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
-      const origW = img.naturalWidth || img.width;
-      const origH = img.naturalHeight || img.height;
-
-      if (origW > 12000 || origH > 12000 || origW * origH > 50_000_000) {
-        return reject(
-          AppError.validation(
-            `"${file.name}" has excessively large pixel dimensions (${origW}x${origH}). Please resize the image before adding it.`
-          )
-        );
-      }
-
-      // Calculate cropped coordinates
-      const cropL = (cropPercent.left || 0) / 100;
-      const cropR = (cropPercent.right || 0) / 100;
-      const cropT = (cropPercent.top || 0) / 100;
-      const cropB = (cropPercent.bottom || 0) / 100;
-
-      const sx = origW * cropL;
-      const sy = origH * cropT;
-      const sWidth = Math.max(1, origW * (1 - cropL - cropR));
-      const sHeight = Math.max(1, origH * (1 - cropT - cropB));
-
-      const downscale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(sWidth, sHeight));
-      const targetW = Math.max(1, Math.round(sWidth * downscale));
-      const targetH = Math.max(1, Math.round(sHeight * downscale));
-
       const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
+      try {
+        const origW = img.naturalWidth || img.width;
+        const origH = img.naturalHeight || img.height;
 
-      // Apply white background
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, targetW, targetH);
-
-      // Apply brightness & contrast filters
-      if (brightness !== 100 || contrast !== 100) {
-        ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
-      }
-
-      // Draw cropped section (downscaled if exceeding MAX_IMAGE_DIMENSION)
-      ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
-
-      canvas.toBlob(
-        async (blob) => {
+        if (origW > 12000 || origH > 12000 || origW * origH > 50_000_000) {
           canvas.width = 0;
           canvas.height = 0;
+          return reject(
+            AppError.validation(
+              `"${file.name}" has excessively large pixel dimensions (${origW}x${origH}). Please resize the image before adding it.`
+            )
+          );
+        }
 
-          if (!blob) {
-            return reject(new Error('Failed to encode adjusted image canvas.'));
-          }
+        // Calculate cropped coordinates
+        const cropL = (cropPercent.left || 0) / 100;
+        const cropR = (cropPercent.right || 0) / 100;
+        const cropT = (cropPercent.top || 0) / 100;
+        const cropB = (cropPercent.bottom || 0) / 100;
 
-          const arrayBuffer = await blob.arrayBuffer();
-          resolve({
-            width: targetW,
-            height: targetH,
-            pngBytes: new Uint8Array(arrayBuffer),
-          });
-        },
-        'image/png',
-        1.0
-      );
+        const sx = origW * cropL;
+        const sy = origH * cropT;
+        const sWidth = Math.max(1, origW * (1 - cropL - cropR));
+        const sHeight = Math.max(1, origH * (1 - cropT - cropB));
+
+        const downscale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(sWidth, sHeight));
+        const targetW = Math.max(1, Math.round(sWidth * downscale));
+        const targetH = Math.max(1, Math.round(sHeight * downscale));
+
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          canvas.width = 0;
+          canvas.height = 0;
+          return reject(new Error('Could not acquire 2D canvas context to process image.'));
+        }
+
+        // Apply white background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+
+        // Apply brightness & contrast filters
+        if (brightness !== 100 || contrast !== 100) {
+          ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
+        }
+
+        // Draw cropped section (downscaled if exceeding MAX_IMAGE_DIMENSION)
+        ctx.drawImage(img, sx, sy, sWidth, sHeight, 0, 0, targetW, targetH);
+
+        canvas.toBlob(
+          (blob) => {
+            canvas.width = 0;
+            canvas.height = 0;
+
+            if (!blob) {
+              return reject(new Error('Failed to encode adjusted image canvas.'));
+            }
+
+            blob
+              .arrayBuffer()
+              .then((arrayBuffer) => {
+                resolve({
+                  width: targetW,
+                  height: targetH,
+                  pngBytes: new Uint8Array(arrayBuffer),
+                });
+              })
+              .catch(reject);
+          },
+          'image/png',
+          1.0
+        );
+      } catch (err) {
+        canvas.width = 0;
+        canvas.height = 0;
+        reject(err);
+      }
     };
 
     img.onerror = () => {
@@ -543,44 +582,37 @@ export async function compileAssignment(pages, options = {}) {
   concurrencyGuard.acquire('smart-assignment-export');
 
   try {
+    assertNotCancelled(signal);
     reportStage('Initializing document compiler');
     logger.debug('smart-assignment', 'Compiling assignment', {
       pageCount: activePages.length,
       pageSize,
     });
 
-    const { PDFDocument, PageSizes, degrees } = await retryImport(() => import('pdf-lib'), 3);
-    let outputDoc;
-    try {
-      outputDoc = await PDFDocument.create();
-    } catch (err) {
-      throw AppError.processing('Failed to initialize output document.', 'ERR_INIT_DOC', err);
-    }
+    const useCustomImageProcessor =
+      typeof imageProcessor === 'function' && imageProcessor !== processImageForPdf;
+    const workerPool = !useCustomImageProcessor && hasWorkerSupport() ? getPdfLibPool() : null;
 
-    // Bound loaded source PDFDocument cache (max 2 open PDFs) to avoid holding 500 MB in RAM simultaneously
-    const pdfDocCache = new Map();
-
+    let intermediateBuffer;
     const compileToken = perfStart('smart-assignment', 'process');
-    try {
-      for (let i = 0; i < activePages.length; i++) {
-        if (signal?.aborted) {
-          throw AppError.processing('Processing was cancelled.', 'ERR_CANCELLED');
-        }
 
+    if (workerPool) {
+      const pdfIndexMap = new Map();
+      const pdfBuffers = [];
+      const pdfNames = [];
+      const pageDescriptors = [];
+      const transfer = [];
+
+      for (let i = 0; i < activePages.length; i++) {
+        assertNotCancelled(signal);
         const pageDesc = activePages[i];
         const { sourceFile, sourceType, sourcePageIndex, rotationAngle = 0 } = pageDesc;
 
-        reportStage(`Processing page ${i + 1} of ${activePages.length} (${sourceType})`);
-
         if (sourceType === 'image') {
-          // 1. Convert image to standardized page with adjustments applied
+          reportStage(`Processing page ${i + 1} of ${activePages.length} (image)`);
           let imgData;
           try {
-            if (typeof imageProcessor === 'function' && imageProcessor !== processImageForPdf) {
-              imgData = await imageProcessor(sourceFile, pageDesc.imageAdjustments);
-            } else {
-              imgData = await processAdjustedImageForPdf(sourceFile, pageDesc.imageAdjustments);
-            }
+            imgData = await processAdjustedImageForPdf(sourceFile, pageDesc.imageAdjustments);
           } catch (err) {
             if (err instanceof AppError) throw err;
             throw AppError.processing(
@@ -589,107 +621,181 @@ export async function compileAssignment(pages, options = {}) {
               err
             );
           }
-
-          const dimensions = pageSize === 'Letter' ? PageSizes.Letter : PageSizes.A4;
-          const targetW = dimensions[0];
-          const targetH = dimensions[1];
-
-          const page = outputDoc.addPage([targetW, targetH]);
-
-          // Embed image bytes (PNG)
-          const embeddedImg = await outputDoc.embedPng(imgData.pngBytes);
-
-          // Fit within page while maintaining aspect ratio and margins
-          const margin = 20;
-          const availW = targetW - margin * 2;
-          const availH = targetH - margin * 2;
-
-          const scale = Math.min(availW / imgData.width, availH / imgData.height);
-          const drawW = imgData.width * scale;
-          const drawH = imgData.height * scale;
-
-          const x = margin + (availW - drawW) / 2;
-          const y = margin + (availH - drawH) / 2;
-
-          page.drawImage(embeddedImg, { x, y, width: drawW, height: drawH });
-
-          if (rotationAngle !== 0) {
-            page.setRotation(degrees(rotationAngle));
-          }
+          const imgBuf = toOwnedArrayBuffer(imgData.pngBytes);
+          transfer.push(imgBuf);
+          pageDescriptors.push({
+            sourceType: 'image',
+            width: imgData.width,
+            height: imgData.height,
+            pngBytes: imgBuf,
+            rotationAngle,
+          });
         } else if (sourceType === 'pdf') {
-          // 2. Extract page from PDF source
-          let sourcePdfDoc = pdfDocCache.get(sourceFile);
-          if (!sourcePdfDoc) {
-            if (pdfDocCache.size >= 2) {
-              const oldestKey = pdfDocCache.keys().next().value;
-              pdfDocCache.delete(oldestKey);
-            }
-            const buffer = await measureAsync('smart-assignment', 'file_read', () => sourceFile.arrayBuffer(), { sizeBytes: sourceFile.size });
-            try {
-              sourcePdfDoc = await measureAsync('smart-assignment', 'parse', () => PDFDocument.load(buffer, { ignoreEncryption: false, updateMetadata: false }));
-            } catch (err) {
-              const msg = (err && err.message) || '';
-              if (msg.includes('encrypt') || msg.includes('password')) {
-                throw AppError.unsupported(`"${sourceFile.name}" is password-protected and cannot be compiled.`);
-              }
-              throw AppError.processing(`"${sourceFile.name}" is corrupted.`, 'ERR_LOAD_PDF', err);
-            }
-            pdfDocCache.set(sourceFile, sourcePdfDoc);
-          }
-
-          const zeroIndex = sourcePageIndex - 1;
-          if (zeroIndex < 0 || zeroIndex >= sourcePdfDoc.getPageCount()) {
-            throw AppError.validation(
-              `Invalid page index ${sourcePageIndex} for source file "${sourceFile.name}".`
+          let pdfIdx = pdfIndexMap.get(sourceFile);
+          if (pdfIdx === undefined) {
+            pdfIdx = pdfBuffers.length;
+            pdfIndexMap.set(sourceFile, pdfIdx);
+            const buf = await measureAsync(
+              'smart-assignment',
+              'file_read',
+              () => sourceFile.arrayBuffer(),
+              { sizeBytes: sourceFile.size }
             );
+            pdfBuffers.push(buf);
+            pdfNames.push(sourceFile.name || 'document.pdf');
+            transfer.push(buf);
           }
-
-          const [copiedPage] = await outputDoc.copyPages(sourcePdfDoc, [zeroIndex]);
-
-          if (rotationAngle !== 0) {
-            const existingAngle = copiedPage.getRotation().angle || 0;
-            copiedPage.setRotation(degrees((existingAngle + rotationAngle) % 360));
-          }
-
-          outputDoc.addPage(copiedPage);
+          pageDescriptors.push({
+            sourceType: 'pdf',
+            pdfIdx,
+            sourcePageIndex,
+            rotationAngle,
+          });
         } else {
           throw AppError.unsupported(`Unsupported source type "${sourceType}".`);
         }
-
-        // Yield to keep the UI responsive during large multi-page compilations
-        await new Promise((resolve) => setTimeout(resolve, 0));
       }
-    } finally {
-      pdfDocCache.clear();
-    }
-    perfEnd(compileToken, { pageCount: activePages.length });
 
-    reportStage('Saving assembled PDF stream');
-    // Save intermediate merged PDF
-    const intermediateBytes = await measureAsync('smart-assignment', 'save', () =>
-      outputDoc.save({ useObjectStreams: true, addDefaultPage: false })
-    );
-    let currentFile = new File([intermediateBytes], 'compiled_assignment.pdf', {
-      type: 'application/pdf',
-    });
-
-    // Optionally standardize PDF pages to target size if requested
-    if (standardizePdfPages) {
-      reportStage(`Standardizing pages to ${pageSize}`);
+      assertNotCancelled(signal);
+      const workerResult = await measureAsync('smart-assignment', 'save', () =>
+        workerPool.run(
+          'assemble-assignment',
+          { pdfBuffers, pdfNames, pageDescriptors, pageSize },
+          {
+            transfer,
+            signal,
+            onProgress: (_percent, detail) => {
+              if (detail) reportStage(detail);
+            },
+          }
+        )
+      );
+      pdfBuffers.length = 0;
+      transfer.length = 0;
+      intermediateBuffer = workerResult.buffer;
+      perfEnd(compileToken, { pageCount: activePages.length });
+    } else {
+      const { PDFDocument, PageSizes, degrees } = await retryImport(() => import('pdf-lib'), 3);
+      let outputDoc;
       try {
-        const resizeRes = await resizePdfPages(currentFile, {
-          targetPreset: pageSize === 'Letter' ? 'Letter' : 'A4',
-          mode: 'contain',
-        });
-        currentFile = new File([await resizeRes.blob.arrayBuffer()], 'resized.pdf', {
-          type: 'application/pdf',
-        });
-      } catch {
-        // Graceful fallback to assembled pages
+        outputDoc = await PDFDocument.create();
+      } catch (err) {
+        throw AppError.processing('Failed to initialize output document.', 'ERR_INIT_DOC', err);
       }
+
+      // Bound loaded source PDFDocument cache (max 2 open PDFs) to avoid holding 500 MB in RAM simultaneously
+      const pdfDocCache = new Map();
+
+      try {
+        for (let i = 0; i < activePages.length; i++) {
+          assertNotCancelled(signal);
+
+          const pageDesc = activePages[i];
+          const { sourceFile, sourceType, sourcePageIndex, rotationAngle = 0 } = pageDesc;
+
+          reportStage(`Processing page ${i + 1} of ${activePages.length} (${sourceType})`);
+
+          if (sourceType === 'image') {
+            // 1. Convert image to standardized page with adjustments applied
+            let imgData;
+            try {
+              if (useCustomImageProcessor) {
+                imgData = await imageProcessor(sourceFile, pageDesc.imageAdjustments);
+              } else {
+                imgData = await processAdjustedImageForPdf(sourceFile, pageDesc.imageAdjustments);
+              }
+            } catch (err) {
+              if (err instanceof AppError) throw err;
+              throw AppError.processing(
+                `Failed to process image page "${sourceFile.name}".`,
+                'ERR_IMAGE_PROCESS',
+                err
+              );
+            }
+
+            const dimensions = pageSize === 'Letter' ? PageSizes.Letter : PageSizes.A4;
+            const targetW = dimensions[0];
+            const targetH = dimensions[1];
+
+            const page = outputDoc.addPage([targetW, targetH]);
+
+            // Embed image bytes (PNG)
+            const embeddedImg = await outputDoc.embedPng(imgData.pngBytes);
+
+            // Fit within page while maintaining aspect ratio and margins
+            const margin = 20;
+            const availW = targetW - margin * 2;
+            const availH = targetH - margin * 2;
+
+            const scale = Math.min(availW / imgData.width, availH / imgData.height);
+            const drawW = imgData.width * scale;
+            const drawH = imgData.height * scale;
+
+            const x = margin + (availW - drawW) / 2;
+            const y = margin + (availH - drawH) / 2;
+
+            page.drawImage(embeddedImg, { x, y, width: drawW, height: drawH });
+
+            if (rotationAngle !== 0) {
+              page.setRotation(degrees(rotationAngle));
+            }
+          } else if (sourceType === 'pdf') {
+            // 2. Extract page from PDF source
+            let sourcePdfDoc = pdfDocCache.get(sourceFile);
+            if (!sourcePdfDoc) {
+              if (pdfDocCache.size >= 2) {
+                const oldestKey = pdfDocCache.keys().next().value;
+                pdfDocCache.delete(oldestKey);
+              }
+              const buffer = await measureAsync('smart-assignment', 'file_read', () => sourceFile.arrayBuffer(), { sizeBytes: sourceFile.size });
+              try {
+                sourcePdfDoc = await measureAsync('smart-assignment', 'parse', () => PDFDocument.load(buffer, { ignoreEncryption: false, updateMetadata: false }));
+              } catch (err) {
+                const msg = (err && err.message) || '';
+                if (msg.includes('encrypt') || msg.includes('password')) {
+                  throw AppError.unsupported(`"${sourceFile.name}" is password-protected and cannot be compiled.`);
+                }
+                throw AppError.processing(`"${sourceFile.name}" is corrupted.`, 'ERR_LOAD_PDF', err);
+              }
+              pdfDocCache.set(sourceFile, sourcePdfDoc);
+            }
+
+            const zeroIndex = sourcePageIndex - 1;
+            if (zeroIndex < 0 || zeroIndex >= sourcePdfDoc.getPageCount()) {
+              throw AppError.validation(
+                `Invalid page index ${sourcePageIndex} for source file "${sourceFile.name}".`
+              );
+            }
+
+            const [copiedPage] = await outputDoc.copyPages(sourcePdfDoc, [zeroIndex]);
+
+            if (rotationAngle !== 0) {
+              const existingAngle = copiedPage.getRotation().angle || 0;
+              copiedPage.setRotation(degrees((existingAngle + rotationAngle) % 360));
+            }
+
+            outputDoc.addPage(copiedPage);
+          } else {
+            throw AppError.unsupported(`Unsupported source type "${sourceType}".`);
+          }
+
+          // Yield to keep the UI responsive during large multi-page compilations
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      } finally {
+        pdfDocCache.clear();
+      }
+      perfEnd(compileToken, { pageCount: activePages.length });
+
+      reportStage('Saving assembled PDF stream');
+      intermediateBuffer = await measureAsync('smart-assignment', 'save', () =>
+        outputDoc.save({ useObjectStreams: true, addDefaultPage: false })
+      );
     }
 
-    // Apply optional student header text
+    assertNotCancelled(signal);
+
+    // Prepare optional student header metadata
     const { studentName, studentId, courseName, assignmentTitle } = studentDetails;
     const headerParts = [];
     if (studentName) headerParts.push(`Student: ${studentName.trim()}`);
@@ -697,51 +803,95 @@ export async function compileAssignment(pages, options = {}) {
     if (courseName) headerParts.push(`Course: ${courseName.trim()}`);
     if (assignmentTitle) headerParts.push(`Title: ${assignmentTitle.trim()}`);
 
-    if (headerParts.length > 0) {
-      reportStage('Applying student identity header');
-      const headerString = headerParts.join('  |  ');
-      try {
-        const stampedResult = await addTextOverlay(currentFile, {
-          text: headerString,
-          fontSize: 9,
-          colorHex: '#334155',
-          xPercent: 50,
-          yPercent: 97, // Top center margin
-        });
-        currentFile = new File([await stampedResult.blob.arrayBuffer()], 'stamped.pdf', {
-          type: 'application/pdf',
-        });
-      } catch {
-        // Graceful fallback: maintain intermediate if header stamping encounters edge styling issues
+    const hasPostProcessing = standardizePdfPages || headerParts.length > 0 || includePageNumbers;
+    let currentBlob = new Blob([intermediateBuffer], { type: 'application/pdf' });
+    intermediateBuffer = null;
+
+    if (hasPostProcessing) {
+      let currentFile = new File([currentBlob], 'compiled_assignment.pdf', {
+        type: 'application/pdf',
+      });
+
+      // Optionally standardize PDF pages to target size if requested
+      if (standardizePdfPages) {
+        assertNotCancelled(signal);
+        reportStage(`Standardizing pages to ${pageSize}`);
+        try {
+          const resizeRes = await resizePdfPages(currentFile, {
+            targetPreset: pageSize === 'Letter' ? 'Letter' : 'A4',
+            mode: 'contain',
+            signal,
+          });
+          currentBlob = resizeRes.blob;
+          currentFile = new File([currentBlob], 'resized.pdf', {
+            type: 'application/pdf',
+          });
+        } catch (err) {
+          if (isCancellationError(err, signal)) {
+            throw err instanceof AppError ? err : AppError.cancellation('Processing was cancelled.');
+          }
+          // Graceful fallback to assembled pages for non-cancellation edge cases
+        }
+      }
+
+      if (headerParts.length > 0) {
+        assertNotCancelled(signal);
+        reportStage('Applying student identity header');
+        const headerString = headerParts.join('  |  ');
+        try {
+          const stampedResult = await addTextOverlay(currentFile, {
+            text: headerString,
+            fontSize: 9,
+            colorHex: '#334155',
+            xPercent: 50,
+            yPercent: 97, // Top center margin
+            signal,
+          });
+          currentBlob = stampedResult.blob;
+          currentFile = new File([currentBlob], 'stamped.pdf', {
+            type: 'application/pdf',
+          });
+        } catch (err) {
+          if (isCancellationError(err, signal)) {
+            throw err instanceof AppError ? err : AppError.cancellation('Processing was cancelled.');
+          }
+          // Graceful fallback: maintain intermediate if header stamping encounters edge styling issues
+        }
+      }
+
+      // Apply dynamic page numbering if requested
+      if (includePageNumbers) {
+        assertNotCancelled(signal);
+        reportStage('Applying page numbering overlay');
+        try {
+          const pagedResult = await addPageNumbers(currentFile, {
+            format: 'page-x-of-y',
+            position: 'bottom-center',
+            fontSize: 10,
+            colorHex: '#475569',
+            bottomMargin: 20,
+            signal,
+          });
+          currentBlob = pagedResult.blob;
+        } catch (err) {
+          if (isCancellationError(err, signal)) {
+            throw err instanceof AppError ? err : AppError.cancellation('Processing was cancelled.');
+          }
+          // Graceful fallback
+        }
       }
     }
 
-    // Apply dynamic page numbering if requested
-    if (includePageNumbers) {
-      reportStage('Applying page numbering overlay');
-      try {
-        const pagedResult = await addPageNumbers(currentFile, {
-          format: 'page-x-of-y',
-          position: 'bottom-center',
-          fontSize: 10,
-          colorHex: '#475569',
-          bottomMargin: 20,
-        });
-        currentFile = new File([await pagedResult.blob.arrayBuffer()], 'numbered.pdf', {
-          type: 'application/pdf',
-        });
-      } catch {
-        // Graceful fallback
-      }
-    }
-
+    assertNotCancelled(signal);
     reportStage('Finalizing output PDF');
-    const finalBlob = new Blob([await currentFile.arrayBuffer()], { type: 'application/pdf' });
+    if (!currentBlob || currentBlob.size === 0) {
+      throw AppError.processing('Generated assignment PDF was empty.', 'ERR_EMPTY_OUTPUT');
+    }
 
     return {
-      blob: finalBlob,
+      blob: currentBlob,
       pageCount: activePages.length,
-      sizeBytes: finalBlob.size,
+      sizeBytes: currentBlob.size,
     };
   } finally {
     concurrencyGuard.release('smart-assignment-export');

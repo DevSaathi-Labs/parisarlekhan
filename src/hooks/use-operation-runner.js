@@ -6,7 +6,8 @@ import { evaluateMemoryGuard } from '@/utils/memory-guard.js';
 
 /**
  * Reusable hook managing single-job concurrency, AbortController cancellation,
- * memory-guard evaluation, worker crash single-retry, and 0-100 progress state.
+ * synchronous double-click protection, memory-guard evaluation, worker crash
+ * single-retry, and 0-100 progress state.
  *
  * @param {string} jobName
  */
@@ -21,25 +22,31 @@ export function useOperationRunner(jobName) {
   const [result, setResult] = useState(null);
   const abortControllerRef = useRef(null);
   const runIdRef = useRef(0);
+  const runningRef = useRef(false);
+  const lowMemoryModeRef = useRef(false);
 
   useEffect(() => {
     return () => {
       runIdRef.current += 1;
+      runningRef.current = false;
       abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
     };
   }, []);
 
   const cancel = useCallback(() => {
     if (abortControllerRef.current) {
       setStatus('cancelling');
-      abortControllerRef.current.abort();
+      const controller = abortControllerRef.current;
       abortControllerRef.current = null;
+      controller.abort();
     }
   }, []);
 
   const checkMemory = useCallback(
     (files) => {
       const mem = evaluateMemoryGuard(files, jobName);
+      lowMemoryModeRef.current = mem.lowMemoryMode;
       setLowMemoryMode(mem.lowMemoryMode);
       setMemoryWarning(mem.warning);
       return mem;
@@ -49,7 +56,9 @@ export function useOperationRunner(jobName) {
 
   const run = useCallback(
     async (taskFn) => {
-      if (isProcessing) return null;
+      // Synchronous guard prevents rapid double-clicks within the same React commit
+      if (runningRef.current) return null;
+      runningRef.current = true;
       const currentRunId = ++runIdRef.current;
       setError(null);
       setErrorId(null);
@@ -59,6 +68,7 @@ export function useOperationRunner(jobName) {
       try {
         concurrencyGuard.acquire(jobName);
       } catch (guardErr) {
+        runningRef.current = false;
         if (currentRunId === runIdRef.current) {
           setError(guardErr.userMessage || guardErr.message);
           setErrorId(guardErr.errorId || 'ERR_CONCURRENCY');
@@ -74,7 +84,7 @@ export function useOperationRunner(jobName) {
       const executeAttempt = () =>
         taskFn({
           signal: controller.signal,
-          lowMemoryMode,
+          lowMemoryMode: lowMemoryModeRef.current,
           onProgress: (p) => {
             if (currentRunId !== runIdRef.current || controller.signal.aborted) return;
             const pct = typeof p === 'number' ? p : p?.percent ?? 0;
@@ -105,7 +115,11 @@ export function useOperationRunner(jobName) {
         if (currentRunId !== runIdRef.current) {
           return null;
         }
-        if (err?.category === 'CANCELLATION' || err?.diagnosticCode === 'ERR_CANCELLED' || controller.signal.aborted) {
+        if (
+          err?.category === 'CANCELLATION' ||
+          err?.diagnosticCode === 'ERR_CANCELLED' ||
+          controller.signal.aborted
+        ) {
           setError('Operation cancelled.');
           setErrorId(null);
           setStatus('idle');
@@ -121,16 +135,19 @@ export function useOperationRunner(jobName) {
         }
         concurrencyGuard.release(jobName);
         if (currentRunId === runIdRef.current) {
+          runningRef.current = false;
           setIsProcessing(false);
         }
       }
     },
-    [isProcessing, jobName, lowMemoryMode]
+    [jobName]
   );
 
   const reset = useCallback(() => {
     runIdRef.current += 1;
+    runningRef.current = false;
     cancel();
+    lowMemoryModeRef.current = false;
     setIsProcessing(false);
     setStatus('idle');
     setResult(null);

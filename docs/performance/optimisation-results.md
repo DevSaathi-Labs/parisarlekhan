@@ -35,7 +35,39 @@
 5. Updated `src/utils/prefetch-engine.js` `prefetchOnFileInteraction(slug)` so `pdfjs-office` routes warm their matching worker pool instead of `pdf-lib`.
 6. Added `tests/unit/perf-architecture.test.js` covering worker teardown, engine-kind routing, and pure helper boundaries.
 
-## 4. Known Limitations
+## 4. Follow-Up Hardening Pass (Worker Offloading, Lifecycle & Zero Warnings)
 
-- Initial JS includes shared Next/React runtime chunks (`~192 KB` gz on `/`); eliminating framework baseline bytes is not feasible without changing frameworks.
-- `compileAssignment()` still assembles Smart Assignment pages on the main thread (bounded `pdfDocCache` max 2 open PDFs). Moving full assembly into `pdf-lib.worker.js` is the highest-value follow-up for 100+ MB files.
+Verified on the same machine after commit `025c18d`:
+
+| Check | Pre-Pass (`025c18d`) | Post-Pass | Result |
+|---|---:|---:|---|
+| `npm run typecheck` | `1.5 s` | **`1.77 s`** | Passed (`0` errors) |
+| `npm run lint` | `0` errors, `6` warnings | **`24.84 s`** | Passed (**`0` errors, `0` warnings**) |
+| `npm test` | `59/60` files (`445/446` — pre-existing `home-landing.test.js` mismatch) | **`11.05 s`** | Passed (**`60/60` files, `446/446` tests**) |
+| `npm run build` | `20.63 s` (`51/51`) | **`22.50 s`** | Passed (`51/51` static pages + SW kill-switch) |
+| `npm run seo:check` | — | **`0.70 s`** | Passed (`39` indexable + `4` noindex) |
+
+Route JS sizes measured from `out/` (all initial HTML scripts clean of `pdf-lib`, `pdfjs`, `tesseract`, and `jszip`):
+
+| Route | Pre-Pass Raw / Gzip | Post-Pass Raw / Gzip | Scripts |
+|---|---:|---:|---:|
+| `/` | `616.4 KB` / `193.5 KB` | `616.4 KB` / `193.5 KB` | `11` |
+| `/tools` | `637.0 KB` / `201.0 KB` | `637.7 KB` / `201.2 KB` | `13` |
+| `/smart-assignment` | `741.8 KB` / `231.0 KB` | `744.1 KB` / `231.6 KB` | `15` |
+| `/tools/*` (9 sampled tools) | `613.9 KB` / `193.8 KB` | `614.4 KB` / `193.9 KB` | `13` |
+| `/vidcompressor` | `645.1 KB` / `204.1 KB` | `645.1 KB` / `204.1 KB` | `14` |
+| `/offers` | `939.0 KB` / `281.9 KB` | `939.0 KB` / `281.9 KB` | `17` |
+
+Additional fixes completed in this pass:
+1. `src/workers/worker-pool.js`: detached all event handlers on teardown, cleared active timeout timers on abort, detached queued abort listeners upon slot promotion, handled `onmessageerror` (`ERR_WORKER_MESSAGE_ERROR`), and snapshotted `slots.slice()` in `terminateAll()`.
+2. `src/hooks/use-operation-runner.js`: added synchronous `runningRef` lock guard, `lowMemoryModeRef` sync across `checkMemory()`/`reset()`, and cleared `abortControllerRef` before invoking `abort()`.
+3. `src/utils/prefetch-engine.js` & `src/components/common/file-dropzone.jsx`: added `resolveToolSlug()`, idempotent `warmedKinds` tracking, and passed resolved route slug into both `prefetchOnFileInteraction()` and `evaluateMemoryGuard()`.
+4. `src/workers/pdf-lib.worker.js` & `src/operations/smart-assignment.js`: added `'assemble-assignment'` worker handler with bounded 2-doc cache and zero-copy buffer transfers, propagated `signal` through downstream passes without swallowing cancellation errors, validated `finalBlob.size > 0`, guarded `processAdjustedImageForPdf`, and cut redundant intermediate `File`/`arrayBuffer()` copies.
+5. Cleared all `6` remaining ESLint warnings across `pdf-preview.jsx`, `organize-workspace.jsx`, `pdf-page-editor.jsx`, `admin-verification-panel.jsx`, and `scan-workspace.jsx` (including real unmount canvas-clearing leaks).
+6. Expanded `tests/unit/perf-architecture.test.js` and `tests/unit/smart-assignment-export.test.js`, and aligned `tests/unit/home-landing.test.js` with committed `DirectEmailActions`.
+
+## 5. Known Limitations
+
+- Initial JS includes shared Next/React runtime chunks (`~193.5 KB` gz on `/`); eliminating framework baseline bytes is not feasible without changing frameworks.
+- Unused `@fontsource*` packages and `jszip` remain in `package.json` pending an online dependency-cleanup PR.
+- Real-device mobile stress testing (e.g., 3 GB RAM phones) and the 4 in-development tools remain separate validation/product milestones.
