@@ -431,7 +431,7 @@ export const TOOLS_REGISTRY = Object.freeze([
     id: 'pdf-to-excel',
     slug: 'pdf-to-excel',
     name: 'PDF to Excel',
-    description: 'Extract tables, rows, and numeric values from PDF documents into Excel (.xlsx) spreadsheets.',
+    description: 'Extract tables and numeric data from PDFs into Excel (.xlsx) spreadsheets.',
     category: 'convert-from-pdf',
     route: '/tools/pdf-to-excel',
     acceptedTypes: ['.pdf'],

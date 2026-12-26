@@ -26,7 +26,6 @@ export default function ParisarLekhanContactPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <header className={styles.header}>
-        <div className={styles.pill}>Parisar Lekhan · Contact</div>
         <h1 className={styles.title}>Contact</h1>
         <p className={styles.subtitle}>
           Need help with a PDF tool or Smart Assignment? Write directly to the Parisar Lekhan team.
@@ -36,9 +35,12 @@ export default function ParisarLekhanContactPage() {
       <section className={styles.section}>
         <EmailContactCard
           subjectPrefix="[Parisar Lekhan] "
-          heading="Parisar Lekhan Support"
-          description="Email us for bug reports, browser compatibility issues, or feature suggestions."
-          note="Because Parisar Lekhan processes files locally without uploads, never attach confidential documents or student records to support emails."
+          heading="Report an issue or send a message"
+          description="Pick a topic and write to the team directly. Your email app opens pre-filled with your message."
+          topics={['Bug report', 'Browser issue', 'Feature idea', 'Tool question']}
+          subjectPlaceholder="e.g. Merge PDF issue on Chrome"
+          messagePlaceholder="Tell us which tool you used, what happened, and what you expected..."
+          note="Because Parisar Lekhan processes files locally without uploads, never attach confidential documents or student records."
         />
       </section>
 

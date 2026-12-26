@@ -320,7 +320,9 @@ export async function imagesToPdf(imageFiles, options = {}) {
   }
   perfEnd(procToken, { pageCount: imageFiles.length });
 
-  const outputBytes = await measureAsync('images-to-pdf', 'save', () => pdfDoc.save());
+  const outputBytes = await measureAsync('images-to-pdf', 'save', () =>
+    pdfDoc.save({ useObjectStreams: true, addDefaultPage: false })
+  );
   const blob = new Blob([outputBytes], { type: 'application/pdf' });
 
   logger.debug('images-to-pdf', 'Conversion finished', { sizeBytes: blob.size });

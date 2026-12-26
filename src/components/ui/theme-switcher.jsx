@@ -140,6 +140,7 @@ export function ThemeSwitcher() {
             title={`${option.label} theme`}
             className={`${styles.optionBtn} ${isActive ? styles.optionActive : ''}`}
             onClick={() => handleSelectTheme(option.value)}
+            suppressHydrationWarning
           >
             <Icon name={option.icon} size={15} />
           </button>

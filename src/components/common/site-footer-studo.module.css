@@ -5,7 +5,6 @@
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--ds-bg);
   color: var(--ds-text-primary);
-  border-top: 1px solid var(--ds-border-subtle);
   padding: 2.5rem 0;
   margin-top: auto;
 }

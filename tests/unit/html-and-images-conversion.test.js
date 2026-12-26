@@ -1,6 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { sanitizeHtml, wrapHtmlWithPrintStyles, convertHtmlToPdf } from '@/operations/html-to-pdf.js';
+import {
+  sanitizeHtml,
+  wrapHtmlWithPrintStyles,
+  convertHtmlToPdf,
+  extractDocumentTitle,
+  toSafePdfFilename,
+} from '@/operations/html-to-pdf.js';
+import {
+  toWinAnsiSafeText,
+  resolvePageDimensions,
+} from '@/operations/html-pdf-layout.js';
 import { imagesToPdf } from '@/operations/images-to-pdf.js';
 import { validateFile } from '@/utils/file-validator.js';
 
@@ -108,6 +118,54 @@ describe('HTML to PDF Operation', () => {
       const doc = await PDFDocument.load(buffer);
       expect(doc.getPageCount()).toBe(result.pageCount);
       expect(doc.getTitle()).toBe('Assignment Summary Report');
+    });
+
+    it('normalizes Unicode typography and symbols safely without throwing WinAnsi errors', async () => {
+      const unicodeHtml = `
+        <h1>Invoice — “Smart Docs”</h1>
+        <p>Total due: ₹20,500 → payable within 14 days… Thank you! 🚀</p>
+      `;
+
+      expect(toWinAnsiSafeText('₹20,500 — “Test” → ok')).toBe('INR 20,500 -- "Test" -> ok');
+
+      const result = await convertHtmlToPdf(unicodeHtml, {
+        pageSize: 'Legal',
+        orientation: 'landscape',
+        margin: 36,
+        title: 'Invoice — Test',
+      });
+      expect(result.blob.size).toBeGreaterThan(0);
+
+      const doc = await PDFDocument.load(await result.blob.arrayBuffer());
+      const dims = resolvePageDimensions('Legal', 'landscape');
+      expect(doc.getPage(0).getWidth()).toBeCloseTo(dims.pageWidth, 1);
+      expect(doc.getPage(0).getHeight()).toBeCloseTo(dims.pageHeight, 1);
+    });
+
+    it('extracts document titles and sanitizes PDF download filenames', () => {
+      expect(extractDocumentTitle('<title>Quarterly Report</title><h1>Alt</h1>')).toBe('Quarterly Report');
+      expect(extractDocumentTitle('<h1>Student Project</h1><p>Body</p>')).toBe('Student Project');
+      expect(extractDocumentTitle('<h1>Ignored</h1>', 'my_notes.html')).toBe('my_notes');
+      expect(toSafePdfFilename('Invoice #1: 2026/05?')).toBe('invoice-#1-202605.pdf');
+    });
+
+    it('renders headings, lists, quotes, code blocks, rules, and tables cleanly', async () => {
+      const richHtml = `
+        <h1>Report</h1>
+        <h2>Overview</h2>
+        <ul><li>First item</li><li>Second item</li></ul>
+        <ol><li>Step one</li><li>Step two</li></ol>
+        <blockquote>Key takeaway note.</blockquote>
+        <pre>const x = 42;\nconsole.log(x);</pre>
+        <hr>
+        <table>
+          <thead><tr><th>Item</th><th>Qty</th></tr></thead>
+          <tbody><tr><td>Notebook</td><td>3</td></tr></tbody>
+        </table>
+      `;
+      const result = await convertHtmlToPdf(richHtml, { pageSize: 'A3', orientation: 'portrait', margin: 36 });
+      const doc = await PDFDocument.load(await result.blob.arrayBuffer());
+      expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
     });
   });
 });

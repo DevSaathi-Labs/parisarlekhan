@@ -97,10 +97,10 @@ describe('Batch Queue Validation', () => {
 
   it('enforces combined total batch byte limit', async () => {
     const file1 = new File(['%PDF-1'], 'doc1.pdf', { type: 'application/pdf' });
-    Object.defineProperty(file1, 'size', { value: 60 * 1024 * 1024 });
+    Object.defineProperty(file1, 'size', { value: LIMITS.MAX_TOTAL_BATCH_BYTES - 10 * 1024 * 1024 });
 
     const file2 = new File(['%PDF-2'], 'doc2.pdf', { type: 'application/pdf' });
-    Object.defineProperty(file2, 'size', { value: 50 * 1024 * 1024 }); // Total 110MB > 100MB limit
+    Object.defineProperty(file2, 'size', { value: 20 * 1024 * 1024 }); // Total > 300 MB batch limit
 
     const { validFiles, rejected } = await validateBatchQueue([file1], [file2], {
       allowMultiple: true,

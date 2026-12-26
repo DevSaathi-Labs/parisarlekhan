@@ -844,63 +844,26 @@ const HANDLERS = {
   },
 
   async 'html-to-pdf'(id, { blocks, options }) {
-    const { pageSize = 'A4', orientation = 'portrait', margin = 36, title } = options;
     postProgress(id, 15);
+    const { renderHtmlBlocksToPdfDoc } = await import('@/operations/html-pdf-layout.js');
     const pdfDoc = await PDFDocument.create();
-    if (title) pdfDoc.setTitle(title);
-    const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const fonts = {
+      regular: await pdfDoc.embedFont(StandardFonts.Helvetica),
+      bold: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
+      italic: await pdfDoc.embedFont(StandardFonts.HelveticaOblique),
+      mono: await pdfDoc.embedFont(StandardFonts.Courier),
+    };
 
-    const baseWidth = pageSize === 'Letter' ? PageSizes.Letter[0] : PageSizes.A4[0];
-    const baseHeight = pageSize === 'Letter' ? PageSizes.Letter[1] : PageSizes.A4[1];
-    const pageWidth = orientation === 'landscape' ? Math.max(baseWidth, baseHeight) : Math.min(baseWidth, baseHeight);
-    const pageHeight = orientation === 'landscape' ? Math.min(baseWidth, baseHeight) : Math.max(baseWidth, baseHeight);
-
-    let currentPage = pdfDoc.addPage([pageWidth, pageHeight]);
-    let cursorY = pageHeight - margin - 20;
-    const maxLineWidth = pageWidth - margin * 2;
-
-    for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
-      const block = blocks[bIdx];
-      const isHeader = block.tag.startsWith('h');
-      const font = isHeader ? fontBold : fontRegular;
-      const fontSize = block.tag === 'h1' ? 22 : block.tag === 'h2' ? 16 : block.tag === 'h3' ? 14 : 11;
-      const lineHeight = fontSize * 1.4;
-      const words = block.text.split(' ');
-      let currentLine = '';
-
-      for (const word of words) {
-        const testLine = currentLine ? `${currentLine} ${word}` : word;
-        if (font.widthOfTextAtSize(testLine, fontSize) > maxLineWidth) {
-          if (cursorY - lineHeight < margin) {
-            currentPage = pdfDoc.addPage([pageWidth, pageHeight]);
-            cursorY = pageHeight - margin - 20;
-          }
-          currentPage.drawText(currentLine, { x: margin, y: cursorY, size: fontSize, font, color: rgb(0.1, 0.1, 0.1) });
-          cursorY -= lineHeight;
-          currentLine = word;
-        } else {
-          currentLine = testLine;
-        }
-      }
-      if (currentLine) {
-        if (cursorY - lineHeight < margin) {
-          currentPage = pdfDoc.addPage([pageWidth, pageHeight]);
-          cursorY = pageHeight - margin - 20;
-        }
-        currentPage.drawText(currentLine, { x: margin, y: cursorY, size: fontSize, font, color: rgb(0.1, 0.1, 0.1) });
-        cursorY -= lineHeight + (isHeader ? 8 : 4);
-      }
-      if ((bIdx + 1) % CHUNK_SIZE === 0 && bIdx + 1 < blocks.length) {
-        postProgress(id, 15 + ((bIdx + 1) / blocks.length) * 75);
-        await yieldToEventLoop();
-      }
-    }
+    const pageCount = await renderHtmlBlocksToPdfDoc(pdfDoc, blocks, options, fonts, rgb, {
+      chunkSize: CHUNK_SIZE,
+      onProgress: (percent) => postProgress(id, percent),
+      yieldFn: yieldToEventLoop,
+    });
 
     const outputBytes = await pdfDoc.save(SAVE_OPTIONS);
     postProgress(id, 100);
     const outBuf = toTransferredBuffer(outputBytes);
-    return { result: { buffer: outBuf, pageCount: pdfDoc.getPageCount() }, transfer: [outBuf] };
+    return { result: { buffer: outBuf, pageCount }, transfer: [outBuf] };
   },
 };
 

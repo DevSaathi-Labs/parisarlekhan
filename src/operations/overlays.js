@@ -9,7 +9,7 @@ import { processImageForPdf } from '@/operations/images-to-pdf.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
 import { LOAD_OPTIONS, SAVE_OPTIONS } from '@/utils/pdf-lib-helpers.js';
-import { computeRedactRect, stripPageTextUnderRects } from '@/utils/pdf-redaction-stripper.js';
+import { computeRedactRect } from '@/utils/redact-geometry.js';
 
 function makeRgb(red, green, blue) {
   return { type: 'RGB', red, green, blue };
@@ -353,6 +353,10 @@ export async function applyMultipleAnnotationsToPdf(pdfFile, annotations, option
         rectsByPage.get(pageNum).push(computeRedactRect(pageW, pageH, ann));
       }
     }
+    const { stripPageTextUnderRects } = await retryImport(
+      () => import('@/utils/pdf-redaction-stripper.js'),
+      3
+    );
     for (const [pageNum, rects] of rectsByPage.entries()) {
       const page = pages[pageNum - 1];
       stripPageTextUnderRects(pdfDoc, page, rects);

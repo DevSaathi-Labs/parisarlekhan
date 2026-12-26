@@ -1,9 +1,12 @@
 import { Button } from '@/components/common/button.jsx';
+import { Icon } from '@/components/common/icon.jsx';
 import { formatBytes } from '@/components/common/file-dropzone.jsx';
 import { triggerBlobDownload } from '@/utils/download-helper.js';
 import styles from './result-panel.module.css';
 
 /**
+ * Shared completion screen rendered across ParisarLekhan PDF & conversion tools.
+ *
  * @param {Object} props
  * @param {Blob} props.blob - Generated output Blob.
  * @param {string} props.filename - Suggested output filename.
@@ -11,6 +14,8 @@ import styles from './result-panel.module.css';
  * @param {() => void} props.onReset - Reset to start a new operation.
  */
 export function ResultPanel({ blob, filename, pageCount, onReset }) {
+  const isPdf = Boolean(filename?.toLowerCase().endsWith('.pdf'));
+
   const handleDownload = () => {
     triggerBlobDownload(blob, filename);
   };
@@ -18,29 +23,29 @@ export function ResultPanel({ blob, filename, pageCount, onReset }) {
   return (
     <div className={styles.container} role="region" aria-label="Operation Result">
       <div className={styles.successBadge}>
-        <span className={styles.checkIcon}>✓</span>
-        <span>Operation Complete</span>
+        <Icon name="circle-check" size={16} />
+        <span>Ready to download</span>
       </div>
 
-      <h3 className={styles.title}>
-        {filename?.toLowerCase().endsWith('.pdf') ? 'PDF created' : 'File created'}
-      </h3>
+      <h3 className={styles.title}>{isPdf ? 'Your PDF is ready' : 'Your file is ready'}</h3>
       <p className={styles.description}>
-        The output was generated entirely inside your browser. Click below to save it to your device.
+        Generated locally in your browser with zero uploads. Save it to your device below.
       </p>
 
       <div className={styles.metaBox}>
         <div className={styles.metaRow}>
-          <span className={styles.metaLabel}>Output File:</span>
-          <span className={styles.metaValue}>{filename}</span>
+          <span className={styles.metaLabel}>Output file</span>
+          <span className={styles.metaValue} title={filename}>
+            {filename}
+          </span>
         </div>
         <div className={styles.metaRow}>
-          <span className={styles.metaLabel}>File Size:</span>
+          <span className={styles.metaLabel}>File size</span>
           <span className={styles.metaValue}>{formatBytes(blob.size)}</span>
         </div>
         {typeof pageCount === 'number' && (
           <div className={styles.metaRow}>
-            <span className={styles.metaLabel}>Page Count:</span>
+            <span className={styles.metaLabel}>{pageCount === 1 ? 'Page' : 'Pages'}</span>
             <span className={styles.metaValue}>{pageCount}</span>
           </div>
         )}
@@ -48,10 +53,11 @@ export function ResultPanel({ blob, filename, pageCount, onReset }) {
 
       <div className={styles.actions}>
         <Button variant="primary" size="lg" onClick={handleDownload}>
-          {filename?.toLowerCase().endsWith('.pdf') ? 'Download PDF' : 'Download File'}
+          <Icon name="file-output" size={16} />
+          <span>{isPdf ? 'Download PDF' : 'Download File'}</span>
         </Button>
         <Button variant="outline" size="lg" onClick={onReset}>
-          Process Another Document
+          Process Another File
         </Button>
       </div>
     </div>

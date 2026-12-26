@@ -165,7 +165,7 @@ export function PdfToImagesWorkspace({ defaultFormat = 'png' }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={imageUrls[img.pageNumber]} alt={img.name} loading="lazy" decoding="async" className={styles.extractedImg} />
                 ) : (
-                  <div style={{ height: '140px', background: '#f1f5f9' }} />
+                  <div style={{ height: '140px', background: 'var(--ds-border-subtle)' }} />
                 )}
               </div>
               <div className={styles.imageMeta}>

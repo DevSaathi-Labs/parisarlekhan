@@ -7,8 +7,27 @@ import { getEngineKindForSlug } from '@/utils/prefetch-engine.js';
 import { retryImport } from '@/utils/chunk-error.js';
 
 const LoadingFallback = () => (
-  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-    Loading tool workspace...
+  <div
+    role="status"
+    aria-live="polite"
+    aria-label="Loading tool workspace"
+    style={{
+      width: '100%',
+      minHeight: '280px',
+      borderRadius: '16px',
+      border: '1px solid var(--ds-border-subtle)',
+      background: 'var(--ds-surface)',
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: '0.5rem',
+      padding: '2rem',
+      color: 'var(--ds-text-secondary)',
+      fontSize: '0.875rem',
+    }}
+  >
+    <span>Preparing workspace...</span>
   </div>
 );
 

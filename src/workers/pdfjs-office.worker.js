@@ -8,6 +8,7 @@ import {
   reconstructSemanticBlocks,
   computeMedianFontHeight,
   detectColumnsHistogram,
+  findColumnSplitX,
 } from '@/operations/office/pdf-layout-extractor.js';
 import { buildDocxBytes } from '@/operations/office/docx-builder.js';
 import { buildPptxBytes } from '@/operations/office/pptx-builder.js';
@@ -34,6 +35,9 @@ function makeWorkerError(category, userMessage, diagnosticCode) {
 }
 
 function toTransferredBuffer(uint8) {
+  if (uint8.byteOffset === 0 && uint8.byteLength === uint8.buffer.byteLength) {
+    return uint8.buffer;
+  }
   const copy = new Uint8Array(uint8);
   return copy.buffer;
 }
@@ -58,13 +62,14 @@ const HANDLERS = {
 
     try {
       const numPages = pdfDoc.numPages;
-      const pages = new Array(numPages);
+      const allRawPages = new Array(numPages);
+      const sampledItems = [];
+      const MAX_FONT_SAMPLE = 5000;
       const warnings = [];
       let totalTextCount = 0;
       let hasMultiColumn = false;
-      let cachedMedianFontHeight = null;
 
-      // Bounded concurrency = 4 pages at a time, freeing each page with page.cleanup()
+      // Phase 1: Bounded concurrency = 4 pages at a time, freeing each page with page.cleanup()
       const CONCURRENCY = 4;
       for (let start = 1; start <= numPages; start += CONCURRENCY) {
         const end = Math.min(numPages, start + CONCURRENCY - 1);
@@ -84,34 +89,57 @@ const HANDLERS = {
           })
         );
 
-        // Cache document-wide median font height from first batch
-        if (cachedMedianFontHeight === null) {
-          const sampleItems = rawPages.flatMap((r) => r.items);
-          cachedMedianFontHeight = computeMedianFontHeight(sampleItems);
-        }
-
         for (const r of rawPages) {
+          allRawPages[r.pageNumber - 1] = r;
           totalTextCount += r.items.length;
-          if (!r.hasText) {
-            warnings.push(`Page ${r.pageNumber} appears to be an image-only or scanned page with no digital text stream.`);
+          if (sampledItems.length < MAX_FONT_SAMPLE && r.items.length > 0) {
+            const remaining = MAX_FONT_SAMPLE - sampledItems.length;
+            const take = Math.min(r.items.length, remaining);
+            for (let k = 0; k < take; k++) {
+              sampledItems.push({ height: r.items[k].height });
+            }
           }
-          if (!hasMultiColumn && detectColumnsHistogram(r.items, r.width)) {
-            hasMultiColumn = true;
-          }
-          const blocks = reconstructSemanticBlocks(r.items, { medianFontHeight: cachedMedianFontHeight });
-          pages[r.pageNumber - 1] = {
-            pageNumber: r.pageNumber,
-            blocks,
-            textItemsCount: r.items.length,
-          };
         }
 
-        postProgress(id, 10 + (end / numPages) * 85, { current: end, total: numPages });
+        postProgress(id, 10 + (end / numPages) * 70, { current: end, total: numPages });
       }
+
+      // Phase 2: Compute document-wide median font height (avoids cover-page skew)
+      const cachedMedianFontHeight = computeMedianFontHeight(sampledItems);
+      const pages = new Array(numPages);
+      let autoOrderedColumns = false;
+      for (let idx = 0; idx < numPages; idx++) {
+        const r = allRawPages[idx];
+        if (!r.hasText) {
+          warnings.push(`Page ${r.pageNumber} appears to be an image-only or scanned page with no digital text stream.`);
+        }
+        const splitX = findColumnSplitX(r.items, r.width);
+        if (splitX !== null) {
+          hasMultiColumn = true;
+          autoOrderedColumns = true;
+        } else if (!hasMultiColumn && detectColumnsHistogram(r.items, r.width)) {
+          hasMultiColumn = true;
+        }
+        const blocks = reconstructSemanticBlocks(r.items, {
+          medianFontHeight: cachedMedianFontHeight,
+          pageWidth: r.width,
+        });
+        pages[idx] = {
+          pageNumber: r.pageNumber,
+          width: r.width,
+          height: r.height,
+          columnOrdered: splitX !== null,
+          blocks,
+          textItemsCount: r.items.length,
+        };
+      }
+      postProgress(id, 95, { current: numPages, total: numPages });
 
       if (hasMultiColumn) {
         warnings.unshift(
-          'Multi-column layout detected. Text is extracted in reading order, and complex column alignments may need minor manual adjustment.'
+          autoOrderedColumns
+            ? 'Two-column layout detected and ordered column by column for cleaner reading flow.'
+            : 'Complex multi-column layout detected. Review reading order below before downloading.'
         );
       }
 
@@ -122,15 +150,18 @@ const HANDLERS = {
         );
       }
       postProgress(id, 100, { current: numPages, total: numPages });
-      return { result: { numPages, pages, warnings, isScanned, hasMultiColumn }, transfer: [] };
+      return {
+        result: { numPages, pages, warnings, isScanned, hasMultiColumn, autoOrderedColumns },
+        transfer: [],
+      };
     } finally {
       try { await pdfDoc.destroy(); } catch { /* ignore */ }
     }
   },
 
-  async 'build-docx'(id, { pages, title }) {
+  async 'build-docx'(id, { pages, title, conversionMode = 'fast' }) {
     postProgress(id, 30);
-    const bytes = await buildDocxBytes(pages, { title: title || 'Converted Document' });
+    const bytes = await buildDocxBytes(pages, { title: title || 'Converted Document', conversionMode });
     postProgress(id, 100);
     const outBuf = toTransferredBuffer(bytes);
     return { result: { buffer: outBuf }, transfer: [outBuf] };
@@ -139,6 +170,9 @@ const HANDLERS = {
   async 'build-pptx'(id, { pages, title, buffer = null, conversionMode = 'fast' }) {
     postProgress(id, 10);
     let slideImages = null;
+    const isLowMemoryDevice =
+      typeof navigator !== 'undefined' && Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4;
+    const MAX_CANVAS_PIXELS = isLowMemoryDevice ? 8_000_000 : 12_000_000;
 
     if (conversionMode === 'best' && buffer && typeof OffscreenCanvas !== 'undefined') {
       const pdfjs = await getWorkerPdfjs();
@@ -151,7 +185,11 @@ const HANDLERS = {
         for (let i = 1; i <= doc.numPages; i++) {
           const page = await doc.getPage(i);
           try {
-            const viewport = page.getViewport({ scale: 1.5 });
+            let viewport = page.getViewport({ scale: 1.5 });
+            const pixels = viewport.width * viewport.height;
+            if (pixels > MAX_CANVAS_PIXELS) {
+              viewport = page.getViewport({ scale: 1.5 * Math.sqrt(MAX_CANVAS_PIXELS / pixels) });
+            }
             const w = Math.max(1, Math.ceil(viewport.width));
             const h = Math.max(1, Math.ceil(viewport.height));
             if (canvas.width !== w || canvas.height !== h) {
@@ -161,8 +199,8 @@ const HANDLERS = {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, w, h);
             await page.render({ canvasContext: ctx, viewport }).promise;
-            const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
-            slideImages.push(new Uint8Array(await blob.arrayBuffer()));
+            const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.85 });
+            slideImages.push({ bytes: new Uint8Array(await blob.arrayBuffer()), width: w, height: h });
           } finally {
             if (page?.cleanup) {
               try { page.cleanup(); } catch { /* ignore */ }
@@ -184,9 +222,9 @@ const HANDLERS = {
     return { result: { buffer: outBuf }, transfer: [outBuf] };
   },
 
-  async 'build-xlsx'(id, { sheets }) {
+  async 'build-xlsx'(id, { sheets, title }) {
     postProgress(id, 30);
-    const bytes = await buildXlsxBytes(sheets);
+    const bytes = await buildXlsxBytes(sheets, { title: title || 'Extracted Table Data' });
     postProgress(id, 100);
     const outBuf = toTransferredBuffer(bytes);
     return { result: { buffer: outBuf }, transfer: [outBuf] };
@@ -198,7 +236,9 @@ const HANDLERS = {
     }
     const { format = 'png', scale = 2.0, quality = 0.85, pageNumbers, skipZip = false } = options;
     const boundedScale = Math.min(Math.max(scale, 1.0), 3.0);
-    const MAX_CANVAS_PIXELS = 16_000_000;
+    const isLowMemoryDevice =
+      typeof navigator !== 'undefined' && Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4;
+    const MAX_CANVAS_PIXELS = isLowMemoryDevice ? 8_000_000 : 16_000_000;
     const pdfjs = await getWorkerPdfjs();
     let loadingTask;
     let doc;

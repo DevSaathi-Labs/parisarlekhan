@@ -8,12 +8,9 @@
 
 import { PDFName, PDFRawStream, PDFNumber, PDFDict } from 'pdf-lib';
 import { unzlibSync } from 'fflate';
+import { COMPRESS_PRESETS } from '@/utils/compress-presets.js';
 
-export const COMPRESS_PRESETS = Object.freeze({
-  low: { key: 'low', label: 'Low Compression (High Quality)', targetDpi: 150, quality: 0.8 },
-  recommended: { key: 'recommended', label: 'Recommended (Balanced)', targetDpi: 110, quality: 0.65 },
-  extreme: { key: 'extreme', label: 'Extreme Compression (Smallest Size)', targetDpi: 72, quality: 0.5 },
-});
+export { COMPRESS_PRESETS };
 
 const MIN_RECOMPRESS_DIM = 64;
 const MIN_RECOMPRESS_BYTES = 4096;

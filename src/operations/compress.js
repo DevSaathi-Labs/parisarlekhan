@@ -18,7 +18,7 @@ import { renderPageToImageBlob } from '@/operations/pdf-to-images.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, getPdfjsOfficePool, hasWorkerSupport } from '@/workers/pool-registry.js';
 import { LOAD_OPTIONS, SAVE_OPTIONS } from '@/utils/pdf-lib-helpers.js';
-import { COMPRESS_PRESETS, analyzePdfResources, stripMetadataAndThumbnails } from '@/utils/pdf-image-recompressor.js';
+import { COMPRESS_PRESETS } from '@/utils/compress-presets.js';
 
 export { COMPRESS_PRESETS };
 
@@ -190,6 +190,10 @@ export async function compressPdf(pdfFile, options = {}) {
         throw AppError.processing('Corrupted PDF structure.', 'ERR_LOAD_PDF', err);
       }
       buffer = null;
+      const { analyzePdfResources, stripMetadataAndThumbnails } = await retryImport(
+        () => import('@/utils/pdf-image-recompressor.js'),
+        3
+      );
       const info = analyzePdfResources(pdfDoc);
       analysis = {
         imageCount: info.imageCount,

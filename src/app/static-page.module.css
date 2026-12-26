@@ -9,34 +9,39 @@
 }
 
 .header {
-  padding-bottom: 2rem;
+  padding-bottom: 0.5rem;
 }
 
 .pill {
-  display: inline-block;
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--ds-accent-ink);
   background-color: var(--ds-surface-blue);
-  padding: 0.25rem 0.625rem;
-  border-radius: var(--radius-sm);
-  margin-bottom: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--ds-accent-ink) 25%, transparent);
+  padding: 0.3rem 0.75rem;
+  border-radius: 9999px;
+  margin-bottom: 0.875rem;
 }
 
 .title {
-  font-size: 2.25rem;
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.85rem, 3.2vw, 2.35rem);
   font-weight: 600;
+  line-height: 1.15;
   letter-spacing: -0.03em;
-  color: var(--color-text-main);
-  margin-bottom: 0.75rem;
+  color: var(--ds-text-primary);
 }
 
 .subtitle {
-  font-size: 1.125rem;
-  color: var(--color-text-muted);
-  line-height: 1.6;
+  margin: 0;
+  font-size: 1rem;
+  color: var(--ds-text-secondary);
+  line-height: 1.55;
+  max-width: 58ch;
 }
 
 .headerIntro {
@@ -78,12 +83,14 @@
 
 .inlineLink {
   color: var(--ds-accent-ink);
-  text-decoration: underline;
+  text-decoration: none;
+  font-weight: 500;
+  text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
 
 .inlineLink:hover {
-  color: var(--ds-link);
+  text-decoration: underline;
 }
 
 .principlesGrid {

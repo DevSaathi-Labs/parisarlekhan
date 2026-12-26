@@ -99,14 +99,13 @@
 .pageScope {
   font-size: 0.8125rem;
   color: var(--color-text-subtle);
-  border-top: 1px solid var(--color-border);
-  padding-top: 0.75rem;
+  padding-top: 0.25rem;
 }
 
 .errorBox {
   background-color: var(--color-error-bg);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error-text);
   font-size: 0.875rem;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);

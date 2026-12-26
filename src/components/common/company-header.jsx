@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Icon } from '@/components/common/icon.jsx';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher.jsx';
+import { SITE_CONFIG } from '@/config/site.js';
 import styles from '@/components/ui/responsive-hero-banner.module.css';
 
 export const COMPANY_NAV_LINKS = Object.freeze([
@@ -181,7 +182,7 @@ export function CompanyHeader({ withSpacer = false }) {
                   <ThemeSwitcher />
                 </div>
                 <a
-                  href="/contact"
+                  href={`mailto:${SITE_CONFIG.supportEmail}?subject=${encodeURIComponent('Hello DevSaathi Labs')}`}
                   className={styles.mobileContactCta}
                   onClick={() => setMobileMenuOpen(false)}
                 >

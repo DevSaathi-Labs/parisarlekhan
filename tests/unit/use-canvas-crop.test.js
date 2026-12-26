@@ -213,9 +213,9 @@ describe('useCanvasCrop Hook Contract & Workspace Scope Separation', () => {
 
   it('renders CropWorkspace and preserves intentionally separate slider-based EditWorkspace', () => {
     const cropHtml = renderToStaticMarkup(React.createElement(CropWorkspace));
-    expect(cropHtml).toContain('Select a PDF to adjust visual page crop boundaries with touch or mouse.');
+    expect(cropHtml).toContain('Select a PDF to trim margins with touch or mouse.');
 
     const editHtml = renderToStaticMarkup(React.createElement(EditWorkspace));
-    expect(editHtml).toContain('Select a PDF to add text labels, stamps, notes, or images onto pages.');
+    expect(editHtml).toContain('Select a PDF to annotate, stamp, or redact pages.');
   });
 });

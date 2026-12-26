@@ -9,6 +9,7 @@ globalThis.React = React;
 import {
   groupItemsIntoLines,
   detectTableStructure,
+  findColumnSplitX,
   reconstructSemanticBlocks,
 } from '@/operations/office/pdf-layout-extractor.js';
 import { buildDocxPackage } from '@/operations/office/docx-builder.js';
@@ -89,7 +90,131 @@ describe('PDF Layout & Semantic Analysis Extractor', () => {
     expect(blocks[0].text).toBe('Quarterly Executive Summary');
     expect(blocks[1].type).toBe('paragraph');
     expect(blocks[2].type).toBe('list_item');
+    expect(blocks[2].listType).toBe('bullet');
     expect(blocks[3].type).toBe('list_item');
+    expect(blocks[3].listType).toBe('bullet');
+  });
+
+  it('does not drop subsequent lines when a candidate table fails table detection', () => {
+    // First line has 3 items at widely scattered X positions, followed by 1 line with 2 items
+    // Wait: if we have 3 lines where only 1 line has >= 2 items or X anchors collapse -> isTable=false
+    // Trigger multiColLines with 2 items whose X anchors are within 18pt so xAnchors.length < 2
+    const items = [
+      { text: 'Alpha', x: 50, y: 700, width: 10, height: 12 },
+      { text: 'Beta', x: 58, y: 700, width: 10, height: 12 },
+      { text: 'Gamma', x: 64, y: 700, width: 10, height: 12 },
+      { text: 'PreservedSecondLine', x: 52, y: 684, width: 10, height: 12 },
+      { text: 'TailToken', x: 60, y: 684, width: 10, height: 12 },
+      { text: 'PreservedThirdLine', x: 50, y: 668, width: 80, height: 12 },
+    ];
+
+    const blocks = reconstructSemanticBlocks(items);
+    const allText = blocks.map((b) => b.text || '').join(' ');
+    expect(allText).toContain('Alpha');
+    expect(allText).toContain('PreservedSecondLine');
+    expect(allText).toContain('TailToken');
+    expect(allText).toContain('PreservedThirdLine');
+  });
+
+  it('splits paragraphs on large vertical gaps and rejoins soft-hyphenated words', () => {
+    const items = [
+      { text: 'This is a hyphen-', x: 50, y: 700, width: 100, height: 12 },
+      { text: 'ated word across lines.', x: 50, y: 686, width: 120, height: 12 },
+      // Big Y gap (40pt > 12 * 1.85 = 22.2pt)
+      { text: 'Second separate paragraph starts here.', x: 50, y: 646, width: 200, height: 12 },
+      // Ordered list items
+      { text: '1. First step', x: 50, y: 616, width: 80, height: 12 },
+      { text: '2) Second step', x: 50, y: 600, width: 80, height: 12 },
+    ];
+
+    const blocks = reconstructSemanticBlocks(items);
+    expect(blocks.length).toBe(4);
+    expect(blocks[0]).toEqual({ type: 'paragraph', text: 'This is a hyphenated word across lines.' });
+    expect(blocks[1]).toEqual({ type: 'paragraph', text: 'Second separate paragraph starts here.' });
+    expect(blocks[2]).toEqual({ type: 'list_item', listType: 'ordered', text: 'First step' });
+    expect(blocks[3]).toEqual({ type: 'list_item', listType: 'ordered', text: 'Second step' });
+  });
+
+  it('orders two-column research papers cleanly without interleaving left and right columns', () => {
+    const pageWidth = 600;
+    const items = [
+      // Full-width paper title spanning the center gutter
+      { text: 'Distributed Systems Survey Paper', x: 100, y: 760, width: 400, height: 22 },
+      // Left column (x: 40..260)
+      { text: 'Left line one introducing the method.', x: 40, y: 710, width: 220, height: 11 },
+      { text: 'Left line two describing architecture.', x: 40, y: 696, width: 220, height: 11 },
+      { text: 'Left line three explaining latency.', x: 40, y: 682, width: 220, height: 11 },
+      { text: 'Left line four showing throughput.', x: 40, y: 668, width: 220, height: 11 },
+      { text: 'Left line five covering reliability.', x: 40, y: 654, width: 220, height: 11 },
+      { text: 'Left line six concluding section.', x: 40, y: 640, width: 220, height: 11 },
+      // Right column (x: 320..540)
+      { text: 'Right line one presenting results.', x: 320, y: 710, width: 220, height: 11 },
+      { text: 'Right line two comparing baselines.', x: 320, y: 696, width: 220, height: 11 },
+      { text: 'Right line three analyzing memory.', x: 320, y: 682, width: 220, height: 11 },
+      { text: 'Right line four reporting benchmarks.', x: 320, y: 668, width: 220, height: 11 },
+      { text: 'Right line five discussing limits.', x: 320, y: 654, width: 220, height: 11 },
+      { text: 'Right line six future research work.', x: 320, y: 640, width: 220, height: 11 },
+      // Full-width footer spanning the center gutter
+      { text: 'Conference Proceedings 2026 - Page 1 of 8', x: 140, y: 580, width: 320, height: 10 },
+    ];
+
+    const splitX = findColumnSplitX(items, pageWidth);
+    expect(splitX).not.toBeNull();
+    expect(splitX).toBeGreaterThan(250);
+    expect(splitX).toBeLessThan(330);
+
+    const blocks = reconstructSemanticBlocks(items, { pageWidth });
+    const textSequence = blocks.map((b) => b.text).join(' | ');
+    const titleIdx = textSequence.indexOf('Distributed Systems Survey Paper');
+    const leftEndIdx = textSequence.indexOf('Left line six concluding section.');
+    const rightStartIdx = textSequence.indexOf('Right line one presenting results.');
+    const footerIdx = textSequence.indexOf('Conference Proceedings 2026');
+
+    expect(titleIdx).toBeGreaterThanOrEqual(0);
+    expect(leftEndIdx).toBeGreaterThan(titleIdx);
+    expect(rightStartIdx).toBeGreaterThan(leftEndIdx);
+    expect(footerIdx).toBeGreaterThan(rightStartIdx);
+  });
+
+  it('does not falsely split compact multi-column tables into separate columns', () => {
+    const pageWidth = 600;
+    const items = [];
+    for (let r = 0; r < 6; r++) {
+      const y = 700 - r * 16;
+      items.push(
+        { text: `Item${r}`, x: 50, y, width: 45, height: 11 },
+        { text: `${r * 10}`, x: 210, y, width: 25, height: 11 },
+        { text: `$${r}.50`, x: 410, y, width: 40, height: 11 }
+      );
+    }
+
+    expect(findColumnSplitX(items, pageWidth)).toBeNull();
+  });
+
+  it('keeps two separate tables separated by a blank vertical gap distinct', () => {
+    const items = [
+      // Table 1 (y: 700, 684)
+      { text: 'ColA', x: 50, y: 700, width: 35, height: 12 },
+      { text: 'ColB', x: 200, y: 700, width: 35, height: 12 },
+      { text: 'ColC', x: 350, y: 700, width: 35, height: 12 },
+      { text: 'A1', x: 50, y: 684, width: 25, height: 12 },
+      { text: 'B1', x: 200, y: 684, width: 25, height: 12 },
+      { text: 'C1', x: 350, y: 684, width: 25, height: 12 },
+      // Large blank vertical gap (60pt > 12 * 2.6 = 31.2pt)
+      // Table 2 (y: 624, 608)
+      { text: 'ColX', x: 50, y: 624, width: 35, height: 12 },
+      { text: 'ColY', x: 200, y: 624, width: 35, height: 12 },
+      { text: 'ColZ', x: 350, y: 624, width: 35, height: 12 },
+      { text: 'X1', x: 50, y: 608, width: 25, height: 12 },
+      { text: 'Y1', x: 200, y: 608, width: 25, height: 12 },
+      { text: 'Z1', x: 350, y: 608, width: 25, height: 12 },
+    ];
+
+    const blocks = reconstructSemanticBlocks(items);
+    const tables = blocks.filter((b) => b.type === 'table');
+    expect(tables.length).toBe(2);
+    expect(tables[0].rows.length).toBe(2);
+    expect(tables[1].rows.length).toBe(2);
   });
 });
 
@@ -98,16 +223,18 @@ describe('Pure Browser-Safe DOCX Generation', () => {
     const samplePages = [
       {
         pageNumber: 1,
+        width: 842,
+        height: 595, // landscape A4
         blocks: [
           { type: 'heading', level: 1, text: 'Physics Assignment' },
           { type: 'paragraph', text: 'This is the introductory problem statement.' },
-          { type: 'list_item', text: 'Calculate initial velocity' },
-          { type: 'list_item', text: 'Determine impact angle' },
+          { type: 'list_item', listType: 'bullet', text: 'Calculate initial velocity' },
+          { type: 'list_item', listType: 'ordered', text: 'Determine impact angle' },
           {
             type: 'table',
             rows: [
               ['Trial', 'Time (s)', 'Distance (m)'],
-              ['1', '2.5', '12.4'],
+              ['1', '2.5'], // uneven row normalized cleanly
               ['2', '3.1', '15.8'],
             ],
           },
@@ -115,6 +242,8 @@ describe('Pure Browser-Safe DOCX Generation', () => {
       },
       {
         pageNumber: 2,
+        width: 595,
+        height: 842, // portrait A4
         blocks: [
           { type: 'heading', level: 2, text: 'Observations' },
           { type: 'paragraph', text: 'The results align with theoretical kinematics.' },
@@ -122,7 +251,10 @@ describe('Pure Browser-Safe DOCX Generation', () => {
       },
     ];
 
-    const blob = await buildDocxPackage(samplePages, { title: 'Physics Assignment' });
+    const blob = await buildDocxPackage(samplePages, {
+      title: 'Physics\x00Assignment & Lab',
+      conversionMode: 'best',
+    });
     expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 
@@ -133,14 +265,39 @@ describe('Pure Browser-Safe DOCX Generation', () => {
     expect(zip.file('[Content_Types].xml')).not.toBeNull();
     expect(zip.file('word/document.xml')).not.toBeNull();
     expect(zip.file('word/styles.xml')).not.toBeNull();
+    expect(zip.file('word/numbering.xml')).not.toBeNull();
     expect(zip.file('docProps/core.xml')).not.toBeNull();
 
     const docXml = await zip.file('word/document.xml').async('string');
     expect(docXml).toContain('Physics Assignment');
     expect(docXml).toContain('Calculate initial velocity');
+    expect(docXml).toContain('<w:numId w:val="1"/>'); // Bullet list
+    expect(docXml).toContain('<w:numId w:val="2"/>'); // Ordered list
     expect(docXml).toContain('<w:tbl>'); // Genuine table
+    expect(docXml).toContain('<w:tblGrid>'); // Fixed column grid for Word & LibreOffice
+    expect(docXml).toContain('<w:tblW '); // Explicit table width
+    expect(docXml).toContain('<w:tblCellMar>'); // Cell padding
     expect(docXml).toContain('<w:tc>'); // Table cell
-    expect(docXml).toContain('<w:br w:type="page"/>'); // Page break between page 1 & 2
+    expect(docXml).toContain('w:orient="landscape"'); // Landscape section preserved
+
+    const numberingXml = await zip.file('word/numbering.xml').async('string');
+    expect(numberingXml).toContain('w:val="decimal"');
+
+    const coreXml = await zip.file('docProps/core.xml').async('string');
+    expect(coreXml).toContain('PhysicsAssignment &amp; Lab');
+    expect(coreXml).not.toContain('\x00');
+
+    // Portrait mode single-page break check
+    const portraitBlob = await buildDocxPackage(
+      [
+        { pageNumber: 1, blocks: [{ type: 'paragraph', text: 'Page one' }] },
+        { pageNumber: 2, blocks: [{ type: 'paragraph', text: 'Page two' }] },
+      ],
+      { title: 'Portrait' }
+    );
+    const portraitZip = await JSZip.loadAsync(await portraitBlob.arrayBuffer());
+    const portraitXml = await portraitZip.file('word/document.xml').async('string');
+    expect(portraitXml).toContain('<w:br w:type="page"/>'); // Page break between page 1 & 2
   });
 });
 
@@ -179,8 +336,67 @@ describe('Pure Browser-Safe PPTX Generation', () => {
     const slide1Xml = await zip.file('ppt/slides/slide1.xml').async('string');
     expect(slide1Xml).toContain('Solar System Dynamics');
     expect(slide1Xml).toContain('Orbital mechanics of inner planets');
-    // Ensure no raster screenshot hack
+    // Ensure no raster screenshot hack in Fast mode
     expect(slide1Xml).not.toContain('<a:blipFill>');
+    // Ensure valid OpenXML theme exists
+    expect(zip.file('ppt/theme/theme1.xml')).not.toBeNull();
+  });
+
+  it('preserves portrait aspect ratio, renders native <a:tbl> tables, and puts text in speaker notes for image slides', async () => {
+    const portraitPages = [
+      {
+        pageNumber: 1,
+        width: 595,
+        height: 842,
+        blocks: [
+          { type: 'heading', level: 1, text: 'Quarterly Table' },
+          { type: 'list_item', listType: 'ordered', text: 'First point' },
+          {
+            type: 'table',
+            rows: [
+              ['Metric', 'Value'],
+              ['Revenue', '$120k'],
+            ],
+          },
+        ],
+      },
+    ];
+
+    // Fast mode: real native editable table + portrait slide size
+    const fastBlob = await buildPptxPackage(portraitPages, { title: 'Deck\x00Title' });
+    const fastZip = await JSZip.loadAsync(await fastBlob.arrayBuffer());
+    const presXml = await fastZip.file('ppt/presentation.xml').async('string');
+    const sldSzMatch = presXml.match(/<p:sldSz cx="(\d+)" cy="(\d+)"/);
+    expect(sldSzMatch).not.toBeNull();
+    expect(Number(sldSzMatch[1])).toBeLessThan(Number(sldSzMatch[2])); // portrait preserved!
+
+    const fastSlideXml = await fastZip.file('ppt/slides/slide1.xml').async('string');
+    expect(fastSlideXml).toContain('<a:tbl>');
+    expect(fastSlideXml).toContain('Revenue');
+    expect(fastSlideXml).toContain('1. First point');
+    expect(fastSlideXml).not.toContain('<a:blipFill>');
+
+    const coreXml = await fastZip.file('docProps/core.xml').async('string');
+    expect(coreXml).not.toContain('\x00');
+    expect(coreXml).toContain('DeckTitle');
+
+    // Best layout mode: crisp aspect-preserving image + Speaker Notes, NO overlapping text boxes
+    const fakeJpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+    const bestBlob = await buildPptxPackage(portraitPages, {
+      title: 'Visual Deck',
+      slideImages: [{ bytes: fakeJpg, width: 893, height: 1263 }],
+    });
+    const bestZip = await JSZip.loadAsync(await bestBlob.arrayBuffer());
+    expect(bestZip.file('ppt/media/slide1.jpg')).not.toBeNull();
+    expect(bestZip.file('ppt/notesSlides/notesSlide1.xml')).not.toBeNull();
+
+    const bestSlideXml = await bestZip.file('ppt/slides/slide1.xml').async('string');
+    expect(bestSlideXml).toContain('<p:blipFill>');
+    expect(bestSlideXml).not.toContain('<p:sp>'); // No doubled overlapping text!
+
+    const notesXml = await bestZip.file('ppt/notesSlides/notesSlide1.xml').async('string');
+    expect(notesXml).toContain('Quarterly Table');
+    expect(notesXml).toContain('1. First point');
   });
 });
 
@@ -224,6 +440,46 @@ describe('Pure Browser-Safe XLSX Generation', () => {
     // Check numeric cell encoding <v>50000</v>
     expect(sheetXml).toContain('<v>50000</v>');
     expect(sheetXml).toContain('<v>18000</v>');
+    // Check auto-sized cols, dimension ref, and bold header style
+    expect(sheetXml).toContain('<dimension ref="A1:D3"/>');
+    expect(sheetXml).toContain('<cols>');
+    expect(sheetXml).toContain('s="1"');
+  });
+
+  it('deduplicates sheet names and preserves leading zeros and long numeric IDs as strings', async () => {
+    const blob = await buildXlsxPackage(
+      [
+        {
+          name: 'Very Long Duplicate Worksheet Name Example',
+          rows: [
+            ['ZipCode', 'OrderId', 'Amount'],
+            ['00123', '123456789012345678', '1,250.50'],
+          ],
+        },
+        {
+          name: 'Very Long Duplicate Worksheet Name Example',
+          rows: [['Col'], ['Val']],
+        },
+      ],
+      { title: 'Invoices\x002026' }
+    );
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const wbXml = await zip.file('xl/workbook.xml').async('string');
+    const names = Array.from(wbXml.matchAll(/name="([^"]+)"/g)).map((m) => m[1]);
+    expect(names.length).toBe(2);
+    expect(names[0]).not.toBe(names[1]);
+    expect(names[0].length).toBeLessThanOrEqual(31);
+    expect(names[1].length).toBeLessThanOrEqual(31);
+
+    const coreXml = await zip.file('docProps/core.xml').async('string');
+    expect(coreXml).toContain('Invoices2026');
+    expect(coreXml).not.toContain('\x00');
+
+    const sheet1Xml = await zip.file('xl/worksheets/sheet1.xml').async('string');
+    // Leading zero zip code and 18-digit order ID remain strings (t="s"), formatted amount becomes number
+    expect(sheet1Xml).toContain('r="A2" t="s"');
+    expect(sheet1Xml).toContain('r="B2" t="s"');
+    expect(sheet1Xml).toContain('<v>1250.5</v>');
   });
 });
 
@@ -354,11 +610,11 @@ describe('PDF to Office Conversion Workflow with Mocked and Synthetic Inputs', (
   });
 });
 
-describe('PDF to Word Multi-Column Limitation Notice UI', () => {
+describe('PDF to Word Capability Notice UI', () => {
   const EXPECTED_NOTICE =
-    'For multi-column research papers, text is extracted sequentially; slight manual column adjustment in Word may be required.';
+    'Preserves headings, lists, tables, and smart reading order for two-column PDFs in an editable Word file.';
 
-  it('displays exact informational multi-column notice on PDF to Word before conversion starts', () => {
+  it('displays concise capability notice on PDF to Word before conversion starts', () => {
     const html = renderToStaticMarkup(React.createElement(PdfToOfficeWorkspace, { targetFormat: 'word' }));
     expect(html).toContain(EXPECTED_NOTICE);
     expect(html).toContain('role="alert"');

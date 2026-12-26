@@ -1,16 +1,90 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { FileDropzone } from '@/components/common/file-dropzone.jsx';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FileDropzone, formatBytes } from '@/components/common/file-dropzone.jsx';
 import { Button } from '@/components/common/button.jsx';
 import { Icon } from '@/components/common/icon.jsx';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
 import { triggerBlobDownload } from '@/utils/download-helper.js';
 import { OperationProgress } from '@/components/common/operation-progress.jsx';
 import { useOperationRunner } from '@/hooks/use-operation-runner.js';
-import { parsePdfDocumentModel, convertPdfToWord, convertPdfToPowerPoint, convertPdfToExcel } from '@/operations/pdf-to-office.js';
+import {
+  parsePdfDocumentModel,
+  convertPdfToWord,
+  convertPdfToPowerPoint,
+  convertPdfToExcel,
+} from '@/operations/pdf-to-office.js';
 import { OCR_LANGUAGES, runOcrOnScannedPdf } from '@/operations/office/ocr-engine.js';
 import styles from './pdf-to-office-workspace.module.css';
+
+const FORMAT_CONFIG = {
+  word: {
+    title: 'PDF to Word (DOCX)',
+    extension: '.docx',
+    mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    disclosure:
+      'Preserves headings, lists, tables, and smart reading order for two-column PDFs in an editable Word file.',
+    dropzoneDescription: 'Supports digital text PDFs and scanned PDFs (via optional 200 DPI OCR). Processed locally in your browser.',
+    actionLabel: 'Convert to Word (.docx)',
+    bestHint: 'Matches source PDF page size & orientation',
+    fastHint: 'Clean A4 layout with headings, lists & tables',
+    countLabel: 'pages',
+    converter: convertPdfToWord,
+  },
+  powerpoint: {
+    title: 'PDF to PowerPoint (PPTX)',
+    extension: '.pptx',
+    mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    disclosure:
+      'Preserves slide aspect ratio with pixel-accurate visuals & speaker notes, or native editable text and tables.',
+    dropzoneDescription: 'Exports digital or scanned PDFs to PowerPoint (.pptx) locally.',
+    actionLabel: 'Convert to PowerPoint (.pptx)',
+    bestHint: 'Exact visual slides + extracted text in speaker notes',
+    fastHint: 'Native editable text boxes, lists & tables',
+    countLabel: 'slides',
+    converter: convertPdfToPowerPoint,
+  },
+  excel: {
+    title: 'PDF to Excel (XLSX)',
+    extension: '.xlsx',
+    mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    disclosure:
+      'Detects tables into Excel (.xlsx) worksheets with auto-sized columns, bold headers, and preserved IDs.',
+    dropzoneDescription: 'Extracts tables and structured rows to Excel (.xlsx) locally.',
+    actionLabel: 'Convert to Excel (.xlsx)',
+    bestHint: 'Preserves detected table structure & spacing',
+    fastHint: 'Quick grid extraction into worksheets',
+    countLabel: 'sheets',
+    converter: convertPdfToExcel,
+  },
+};
+
+function computeSummaryStats(parsedDoc) {
+  if (!parsedDoc || !Array.isArray(parsedDoc.pages)) {
+    return { textItems: 0, headings: 0, lists: 0, tables: 0 };
+  }
+  let textItems = 0;
+  let headings = 0;
+  let lists = 0;
+  let tables = 0;
+
+  for (const page of parsedDoc.pages) {
+    textItems += page.textItemsCount || 0;
+    for (const block of page.blocks || []) {
+      if (block.type === 'heading') headings++;
+      else if (block.type === 'list_item') lists++;
+      else if (block.type === 'table') tables++;
+    }
+  }
+
+  return { textItems, headings, lists, tables };
+}
+
+function formatDuration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return '';
+  if (ms < 1000) return `${Math.max(1, Math.round(ms))} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
 
 /**
  * Universal Office Conversion Workspace.
@@ -25,50 +99,55 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
   const [loading, setLoading] = useState(false);
   const [parseProgress, setParseProgress] = useState({ current: 0, total: 0, percent: 0 });
   const [warnings, setWarnings] = useState([]);
-  const [conversionMode, setConversionMode] = useState('fast');
+  const [conversionMode, setConversionMode] = useState('best');
   const [ocrLanguage, setOcrLanguage] = useState('eng');
   const [ocrRunning, setOcrRunning] = useState(false);
   const [ocrProgress, setOcrProgress] = useState({ current: 0, total: 0, percent: 0 });
+  const [completedResult, setCompletedResult] = useState(null);
   const parseAbortRef = useRef(null);
   const ocrAbortRef = useRef(null);
+  const pageRefs = useRef(new Map());
   const runner = useOperationRunner(`pdf-to-${targetFormat}`);
 
-  const formatConfig = {
-    word: {
-      title: 'PDF to Word (DOCX)',
-      extension: '.docx',
-      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      disclosure: 'Text, headings, lists, and basic tables are extracted into an editable Word document.',
-      actionLabel: 'Convert to Word (.docx)',
-      converter: convertPdfToWord,
-    },
-    powerpoint: {
-      title: 'PDF to PowerPoint (PPTX)',
-      extension: '.pptx',
-      mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      disclosure:
-        'Fast mode creates native editable PowerPoint text boxes from extracted content. Best layout mode places a rendered page image as the slide background with editable text overlays on top; background graphics are not individually element-editable.',
-      actionLabel: 'Convert to PowerPoint (.pptx)',
-      converter: convertPdfToPowerPoint,
-    },
-    excel: {
-      title: 'PDF to Excel (XLSX)',
-      extension: '.xlsx',
-      mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      disclosure: 'Table rows and columns with numeric values are detected and exported into individual worksheets. Please inspect the extracted data below before downloading.',
-      actionLabel: 'Convert to Excel (.xlsx)',
-      converter: convertPdfToExcel,
-    },
-  }[targetFormat];
+  const formatConfig = FORMAT_CONFIG[targetFormat] || FORMAT_CONFIG.word;
+
+  useEffect(() => {
+    return () => {
+      parseAbortRef.current?.abort();
+      ocrAbortRef.current?.abort();
+    };
+  }, []);
+
+  const stats = useMemo(() => computeSummaryStats(parsedDoc), [parsedDoc]);
+
+  const handleReset = () => {
+    parseAbortRef.current?.abort();
+    parseAbortRef.current = null;
+    ocrAbortRef.current?.abort();
+    ocrAbortRef.current = null;
+    runner.cancel();
+    runner.setError(null);
+    setFile(null);
+    setParsedDoc(null);
+    setLoading(false);
+    setOcrRunning(false);
+    setWarnings([]);
+    setCompletedResult(null);
+    setParseProgress({ current: 0, total: 0, percent: 0 });
+    setOcrProgress({ current: 0, total: 0, percent: 0 });
+  };
 
   const handleFileSelect = async (files) => {
     if (!files || files.length === 0) return;
     const selected = files[0];
     if (parseAbortRef.current) parseAbortRef.current.abort();
+    if (ocrAbortRef.current) ocrAbortRef.current.abort();
     const controller = new AbortController();
     parseAbortRef.current = controller;
 
     setFile(selected);
+    setParsedDoc(null);
+    setCompletedResult(null);
     runner.setError(null);
     setWarnings([]);
     setParseProgress({ current: 0, total: 0, percent: 0 });
@@ -97,6 +176,12 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
     }
   };
 
+  const handleModeChange = (mode) => {
+    if (converting || mode === conversionMode) return;
+    setConversionMode(mode);
+    setCompletedResult(null);
+  };
+
   const handleRunOcr = async () => {
     if (!file || ocrRunning) return;
     if (ocrAbortRef.current) ocrAbortRef.current.abort();
@@ -104,6 +189,7 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
     ocrAbortRef.current = controller;
 
     runner.setError(null);
+    setCompletedResult(null);
     setOcrProgress({ current: 0, total: parsedDoc?.numPages || 0, percent: 0 });
     setOcrRunning(true);
 
@@ -128,7 +214,9 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
   };
 
   const handleConvert = async () => {
-    if (!file) return;
+    if (!file || !parsedDoc || parsedDoc.isScanned) return;
+    setCompletedResult(null);
+    const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
     const result = await runner.run(({ signal, onProgress }) =>
       formatConfig.converter(file, {
@@ -138,13 +226,32 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
         onProgress,
       })
     );
+
     if (result) {
+      const endTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
       const baseName = file.name.replace(/\.pdf$/i, '');
       const downloadName = `${baseName}${formatConfig.extension}`;
+      const outputCount = result.pageCount ?? result.slideCount ?? result.sheetCount ?? parsedDoc.numPages;
+
       triggerBlobDownload(result.blob, downloadName);
+      setCompletedResult({
+        blob: result.blob,
+        filename: downloadName,
+        sizeBytes: result.blob.size,
+        count: outputCount,
+        elapsedMs: Math.max(0, endTime - startTime),
+      });
       if (result.warnings && result.warnings.length > 0) {
         setWarnings(result.warnings);
       }
+    }
+  };
+
+  const handleJumpToPage = (e) => {
+    const pageNum = Number(e.target.value);
+    const node = pageRefs.current.get(pageNum);
+    if (node && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   };
 
@@ -153,34 +260,34 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
 
   return (
     <div className={styles.container}>
-      {/* Honest Architectural Disclosure Banner */}
-      <div className={styles.disclaimerBanner} role="note">
-        <Icon name="info" size={20} />
-        <div className={styles.disclaimerContent}>
-          <div className={styles.disclaimerTitle}>Formatting and layout notice</div>
-          <p>{formatConfig.disclosure}</p>
-        </div>
-      </div>
+      {/* Single consolidated disclosure bar (preserves exact multi-column notice & ARIA semantics for Word) */}
+      <StatusAlert type="info" message={formatConfig.disclosure} />
 
-      {targetFormat === 'word' && (
-        <StatusAlert
-          type="info"
-          message="For multi-column research papers, text is extracted sequentially; slight manual column adjustment in Word may be required."
-        />
-      )}
-
-      {!file && (
+      {!file && !loading && (
         <FileDropzone
           files={[]}
-          onFilesChange={(selectedFiles) => handleFileSelect(selectedFiles)}
+          onFilesChange={handleFileSelect}
           allowMultiple={false}
           acceptedExtensions={['.pdf']}
-          description="Select a PDF to convert, or drag and drop it here"
+          description={formatConfig.dropzoneDescription}
         />
       )}
 
       {loading && (
         <div className={styles.card}>
+          <div className={styles.loadingHeader}>
+            <span className={styles.fileIconBadge} aria-hidden="true">
+              <Icon name="file" size={18} />
+            </span>
+            <div className={styles.fileHeadingMeta}>
+              <div className={styles.fileName} title={file?.name}>
+                {file?.name || 'Selected PDF'}
+              </div>
+              {file?.size ? (
+                <div className={styles.fileSubmeta}>{formatBytes(file.size)} · Inspecting structure locally</div>
+              ) : null}
+            </div>
+          </div>
           <OperationProgress
             percent={parseProgress.percent || 0}
             label={
@@ -194,210 +301,369 @@ export function PdfToOfficeWorkspace({ targetFormat = 'word' }) {
       )}
 
       {error && (
-        <div className={styles.scannedNotice} role="alert">
-          <strong>Cannot Complete Conversion:</strong> {error}
-        </div>
+        <StatusAlert
+          type="error"
+          title="Cannot Complete Conversion"
+          message={error}
+          action={
+            !parsedDoc && (
+              <div className={styles.errorActions}>
+                {file && (
+                  <Button variant="secondary" size="sm" onClick={() => handleFileSelect([file])}>
+                    Try Again
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={handleReset}>
+                  Choose Different PDF
+                </Button>
+              </div>
+            )
+          }
+        />
       )}
 
       {file && !loading && parsedDoc && (
-        <div className={styles.layoutSection}>
+        <div className={styles.workspace}>
           {parsedDoc.hasMultiColumn && (
-            <StatusAlert
-              type="warning"
-              message="Multi-column or complex layout detected. Columns are extracted sequentially; minor manual column adjustment may be needed in the exported Office file."
-            />
+            <div className={styles.fullSpan}>
+              <StatusAlert
+                type={parsedDoc.autoOrderedColumns ? 'info' : 'warning'}
+                message={
+                  parsedDoc.autoOrderedColumns
+                    ? 'Two-column layout detected — reading order is arranged column by column. Review the preview below before downloading.'
+                    : 'Complex multi-column layout detected. Review the extracted reading order below; minor adjustments in Word may be helpful.'
+                }
+              />
+            </div>
           )}
 
-          {/* File details & Settings */}
-          <div className={styles.card}>
-            <h3 className={styles.cardTitle}>
-              <Icon name="file" size={20} />
-              {file.name}
-            </h3>
-            <p style={{ fontSize: '0.875rem', color: '#4b5563' }}>
-              Pages: <strong>{parsedDoc.numPages}</strong> | Text content:{' '}
-              <strong>{parsedDoc.isScanned ? 'None (Scanned PDF)' : 'Detected (selectable)'}</strong>
-            </p>
-
-            {parsedDoc.isScanned ? (
-              <div className={styles.scannedNotice}>
-                <p style={{ marginBottom: '0.75rem' }}>
-                  <strong>Scanned PDF Detected:</strong> This document has no selectable text layer. Run client-side OCR (200 DPI, powered by lazy-loaded Tesseract WASM) to extract text before converting.
-                </p>
-                {ocrRunning ? (
-                  <OperationProgress
-                    percent={ocrProgress.percent || 0}
-                    label={
-                      ocrProgress.total > 0
-                        ? `Running OCR: page ${ocrProgress.current} of ${ocrProgress.total}...`
-                        : 'Loading OCR engine...'
-                    }
-                    onCancel={() => ocrAbortRef.current?.abort()}
-                  />
-                ) : (
-                  <div className={styles.actions} style={{ alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-                    <label style={{ fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span>OCR Language:</span>
-                      <select
-                        value={ocrLanguage}
-                        onChange={(e) => setOcrLanguage(e.target.value)}
-                        aria-label="OCR Language"
-                        style={{ padding: '0.375rem 0.5rem', borderRadius: '0.375rem', border: '1px solid #d1d5db' }}
-                      >
-                        {OCR_LANGUAGES.map((lang) => (
-                          <option key={lang.code} value={lang.code}>
-                            {lang.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <Button variant="primary" onClick={handleRunOcr}>
-                      Run OCR (200 DPI) &amp; Extract Text
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setFile(null);
-                        setParsedDoc(null);
-                      }}
-                    >
-                      Choose Different PDF
-                    </Button>
+          {/* Left column: File Summary, Mode Selector, Completion / Action Controls */}
+          <div className={styles.controlsColumn}>
+            <div className={styles.card}>
+              <div className={styles.fileHeader}>
+                <span className={styles.fileIconBadge} aria-hidden="true">
+                  <Icon name="file" size={20} />
+                </span>
+                <div className={styles.fileHeadingMeta}>
+                  <h3 className={styles.fileName} title={file.name}>
+                    {file.name}
+                  </h3>
+                  <div className={styles.fileSubmeta}>
+                    <span>{formatBytes(file.size)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {parsedDoc.numPages} {parsedDoc.numPages === 1 ? 'page' : 'pages'}
+                    </span>
                   </div>
-                )}
-              </div>
-            ) : (
-              <div>
-                <p style={{ fontSize: '0.875rem', color: '#4b5563', marginBottom: '0.75rem' }}>
-                  Extracted {parsedDoc.pages.reduce((acc, p) => acc + p.textItemsCount, 0)} text items across {parsedDoc.numPages} page(s).
-                </p>
-
-                <div
-                  role="radiogroup"
-                  aria-label="Conversion mode"
-                  style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem', fontSize: '0.875rem' }}
+                </div>
+                <span
+                  className={`${styles.statusBadge} ${
+                    parsedDoc.isScanned ? styles.statusBadgeWarning : styles.statusBadgeSuccess
+                  }`}
                 >
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="conversionMode"
-                      value="fast"
-                      checked={conversionMode === 'fast'}
-                      onChange={() => setConversionMode('fast')}
-                      disabled={converting}
-                    />
-                    <span><strong>Fast</strong> (text &amp; structure)</span>
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', cursor: 'pointer' }}>
-                    <input
-                      type="radio"
-                      name="conversionMode"
-                      value="best"
-                      checked={conversionMode === 'best'}
-                      onChange={() => setConversionMode('best')}
-                      disabled={converting}
-                    />
-                    <span><strong>Best layout</strong> {targetFormat === 'powerpoint' ? '(rendered slide background + text boxes)' : '(preserve structure & spacing)'}</span>
-                  </label>
-                </div>
+                  {parsedDoc.isScanned ? 'Scanned' : 'Text ready'}
+                </span>
+              </div>
 
-                {converting && (
-                  <div style={{ marginBottom: '1rem' }}>
+              {!parsedDoc.isScanned && (
+                <div className={styles.statsGrid} aria-label="Extracted structure summary">
+                  <div className={styles.statCell}>
+                    <span className={styles.statValue}>{parsedDoc.numPages}</span>
+                    <span className={styles.statLabel}>Pages</span>
+                  </div>
+                  <div className={styles.statCell}>
+                    <span className={styles.statValue}>{stats.headings}</span>
+                    <span className={styles.statLabel}>Headings</span>
+                  </div>
+                  <div className={styles.statCell}>
+                    <span className={styles.statValue}>{stats.lists}</span>
+                    <span className={styles.statLabel}>List items</span>
+                  </div>
+                  <div className={styles.statCell}>
+                    <span className={styles.statValue}>{stats.tables}</span>
+                    <span className={styles.statLabel}>Tables</span>
+                  </div>
+                </div>
+              )}
+
+              {parsedDoc.isScanned ? (
+                <div className={styles.scannedBox}>
+                  <p className={styles.scannedText}>
+                    <strong>Scanned PDF detected.</strong> This document has no selectable text layer. Run client-side OCR (200 DPI, powered by lazy-loaded Tesseract WASM) to extract text before converting.
+                  </p>
+                  {ocrRunning ? (
                     <OperationProgress
-                      percent={runner.progress}
-                      label="Generating Office Package..."
-                      onCancel={runner.cancel}
+                      percent={ocrProgress.percent || 0}
+                      label={
+                        ocrProgress.total > 0
+                          ? `Running OCR: page ${ocrProgress.current} of ${ocrProgress.total}...`
+                          : 'Loading OCR engine...'
+                      }
+                      onCancel={() => ocrAbortRef.current?.abort()}
                     />
-                  </div>
-                )}
-                <div className={styles.actions}>
-                  <Button
-                    variant="primary"
-                    onClick={handleConvert}
-                    disabled={converting}
-                  >
-                    {converting ? 'Generating Office Package...' : formatConfig.actionLabel}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setFile(null);
-                      setParsedDoc(null);
-                    }}
-                    disabled={converting}
-                  >
-                    Choose Different PDF
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {warnings.length > 0 && (
-              <div className={styles.warningsBox}>
-                <strong>Extraction Warnings:</strong>
-                {warnings.map((w, idx) => (
-                  <div key={idx} className={styles.warningItem}>
-                    • {w}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Extracted Data Inspection Preview */}
-          <div className={styles.card}>
-            <h3 className={styles.cardTitle}>
-              <Icon name="eye" size={20} />
-              Extracted Content Inspection
-            </h3>
-            <div className={styles.previewContainer}>
-              {parsedDoc.pages.map((p) => (
-                <div key={p.pageNumber} className={styles.previewPage}>
-                  <div className={styles.pageHeader}>Page {p.pageNumber}</div>
-                  {p.blocks.length === 0 ? (
-                    <p style={{ fontStyle: 'italic', color: '#9ca3af', fontSize: '0.875rem' }}>
-                      No digital text or tables detected on this page.
-                    </p>
                   ) : (
-                    p.blocks.map((b, bIdx) => {
-                      if (b.type === 'heading') {
-                        return (
-                          <div key={bIdx} className={styles.previewHeading}>
-                            {b.text}
-                          </div>
-                        );
-                      }
-                      if (b.type === 'list_item') {
-                        return (
-                          <div key={bIdx} className={styles.previewList}>
-                            • {b.text}
-                          </div>
-                        );
-                      }
-                      if (b.type === 'table') {
-                        return (
-                          <table key={bIdx} className={styles.previewTable}>
-                            <tbody>
-                              {b.rows.map((r, rIdx) => (
-                                <tr key={rIdx}>
-                                  {r.map((c, cIdx) => (
-                                    <td key={cIdx}>{c}</td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        );
-                      }
-                      return (
-                        <p key={bIdx} className={styles.previewParagraph}>
-                          {b.text}
-                        </p>
-                      );
-                    })
+                    <div className={styles.ocrControls}>
+                      <label className={styles.selectLabel}>
+                        <span>OCR Language</span>
+                        <select
+                          className={styles.selectInput}
+                          value={ocrLanguage}
+                          onChange={(e) => setOcrLanguage(e.target.value)}
+                          aria-label="OCR Language"
+                        >
+                          {OCR_LANGUAGES.map((lang) => (
+                            <option key={lang.code} value={lang.code}>
+                              {lang.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <div className={styles.actions}>
+                        <Button variant="primary" onClick={handleRunOcr}>
+                          Run OCR (200 DPI)
+                        </Button>
+                        <Button variant="outline" onClick={handleReset}>
+                          Choose Different PDF
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
-              ))}
+              ) : (
+                <>
+                  <div className={styles.sectionBlock}>
+                    <span className={styles.sectionLabel}>Conversion mode</span>
+                    <div
+                      className={styles.modeGroup}
+                      role="radiogroup"
+                      aria-label="Conversion mode"
+                    >
+                      <label
+                        className={`${styles.modeCard} ${
+                          conversionMode === 'best' ? styles.modeCardSelected : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="conversionMode"
+                          value="best"
+                          className={styles.srRadio}
+                          checked={conversionMode === 'best'}
+                          onChange={() => handleModeChange('best')}
+                          disabled={converting}
+                        />
+                        <span className={styles.radioIndicator} aria-hidden="true" />
+                        <span className={styles.modeContent}>
+                          <span className={styles.modeTitle}>Best layout</span>
+                          <span className={styles.modeHint}>{formatConfig.bestHint}</span>
+                        </span>
+                      </label>
+
+                      <label
+                        className={`${styles.modeCard} ${
+                          conversionMode === 'fast' ? styles.modeCardSelected : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="conversionMode"
+                          value="fast"
+                          className={styles.srRadio}
+                          checked={conversionMode === 'fast'}
+                          onChange={() => handleModeChange('fast')}
+                          disabled={converting}
+                        />
+                        <span className={styles.radioIndicator} aria-hidden="true" />
+                        <span className={styles.modeContent}>
+                          <span className={styles.modeTitle}>Fast</span>
+                          <span className={styles.modeHint}>{formatConfig.fastHint}</span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {converting && (
+                    <OperationProgress
+                      percent={runner.progress}
+                      label="Generating verified Office package..."
+                      onCancel={runner.cancel}
+                    />
+                  )}
+
+                  {completedResult && !converting && (
+                    <div className={styles.successCard} role="status" aria-live="polite">
+                      <div className={styles.successHeader}>
+                        <span className={styles.successIcon} aria-hidden="true">
+                          <Icon name="circle-check" size={18} />
+                        </span>
+                        <div>
+                          <div className={styles.successTitle}>Conversion complete</div>
+                          <div className={styles.successSubtitle}>
+                            {completedResult.filename} downloaded
+                          </div>
+                        </div>
+                      </div>
+                      <div className={styles.successMeta}>
+                        <span>{formatBytes(completedResult.sizeBytes)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {completedResult.count} {formatConfig.countLabel}
+                        </span>
+                        {completedResult.elapsedMs > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{formatDuration(completedResult.elapsedMs)}</span>
+                          </>
+                        )}
+                      </div>
+                      <div className={styles.actions}>
+                        <Button
+                          variant="primary"
+                          onClick={() => triggerBlobDownload(completedResult.blob, completedResult.filename)}
+                        >
+                          Download again
+                        </Button>
+                        <Button variant="outline" onClick={handleReset}>
+                          Convert another PDF
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {!completedResult && (
+                    <div className={styles.actions}>
+                      <Button variant="primary" onClick={handleConvert} disabled={converting}>
+                        {converting ? 'Generating Office Package...' : formatConfig.actionLabel}
+                      </Button>
+                      <Button variant="outline" onClick={handleReset} disabled={converting}>
+                        Choose Different PDF
+                      </Button>
+                    </div>
+                  )}
+
+                  <p className={styles.privacyFootNote}>
+                    Processed locally in your browser · {stats.textItems.toLocaleString()} text items detected · Verified ZIP output
+                  </p>
+                </>
+              )}
+
+              {warnings.length > 0 && (
+                <div className={styles.warningsBox} role="note">
+                  <div className={styles.warningsTitle}>
+                    Extraction notes ({warnings.length})
+                  </div>
+                  <ul className={styles.warningList}>
+                    {warnings.map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right column: Extracted Content Inspection Preview */}
+          <div className={styles.card}>
+            <div className={styles.previewCardHeader}>
+              <h3 className={styles.cardTitle}>
+                <Icon name="eye" size={18} />
+                Extracted Content Inspection
+              </h3>
+              {parsedDoc.numPages > 2 && (
+                <select
+                  className={styles.pageJumpSelect}
+                  aria-label="Jump to page"
+                  defaultValue="1"
+                  onChange={handleJumpToPage}
+                >
+                  {parsedDoc.pages.map((p) => (
+                    <option key={p.pageNumber} value={p.pageNumber}>
+                      Page {p.pageNumber}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className={styles.previewContainer}>
+              {parsedDoc.pages.map((p) => {
+                let orderedCounter = 0;
+                return (
+                  <div
+                    key={p.pageNumber}
+                    ref={(el) => {
+                      if (el) pageRefs.current.set(p.pageNumber, el);
+                      else pageRefs.current.delete(p.pageNumber);
+                    }}
+                    className={styles.previewPage}
+                  >
+                    <div className={styles.pageHeader}>
+                      <span>Page {p.pageNumber}</span>
+                      <span className={styles.pageMeta}>
+                        {p.blocks.length} {p.blocks.length === 1 ? 'block' : 'blocks'}
+                      </span>
+                    </div>
+
+                    {p.blocks.length === 0 ? (
+                      <p className={styles.emptyPage}>
+                        No digital text or tables detected on this page.
+                      </p>
+                    ) : (
+                      p.blocks.map((b, bIdx) => {
+                        if (b.type === 'heading') {
+                          orderedCounter = 0;
+                          return (
+                            <div
+                              key={bIdx}
+                              className={
+                                b.level === 1 ? styles.previewHeading1 : styles.previewHeading2
+                              }
+                            >
+                              {b.text}
+                            </div>
+                          );
+                        }
+                        if (b.type === 'list_item') {
+                          const isOrdered = b.listType === 'ordered';
+                          if (isOrdered) orderedCounter++;
+                          else orderedCounter = 0;
+                          return (
+                            <div key={bIdx} className={styles.previewList}>
+                              <span className={styles.listMarker} aria-hidden="true">
+                                {isOrdered ? `${orderedCounter}.` : '•'}
+                              </span>
+                              <span>{b.text}</span>
+                            </div>
+                          );
+                        }
+                        orderedCounter = 0;
+                        if (b.type === 'table') {
+                          return (
+                            <div key={bIdx} className={styles.tableScroll}>
+                              <table className={styles.previewTable}>
+                                <tbody>
+                                  {b.rows.map((r, rIdx) => (
+                                    <tr key={rIdx}>
+                                      {r.map((c, cIdx) => (
+                                        <td key={cIdx}>{c}</td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          );
+                        }
+                        return (
+                          <p key={bIdx} className={styles.previewParagraph}>
+                            {b.text}
+                          </p>
+                        );
+                      })
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

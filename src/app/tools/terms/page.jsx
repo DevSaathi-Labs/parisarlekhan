@@ -49,7 +49,7 @@ export default function ParisarLekhanTermsPage() {
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>3. Browser Limits &amp; Warranty Disclaimer</h2>
         <p className={styles.paragraph}>
-          To help prevent browser memory crashes, Parisar Lekhan enforces client-side size limits (such as 50 MB per file, 100 MB combined batch, and 300 pages per document). Tools are provided &ldquo;AS IS&rdquo; without warranties regarding compatibility with malformed or non-standard third-party PDF files.
+          To help prevent browser memory crashes, Parisar Lekhan enforces client-side size limits (such as 150 MB per file, 300 MB combined batch, and 500 pages per document). Tools are provided &ldquo;AS IS&rdquo; without warranties regarding compatibility with malformed or non-standard third-party PDF files.
         </p>
       </section>
 

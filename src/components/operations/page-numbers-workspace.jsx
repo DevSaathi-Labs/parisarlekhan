@@ -311,7 +311,7 @@ export function PageNumbersWorkspace() {
               </div>
             </div>
 
-            <div style={{ marginTop: '1rem', borderTop: '1px solid var(--color-border)', paddingTop: '1rem' }}>
+            <div style={{ marginTop: '0.75rem', paddingTop: '0.25rem' }}>
               <span className={styles.label} style={{ display: 'block', marginBottom: '0.5rem' }}>
                 Page Selection Scope:
               </span>

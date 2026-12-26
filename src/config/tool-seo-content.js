@@ -18,29 +18,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     ],
     whyUse: [
       'Zero uploads: PDF bytes stay in local browser memory and are never transmitted over the network.',
-      'No installation or account needed: open the page and combine files immediately on Windows, macOS, Linux, iOS, or Android.',
-      'Preserves original page dimensions and selectable vector text across mixed portrait and landscape inputs.',
+      'No account needed: open the page and combine files immediately on desktop or mobile.',
+      'Sharp vector quality: preserves original page dimensions and selectable text across mixed orientations.',
     ],
     limitsNote:
-      'Supports up to 25 PDF files per merge (maximum 50 MB per file). Password-protected PDFs must be unlocked before merging.',
-    faqs: [
-      {
-        q: 'Is it safe to merge confidential PDFs here?',
-        a: 'Yes. All PDF parsing and merging run locally inside your browser using WebAssembly and Web Workers. Your files are never uploaded to any server.',
-      },
-      {
-        q: 'What is the maximum file size and file count?',
-        a: 'You can combine up to 25 PDFs at a time, with each individual file up to 50 MB.',
-      },
-      {
-        q: 'Does merging PDFs reduce text or image quality?',
-        a: 'No. Pages are copied directly at their original resolution without re-compressing text or embedded images.',
-      },
-      {
-        q: 'Can I merge PDFs on a phone or tablet?',
-        a: 'Yes. Merge PDF works in modern mobile browsers on Android and iOS without installing an app.',
-      },
-    ],
+      'Supports up to 25 PDF files per merge (maximum 150 MB per file). Password-protected PDFs must be unlocked before merging.',
   },
 
   'split-pdf': {
@@ -56,30 +38,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Download the resulting PDF directly to your device.',
     ],
     whyUse: [
-      'Complete privacy: your source PDF is read once in local memory and never leaves your computer or phone.',
-      'Visual thumbnail grid makes it easy to verify page numbers before splitting.',
-      'Copies only the requested pages so large documents export quickly without installing desktop software.',
+      'Complete privacy: your source PDF is read once in local memory and never leaves your device.',
+      'Visual preview: thumbnail grid makes it easy to verify page numbers before splitting.',
+      'Selective export: copies only requested pages so large documents export fast without desktop software.',
     ],
     limitsNote:
-      'Maximum 50 MB per PDF. At least one page must remain in the exported document.',
-    faqs: [
-      {
-        q: 'Are my PDF pages uploaded while generating thumbnails?',
-        a: 'No. Thumbnails and page extraction both run locally in your browser using pdf.js and pdf-lib.',
-      },
-      {
-        q: 'How do I specify non-consecutive pages?',
-        a: 'Enter comma-separated numbers and ranges such as 1-3, 5, 8-10 or click individual page thumbnails.',
-      },
-      {
-        q: 'Does splitting affect fonts or clickable links on kept pages?',
-        a: 'Kept pages retain their original vector text, fonts, and layout quality.',
-      },
-      {
-        q: 'Is there a sign-up or daily page limit?',
-        a: 'No sign-up is required and there is no daily limit; the only limit is the 50 MB browser memory cap per file.',
-      },
-    ],
+      'Maximum 150 MB per PDF. At least one page must remain in the exported document.',
   },
 
   'organize-pdf': {
@@ -96,29 +60,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     ],
     whyUse: [
       '100% browser-based: files stay on your device with zero server uploads.',
-      'Combine page reordering, deletion, and per-page rotation in a single pass.',
-      'Works on laptops, tablets, and smartphones without installing PDF editors.',
+      'Single-pass editing: combine reordering, deletion, and per-page rotation in one step.',
+      'Works everywhere: runs on laptops, tablets, and phones without installing PDF editors.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. At least one page must be kept before saving.',
-    faqs: [
-      {
-        q: 'Does organizing pages re-encode my PDF?',
-        a: 'No. Pages are copied in your chosen order with rotation metadata updated in place.',
-      },
-      {
-        q: 'What if I accidentally delete a page?',
-        a: 'Your original file is never modified; you can reset the workspace or re-select the file at any time.',
-      },
-      {
-        q: 'Is Organize PDF free to use?',
-        a: 'Yes, it is completely free with no account or watermark.',
-      },
-      {
-        q: 'Can I use it on mobile Safari or Chrome?',
-        a: 'Yes, all modern mobile and desktop browsers are supported.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. At least one page must be kept before saving.',
   },
 
   'extract-pages': {
@@ -135,29 +81,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     ],
     whyUse: [
       'Private by design: no file bytes ever leave your browser.',
-      'Fast range-only copy avoids processing pages you did not select.',
-      'Works on any modern desktop or mobile browser with zero installation.',
+      'Fast range copy: extracts only selected pages without processing the rest.',
+      'Zero install: works on any modern desktop or mobile browser.',
     ],
     limitsNote:
-      'Maximum file size is 50 MB. Encrypted PDFs require decryption before extraction.',
-    faqs: [
-      {
-        q: 'Will extracting pages alter my original PDF?',
-        a: 'No. The tool reads your file as read-only and creates a brand-new PDF download.',
-      },
-      {
-        q: 'Can I extract a single page?',
-        a: 'Yes. Select one thumbnail or type a single page number such as 4.',
-      },
-      {
-        q: 'Is text still selectable in the extracted PDF?',
-        a: 'Yes. Vector text, fonts, and embedded images are preserved intact.',
-      },
-      {
-        q: 'Are there file size or device restrictions?',
-        a: 'Files up to 50 MB are supported on desktop and mobile browsers.',
-      },
-    ],
+      'Maximum file size is 150 MB. Encrypted PDFs require decryption before extraction.',
   },
 
   'remove-pages': {
@@ -174,29 +102,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     ],
     whyUse: [
       'Zero server uploads: confidential documents stay strictly on your device.',
-      'Fast copy-kept-pages engine preserves original layout and text clarity.',
-      'No software download or sign-up required.',
+      'Clean extraction: copy-kept-pages engine preserves original layout and text clarity.',
+      'No sign-up needed: remove pages immediately with no software download.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. You must retain at least one page in the output.',
-    faqs: [
-      {
-        q: 'Are deleted pages permanently gone from the downloaded PDF?',
-        a: 'Yes. Only the remaining pages are copied into the newly generated PDF file.',
-      },
-      {
-        q: 'Does this overwrite my original file?',
-        a: 'No. Your original file remains untouched; a new file is downloaded.',
-      },
-      {
-        q: 'Does removing pages lower image or text quality?',
-        a: 'No. Retained pages are copied verbatim without recompression.',
-      },
-      {
-        q: 'Can I remove pages on my phone?',
-        a: 'Yes, it works directly in mobile Chrome, Safari, and Firefox.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. You must retain at least one page in the output.',
   },
 
   'rotate-pdf': {
@@ -212,30 +122,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Download the properly oriented PDF.',
     ],
     whyUse: [
-      'In-place dictionary rotation keeps vector text and images at 100% original quality.',
+      'Lossless rotation: in-place dictionary updates keep vector text and images crisp.',
       '100% private: zero files leave your browser.',
-      'Works instantly on desktop and mobile without installing Acrobat or desktop apps.',
+      'Cross-device: rotate pages instantly on desktop or mobile without desktop apps.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. Encrypted PDFs must be unlocked first.',
-    faqs: [
-      {
-        q: 'Does rotating a PDF degrade scan or text quality?',
-        a: 'No. Rotation updates the PDF page dictionary without re-rendering or compressing content.',
-      },
-      {
-        q: 'Can I rotate only one or two pages instead of the whole document?',
-        a: 'Yes. You can rotate individual pages or enter a custom page range.',
-      },
-      {
-        q: 'Is the rotation permanent when I open the file in another viewer?',
-        a: 'Yes. Standard PDF viewers respect the saved page rotation angle.',
-      },
-      {
-        q: 'Do I need an account or app install?',
-        a: 'No, Rotate PDF runs free in your browser with no sign-up.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. Encrypted PDFs must be unlocked first.',
   },
 
   'crop-pdf': {
@@ -252,29 +144,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     ],
     whyUse: [
       'Zero uploads: architectural drawings, receipts, and forms stay on your device.',
-      'Interactive visual crop box plus numeric controls for exact margins.',
-      'Runs in any modern desktop or mobile browser with no software install.',
+      'Precise margins: interactive visual crop box plus numeric controls.',
+      'No install needed: works in any modern desktop or mobile browser.',
     ],
     limitsNote:
       'Per the PDF specification, CropBox visually hides outer margins in PDF viewers; underlying binary objects outside the crop box are not permanently erased. Use Edit PDF redactions for permanent removal.',
-    faqs: [
-      {
-        q: 'Does cropping a PDF permanently delete content outside the crop box?',
-        a: 'No. Cropping sets the PDF CropBox to hide outer margins visually. If you need permanent removal of sensitive text, use the Redact feature in Edit PDF.',
-      },
-      {
-        q: 'Can I crop just one page differently?',
-        a: 'Yes. Select Current Page Only to apply the crop box to the active page.',
-      },
-      {
-        q: 'What is the file size limit?',
-        a: 'Files up to 50 MB are supported.',
-      },
-      {
-        q: 'Is my PDF sent to a server for previewing?',
-        a: 'No. Page previews and cropping both run locally in your browser.',
-      },
-    ],
   },
 
   'resize-pdf': {
@@ -290,30 +164,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Download the standardized PDF document.',
     ],
     whyUse: [
-      'Keeps vector text sharp instead of rasterizing pages into blurry images.',
+      'Sharp vector text: keeps pages crisp instead of rasterizing into blurry images.',
       'Complete privacy: files never leave your browser.',
-      'Ideal for preparing mixed-size attachments for printing or submission.',
+      'Print-ready sizing: standardizes mixed-size attachments for portals or printing.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. Fill mode may crop edges if the target aspect ratio differs from the original page.',
-    faqs: [
-      {
-        q: 'What is the difference between Contain and Fill fit modes?',
-        a: 'Contain scales the entire page to fit inside the new size without cropping, whereas Fill scales to cover the new page dimensions edge-to-edge.',
-      },
-      {
-        q: 'Does resizing make text unselectable?',
-        a: 'No. Vector text and fonts remain selectable.',
-      },
-      {
-        q: 'Are my documents uploaded anywhere?',
-        a: 'No. All resizing runs locally on your device.',
-      },
-      {
-        q: 'Which page sizes are supported?',
-        a: 'A4, US Letter, Legal, and A3 in portrait or landscape orientation.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. Fill mode may crop edges if the target aspect ratio differs from the original page.',
   },
 
   'compress-pdf': {
@@ -323,36 +179,18 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     intro:
       'Shrink oversized PDFs for email, portal uploads, and coursework submissions without handing your files to a third-party server. Compress PDF inspects embedded images and PDF structure inside a local Web Worker, recompresses oversized raster images to your chosen quality preset, and reports honest before-and-after file sizes. If a file is already optimal, it tells you rather than inflating the result.',
     steps: [
-      'Select or drop a PDF file up to 50 MB.',
+      'Select or drop a PDF file up to 150 MB.',
       'Choose a compression preset: Low, Recommended, or Extreme.',
       'Click Compress PDF to optimize images and structure locally in your browser.',
       'Review the exact before/after size savings and download the compressed PDF.',
     ],
     whyUse: [
       'Honest savings report: shows exact byte reduction and skips replacement if a file is already optimal.',
-      'Text stays selectable because only oversized raster images and structure streams are optimized.',
+      'Selectable text kept: optimizes oversized raster images and structure streams without flattening text.',
       'Zero uploads: contracts, IDs, and scanned assignments stay on your device.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. Pure text-only PDFs that are already compact may see under 3% reduction, in which case the original file is returned.',
-    faqs: [
-      {
-        q: 'Will Compress PDF make my text blurry?',
-        a: 'No. Vector text stays crisp and selectable; only embedded raster images are downscaled and re-encoded according to your selected preset.',
-      },
-      {
-        q: 'Why did my text-only PDF barely shrink?',
-        a: 'Text-only PDFs without large embedded images are already compact. When potential savings are under 3%, the tool informs you and preserves the original file.',
-      },
-      {
-        q: 'Is it safe to compress bank statements or IDs?',
-        a: 'Yes. Compression runs entirely inside local browser workers with zero server uploads.',
-      },
-      {
-        q: 'Which preset should I choose?',
-        a: 'Recommended balances clear screen/print readability with strong size reduction; Low preserves higher DPI (150 DPI), and Extreme targets maximum reduction (72 DPI).',
-      },
-    ],
+      'Supports PDFs up to 150 MB. Pure text-only PDFs that are already compact may see under 3% reduction, in which case the original file is returned.',
   },
 
   'add-page-numbers': {
@@ -368,30 +206,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Click Add Page Numbers and download the numbered PDF.',
     ],
     whyUse: [
-      'Embeds fonts once per document for fast processing and compact output size.',
-      'Flexible formats including 1, Page 1, and Page 1 of N with optional prefix/suffix.',
-      'Zero uploads: works locally on desktop and mobile.',
+      'Compact output: embeds fonts once per document for fast processing and lean files.',
+      'Flexible numbering: supports 1, Page 1, and Page 1 of N with optional prefix or suffix.',
+      'Zero uploads: runs locally on desktop and mobile with no account.',
     ],
     limitsNote:
-      'Maximum file size is 50 MB. Uses standard Helvetica vector text for universal PDF viewer compatibility.',
-    faqs: [
-      {
-        q: 'Can I skip the title or cover page when numbering?',
-        a: 'Yes. You can exclude page 1 or specify custom page ranges and starting numbers.',
-      },
-      {
-        q: 'Does adding page numbers increase the file size noticeably?',
-        a: 'No. The font is embedded once per document and object streams keep the output compact.',
-      },
-      {
-        q: 'Are my files uploaded to a server?',
-        a: 'No. Numbering runs locally in a Web Worker inside your browser.',
-      },
-      {
-        q: 'Does it work offline?',
-        a: 'Yes, once loaded, the app shell and PDF worker run locally without network access.',
-      },
-    ],
+      'Maximum file size is 150 MB. Uses standard Helvetica vector text for universal PDF viewer compatibility.',
   },
 
   'add-watermark': {
@@ -408,29 +228,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     ],
     whyUse: [
       '100% client-side: confidential drafts are never sent to external servers.',
-      'Full control over opacity, diagonal rotation, color, and page targeting.',
-      'Free to use on any desktop or mobile browser with no account.',
+      'Precise styling: control opacity, diagonal rotation, color, and page ranges.',
+      'No account needed: free on desktop and mobile browsers.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB and PNG/JPEG watermark images. Text watermarks are rendered as vector text.',
-    faqs: [
-      {
-        q: 'Can I add a diagonal "CONFIDENTIAL" or "DRAFT" stamp?',
-        a: 'Yes. Enter your text and set rotation to 45° with your preferred opacity and color.',
-      },
-      {
-        q: 'Can I watermark with a company logo image?',
-        a: 'Yes. Switch to Image Watermark and upload a PNG or JPEG logo.',
-      },
-      {
-        q: 'Are my documents uploaded?',
-        a: 'No. All watermarking happens inside your browser.',
-      },
-      {
-        q: 'Will existing text remain selectable?',
-        a: 'Yes. Existing document content stays selectable and crisp.',
-      },
-    ],
+      'Supports PDFs up to 150 MB and PNG/JPEG watermark images. Text watermarks are rendered as vector text.',
   },
 
   'edit-pdf': {
@@ -446,30 +248,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Click Apply & Save to generate and download the edited PDF.',
     ],
     whyUse: [
-      'True permanent redaction: covered text is flattened/stripped and cannot be copy-pasted.',
-      'Separate annotation canvas and virtualized rendering keep multi-page editing responsive.',
+      'True permanent redaction: covered text is flattened or stripped and cannot be copy-pasted.',
+      'Smooth multi-page canvas: separate annotation layer and virtualized rendering keep editing responsive.',
       'Zero uploads: sensitive documents stay strictly on your device.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. Pages containing permanent redactions are flattened to prevent any underlying text extraction.',
-    faqs: [
-      {
-        q: 'Are redactions in Edit PDF actually permanent?',
-        a: 'Yes. Redacted regions remove underlying text operators / flatten the covered page content so redacted text cannot be selected or copied out.',
-      },
-      {
-        q: 'Can I add both text notes and signatures/images?',
-        a: 'Yes. You can combine multiple text overlays, PNG/JPEG images, and redaction boxes in one save.',
-      },
-      {
-        q: 'Does Edit PDF upload my document?',
-        a: 'No. Rendering and saving run locally in your browser.',
-      },
-      {
-        q: 'Does it work on mobile devices?',
-        a: 'Yes, though a larger screen makes precise placement easier.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. Pages containing permanent redactions are flattened to prevent any underlying text extraction.',
   },
 
   'pdf-to-jpg': {
@@ -485,30 +269,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Download the JPG image (for 1 page) or the streamed ZIP archive (for multiple pages).',
     ],
     whyUse: [
-      'Parallel worker rendering converts multi-page PDFs quickly in local memory.',
-      'Direct JPG download for single-page files without unnecessary ZIP wrapping.',
+      'Fast local export: renders multi-page PDFs smoothly in parallel inside your browser.',
+      'Clean single-page output: downloads JPG directly without unnecessary ZIP wrapping.',
       'Zero uploads: private slides, IDs, and receipts stay on your device.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. Canvas dimensions are capped at 16 MP per page to prevent mobile browser crashes.',
-    faqs: [
-      {
-        q: 'Does a 1-page PDF download as a ZIP or a JPG?',
-        a: 'Single-page PDFs download directly as a JPG file; multi-page PDFs are packaged into a ZIP archive.',
-      },
-      {
-        q: 'What resolution should I pick?',
-        a: '2x (about 150 DPI) is ideal for sharp sharing and documents; choose 3x for high-detail diagrams or 1x for smaller file sizes.',
-      },
-      {
-        q: 'Are my PDFs sent to an external server?',
-        a: 'No. All rendering and JPEG encoding run locally inside your browser.',
-      },
-      {
-        q: 'Does it work on smartphones?',
-        a: 'Yes. A 16 MP per-page canvas cap protects mobile devices with limited RAM.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. Canvas dimensions are capped at 16 MP per page to prevent mobile browser crashes.',
   },
 
   'pdf-to-png': {
@@ -524,30 +290,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Download the PNG file or multi-page ZIP archive.',
     ],
     whyUse: [
-      'Lossless PNG encoding preserves sharp text, charts, and line art without JPEG artifacts.',
+      'Lossless clarity: PNG encoding preserves sharp text, charts, and line art with no JPEG artifacts.',
+      'Direct single-page save: downloads straight as PNG when only one page is exported.',
       'Zero uploads: your files remain strictly inside your browser.',
-      'Single-page PDFs download directly as a PNG without extra steps.',
     ],
     limitsNote:
-      'Supports PDFs up to 50 MB. Per-page canvas size is capped at 16 MP for mobile stability.',
-    faqs: [
-      {
-        q: 'When should I choose PNG over JPG?',
-        a: 'Choose PNG for screenshots, charts, CAD drawings, and text-heavy pages where sharp edges matter more than file size.',
-      },
-      {
-        q: 'Is there any watermark or page limit?',
-        a: 'No watermarks and no sign-up; files up to 50 MB are supported.',
-      },
-      {
-        q: 'Are pages uploaded during conversion?',
-        a: 'No. Rendering happens locally via pdf.js and OffscreenCanvas.',
-      },
-      {
-        q: 'Can I convert multi-page PDFs?',
-        a: 'Yes, all pages are rendered in order and bundled into a single ZIP download.',
-      },
-    ],
+      'Supports PDFs up to 150 MB. Per-page canvas size is capped at 16 MP for mobile stability.',
   },
 
   'jpg-to-pdf': {
@@ -563,30 +311,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Download the finished PDF file.',
     ],
     whyUse: [
-      'Direct JPEG embedding avoids quality loss and keeps conversion fast.',
-      'Supports mixed image formats (JPG, PNG, WebP) and custom page margins.',
+      'No quality loss: embeds JPEGs directly without unnecessary re-encoding.',
+      'Flexible layouts: supports JPG, PNG, and WebP with custom page sizes and margins.',
       '100% private: personal photos and IDs never leave your device.',
     ],
     limitsNote:
       'Images wider or taller than 4000 px are automatically downscaled to keep PDF memory usage safe on mobile devices.',
-    faqs: [
-      {
-        q: 'Does JPG to PDF re-compress my JPEG photos?',
-        a: 'No, standard JPEGs under 4000 px are embedded directly without re-encoding.',
-      },
-      {
-        q: 'Can I combine PNG and JPG images in the same PDF?',
-        a: 'Yes. You can mix JPG, PNG, and WebP images and reorder them before generating.',
-      },
-      {
-        q: 'Are my photos uploaded to any cloud?',
-        a: 'No. Image decoding and PDF creation happen locally in your browser.',
-      },
-      {
-        q: 'Does it work on Android and iPhone?',
-        a: 'Yes, you can pick photos directly from your mobile gallery.',
-      },
-    ],
   },
 
   'scan-to-pdf': {
@@ -602,30 +332,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Click Save PDF to generate and download your scanned PDF locally.',
     ],
     whyUse: [
-      'Worker-based image enhancement keeps the UI smooth without freezing the camera.',
+      'Smooth capture UI: image enhancement runs off the main thread without freezing your camera.',
       'Zero server uploads: IDs, bills, and handwritten notes stay on your device.',
-      'Produces compact, easy-to-share PDFs ready for email or portals.',
+      'Compact PDFs: outputs crisp, portal-ready scans ideal for email or submission.',
     ],
     limitsNote:
       'Camera capture requires browser camera permission on HTTPS/localhost; image file import works in any browser without camera permissions.',
-    faqs: [
-      {
-        q: 'Can I use Scan to PDF without a webcam by importing photos?',
-        a: 'Yes. You can import existing photos from your phone or computer and convert them into a scanned PDF.',
-      },
-      {
-        q: 'Are my scanned documents uploaded to a server?',
-        a: 'No. Image enhancement and PDF assembly run 100% locally.',
-      },
-      {
-        q: 'Does it work on mobile phones?',
-        a: 'Yes, it works on both Android and iOS browsers.',
-      },
-      {
-        q: 'Is there any watermark on the scanned PDF?',
-        a: 'No watermarks and no sign-up required.',
-      },
-    ],
   },
 
   'pdf-to-word': {
@@ -641,30 +353,12 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Click Convert to Word (.docx) to generate and download your editable DOCX file.',
     ],
     whyUse: [
-      'Generates genuine editable OpenXML DOCX files (headings, paragraphs, lists, tables) locally.',
-      'Optional lazy-loaded Tesseract OCR handles scanned PDFs without leaving your browser.',
+      'Editable OpenXML output: builds genuine DOCX headings, paragraphs, lists, and tables locally.',
+      'Built-in OCR option: lazy-loads 200 DPI OCR on demand for scanned PDFs.',
       'Zero uploads: resumes, contracts, and research drafts stay private.',
     ],
     limitsNote:
-      'For multi-column research papers or intricate magazine layouts, text is extracted sequentially and slight manual column adjustment in Word may be required.',
-    faqs: [
-      {
-        q: 'Can I edit the converted Word document in Microsoft Word and LibreOffice?',
-        a: 'Yes. The tool generates a standard OpenXML .docx archive with styles and numbering XML.',
-      },
-      {
-        q: 'What happens if my PDF is a scanned image with no selectable text?',
-        a: 'The tool detects scanned PDFs immediately and lets you run client-side OCR (200 DPI) before exporting to Word.',
-      },
-      {
-        q: 'Are my documents uploaded for conversion or OCR?',
-        a: 'No. Layout extraction, DOCX packaging, and optional OCR all run inside your browser.',
-      },
-      {
-        q: 'Why might a two-column PDF need light formatting after conversion?',
-        a: 'Complex multi-column layouts are extracted sequentially to preserve reading order, which can occasionally require minor column tweaks in Word.',
-      },
-    ],
+      'Two-column pages are automatically ordered column by column. Highly complex magazine or multi-figure layouts may still benefit from a quick touch-up in Word.',
   },
 
   'pdf-to-powerpoint': {
@@ -672,38 +366,20 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     metaDescription:
       'Convert PDF pages into editable PowerPoint (.pptx) slides in your browser. Fast or Best layout, zero uploads.',
     intro:
-      'Transform PDF decks and handouts into editable PowerPoint (.pptx) presentations directly inside your browser. PDF to PowerPoint extracts slide titles and text boxes into native PowerPoint XML shapes in Fast mode, or pairs editable text boxes with rendered slide backgrounds in Best layout mode. Everything runs locally on your device with no uploads and no account.',
+      'Transform PDF decks and handouts into PowerPoint (.pptx) presentations directly inside your browser. Choose Fast mode for native editable titles, bullet lists, and tables, or Best layout mode for aspect-ratio-accurate slide visuals with extracted text placed cleanly in speaker notes. Everything runs locally on your device with zero uploads.',
     steps: [
       'Select a PDF file to inspect its pages and text content locally.',
-      'Choose Fast (editable text & structure) or Best layout (rendered slide background + text boxes).',
-      'Click Convert to PowerPoint (.pptx) to package the presentation in a Web Worker.',
+      'Choose Best layout (exact visual slides + speaker notes) or Fast (native editable text & tables).',
+      'Click Convert to PowerPoint (.pptx) to generate the presentation locally.',
       'Download the PPTX file and open it in PowerPoint, LibreOffice Impress, or Google Slides.',
     ],
     whyUse: [
-      'Creates real editable PPTX text shapes rather than only static screenshots.',
-      'Offers both Fast and Best layout modes depending on whether you prioritize speed or visual fidelity.',
+      'True aspect ratio: keeps each PDF’s native slide dimensions instead of stretching to 16:9.',
+      'Two export modes: native editable shapes/tables (Fast) or visual slides with speaker notes (Best layout).',
       'Zero uploads: internal pitch decks and lecture slides stay private.',
     ],
     limitsNote:
-      'Multi-column slides or complex vector charts may need minor alignment adjustments after opening in PowerPoint.',
-    faqs: [
-      {
-        q: 'What is the difference between Fast and Best layout mode?',
-        a: 'Fast mode exports lightweight editable text shapes; Best layout also renders each PDF page as a slide background with editable text boxes layered on top.',
-      },
-      {
-        q: 'Does the PPTX open in Microsoft PowerPoint and Google Slides?',
-        a: 'Yes, it generates a standard OpenXML .pptx package.',
-      },
-      {
-        q: 'Are my presentation slides uploaded anywhere?',
-        a: 'No. All parsing and ZIP packaging happen locally in your browser.',
-      },
-      {
-        q: 'What if the PDF is scanned?',
-        a: 'You can run the built-in 200 DPI OCR step before converting to PowerPoint.',
-      },
-    ],
+      'Visual graphics inside Best layout slides are rendered images; use Fast mode when you need every heading, list, and table cell editable directly on the slide.',
   },
 
   'pdf-to-excel': {
@@ -711,38 +387,20 @@ export const TOOL_SEO_CONTENT = Object.freeze({
     metaDescription:
       'Extract tables from PDFs into an editable Excel (.xlsx) spreadsheet in your browser. Private, free, zero uploads.',
     intro:
-      'Extract tabular data from PDF invoices, schedules, and reports into editable Excel (.xlsx) worksheets without uploading financial records to an online server. PDF to Excel detects shared X/Y column alignment inside a local Web Worker and writes clean spreadsheet XML with shared strings and numeric cell types. Free, private, and works on desktop and mobile.',
+      'Extract tabular data from PDF invoices, schedules, and reports into editable Excel (.xlsx) worksheets without uploading financial records. PDF to Excel detects shared column alignment locally and exports clean spreadsheet XML with auto-sized columns, bold headers, and preserved IDs and leading zeros. Free, private, and works on desktop and mobile.',
     steps: [
       'Select a PDF containing tables to inspect extracted rows and columns locally.',
       'If the PDF is scanned, run the optional OCR step to detect text.',
-      'Click Convert to Excel (.xlsx) to build the workbook in a local worker.',
+      'Click Convert to Excel (.xlsx) to generate your workbook locally.',
       'Download and open the XLSX file in Excel, LibreOffice Calc, or Google Sheets.',
     ],
     whyUse: [
-      'Preserves numeric values as real spreadsheet numbers rather than plain text.',
-      'Uses shared strings and direct XML generation for fast, compact XLSX files.',
+      'Accurate cell types: keeps real numbers while preserving leading zeros and long ID codes as text.',
+      'Clean formatting: auto-sizes column widths, bolds headers, and deduplicates sheet names.',
       'Zero uploads: bank statements and invoices never leave your device.',
     ],
     limitsNote:
       'Borderless or irregular multi-column layouts may require minor column cleanup in Excel.',
-    faqs: [
-      {
-        q: 'Are numbers exported as numeric cells in Excel?',
-        a: 'Yes. Numeric cell values are written as spreadsheet numbers while text labels use shared strings.',
-      },
-      {
-        q: 'Is it safe for financial statements and invoices?',
-        a: 'Yes. Table extraction and XLSX packaging run 100% locally in your browser.',
-      },
-      {
-        q: 'Can I convert a scanned PDF table?',
-        a: 'Yes, use the built-in OCR option when a scanned PDF is detected.',
-      },
-      {
-        q: 'Do I need Excel installed to convert?',
-        a: 'No. The browser builds the .xlsx file directly; you can open it in Excel, Calc, or Google Sheets.',
-      },
-    ],
   },
 
   'html-to-pdf': {
@@ -758,29 +416,11 @@ export const TOOL_SEO_CONTENT = Object.freeze({
       'Click Print / Save Vector PDF (Native) or Download Direct PDF.',
     ],
     whyUse: [
-      'Strips scripts and unsafe handlers before rendering inside an isolated sandboxed iframe.',
-      'Supports CSS @page print rules and waits for document.fonts.ready and images before printing.',
-      'Zero uploads: your HTML source stays on your device.',
+      'Isolated sandbox: strips scripts and unsafe handlers before rendering inside a strict iframe.',
+      'Print-ready CSS: supports @page rules and waits for fonts and images before printing.',
+      'Zero uploads: your HTML source stays strictly on your device.',
     ],
     limitsNote:
       'Direct PDF download renders structured text blocks cleanly in a worker; for complex CSS grids, use Print / Save Vector PDF (Native).',
-    faqs: [
-      {
-        q: 'Which export button should I use for complex CSS layouts?',
-        a: 'Use Print / Save Vector PDF (Native) for full browser CSS layout rendering, or Download Direct PDF for fast structured text export.',
-      },
-      {
-        q: 'Is my HTML sanitized before previewing?',
-        a: 'Yes. Script tags, inline event handlers, and unsafe URLs are stripped before loading into the sandboxed iframe.',
-      },
-      {
-        q: 'Are external images or web fonts waited for?',
-        a: 'Yes. The print pipeline waits for document.fonts.ready and all iframe images before opening the print dialog.',
-      },
-      {
-        q: 'Is any HTML sent to a server?',
-        a: 'No. Everything runs locally in your browser.',
-      },
-    ],
   },
 });

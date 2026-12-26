@@ -6,10 +6,17 @@
 import { getPdfjs } from '@/utils/pdf-loader.js';
 import { logger } from '@/utils/logger.js';
 import { AppError } from '@/utils/error-model.js';
-import { extractPageTextItems, reconstructSemanticBlocks } from './office/pdf-layout-extractor.js';
+import {
+  extractPageTextItems,
+  reconstructSemanticBlocks,
+  computeMedianFontHeight,
+  detectColumnsHistogram,
+  findColumnSplitX,
+} from './office/pdf-layout-extractor.js';
 import { buildDocxPackage } from './office/docx-builder.js';
 import { buildPptxPackage } from './office/pptx-builder.js';
 import { buildXlsxPackage } from './office/xlsx-builder.js';
+import { verifyOfficeZipOutput } from '@/utils/output-verifier.js';
 import { measureAsync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfjsOfficePool, hasWorkerSupport } from '@/workers/pool-registry.js';
 
@@ -61,9 +68,12 @@ export async function parsePdfDocumentModel(file, optionsOrPdfjs = null) {
 
   try {
     const numPages = pdfDoc.numPages;
-    const pages = [];
+    const rawPages = [];
+    const sampledItems = [];
+    const MAX_FONT_SAMPLE = 5000;
     const warnings = [];
     let totalTextCount = 0;
+    let hasMultiColumn = false;
 
     const procToken = perfStart('pdf-to-office', 'process');
     for (let p = 1; p <= numPages; p++) {
@@ -73,20 +83,55 @@ export async function parsePdfDocumentModel(file, optionsOrPdfjs = null) {
 
       const pageProxy = await pdfDoc.getPage(p);
       try {
-        const { items, hasText } = await extractPageTextItems(pageProxy);
-        totalTextCount += items.length;
-        if (!hasText) {
-          warnings.push(`Page ${p} appears to be an image-only or scanned page with no digital text stream.`);
+        const extracted = await extractPageTextItems(pageProxy);
+        totalTextCount += extracted.items.length;
+        if (sampledItems.length < MAX_FONT_SAMPLE && extracted.items.length > 0) {
+          const take = Math.min(extracted.items.length, MAX_FONT_SAMPLE - sampledItems.length);
+          for (let k = 0; k < take; k++) {
+            sampledItems.push({ height: extracted.items[k].height });
+          }
         }
-        const blocks = reconstructSemanticBlocks(items);
-        pages.push({ pageNumber: p, blocks, textItemsCount: items.length });
+        rawPages.push({ pageNumber: p, ...extracted });
       } finally {
         if (pageProxy?.cleanup) {
           try { pageProxy.cleanup(); } catch { /* ignore */ }
         }
       }
+      onProgress?.({ current: p, total: numPages, percent: Math.round((p / numPages) * 85) });
     }
+
+    const medianFontHeight = computeMedianFontHeight(sampledItems);
+    let autoOrderedColumns = false;
+    const pages = rawPages.map((r) => {
+      if (!r.hasText) {
+        warnings.push(`Page ${r.pageNumber} appears to be an image-only or scanned page with no digital text stream.`);
+      }
+      const splitX = findColumnSplitX(r.items, r.width);
+      if (splitX !== null) {
+        hasMultiColumn = true;
+        autoOrderedColumns = true;
+      } else if (!hasMultiColumn && detectColumnsHistogram(r.items, r.width)) {
+        hasMultiColumn = true;
+      }
+      const blocks = reconstructSemanticBlocks(r.items, { medianFontHeight, pageWidth: r.width });
+      return {
+        pageNumber: r.pageNumber,
+        width: r.width,
+        height: r.height,
+        columnOrdered: splitX !== null,
+        blocks,
+        textItemsCount: r.items.length,
+      };
+    });
     perfEnd(procToken, { numPages, totalTextCount });
+
+    if (hasMultiColumn) {
+      warnings.unshift(
+        autoOrderedColumns
+          ? 'Two-column layout detected and ordered column by column for cleaner reading flow.'
+          : 'Complex multi-column layout detected. Review reading order below before downloading.'
+      );
+    }
 
     const isScanned = totalTextCount === 0;
     if (isScanned) {
@@ -95,7 +140,8 @@ export async function parsePdfDocumentModel(file, optionsOrPdfjs = null) {
       );
     }
 
-    return { numPages, pages, warnings, isScanned };
+    onProgress?.({ current: numPages, total: numPages, percent: 100 });
+    return { numPages, pages, warnings, isScanned, hasMultiColumn, autoOrderedColumns };
   } finally {
     if (typeof pdfDoc.destroy === 'function') {
       try { await pdfDoc.destroy(); } catch { /* ignore */ }
@@ -115,16 +161,23 @@ export async function convertPdfToWord(file, options = {}) {
   }
 
   const title = file.name ? file.name.replace(/\.pdf$/i, '') : 'Converted Document';
+  const conversionMode = options.conversionMode || 'fast';
   const pool = !options.pdfjsInstance && hasWorkerSupport() ? getPdfjsOfficePool() : null;
   const blob = await measureAsync('pdf-to-word', 'save', async () => {
     if (pool) {
-      const res = await pool.run('build-docx', { pages, title }, { signal: options.signal, onProgress: (percent) => options.onProgress?.({ percent }) });
+      const res = await pool.run(
+        'build-docx',
+        { pages, title, conversionMode },
+        { signal: options.signal, onProgress: (percent) => options.onProgress?.({ percent }) }
+      );
       return new Blob([res.buffer], {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       });
     }
-    return buildDocxPackage(pages, { title });
+    return buildDocxPackage(pages, { title, conversionMode });
   });
+
+  await verifyOfficeZipOutput(blob, 'docx');
 
   logger.debug('pdf-to-word', 'DOCX generation completed');
   return { blob, pageCount: numPages, warnings, isScanned };
@@ -167,8 +220,10 @@ export async function convertPdfToPowerPoint(file, options = {}) {
         type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       });
     }
-    return buildPptxPackage(pages, { title });
+    return buildPptxPackage(pages, { title, conversionMode });
   });
+
+  await verifyOfficeZipOutput(blob, 'pptx');
 
   logger.debug('pdf-to-powerpoint', 'PPTX generation completed');
   return { blob, slideCount: numPages, warnings, isScanned };
@@ -215,16 +270,19 @@ export async function convertPdfToExcel(file, options = {}) {
     });
   }
 
+  const title = file.name ? file.name.replace(/\.pdf$/i, '') : 'Extracted Table Data';
   const pool = !options.pdfjsInstance && hasWorkerSupport() ? getPdfjsOfficePool() : null;
   const blob = await measureAsync('pdf-to-excel', 'save', async () => {
     if (pool) {
-      const res = await pool.run('build-xlsx', { sheets }, { signal: options.signal, onProgress: (percent) => options.onProgress?.({ percent }) });
+      const res = await pool.run('build-xlsx', { sheets, title }, { signal: options.signal, onProgress: (percent) => options.onProgress?.({ percent }) });
       return new Blob([res.buffer], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
     }
-    return buildXlsxPackage(sheets);
+    return buildXlsxPackage(sheets, { title });
   });
+
+  await verifyOfficeZipOutput(blob, 'xlsx');
 
   logger.debug('pdf-to-excel', 'XLSX generation completed');
   return { blob, sheetCount: sheets.length, extractedTables, warnings };

@@ -193,7 +193,7 @@ export function CropWorkspace() {
             setActivePageNum(1);
           }}
           allowMultiple={false}
-          description="Select a PDF to adjust visual page crop boundaries with touch or mouse."
+          description="Select a PDF to trim margins with touch or mouse."
         />
       ) : (
         <div className={styles.activeArea}>

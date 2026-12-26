@@ -21,18 +21,18 @@ export const ASSIGNMENT_LIMITS = Object.freeze({
 });
 
 export const LIMITS = Object.freeze({
-  /** Maximum size for a single file: 50 MB */
-  MAX_FILE_SIZE_BYTES: 50 * 1024 * 1024,
-  /** Maximum combined input per batch operation: 100 MB */
-  MAX_TOTAL_BATCH_BYTES: 100 * 1024 * 1024,
+  /** Maximum size for a single file: 150 MB */
+  MAX_FILE_SIZE_BYTES: 150 * 1024 * 1024,
+  /** Maximum combined input per batch operation: 300 MB */
+  MAX_TOTAL_BATCH_BYTES: 300 * 1024 * 1024,
   /** Maximum cumulative uncompressed input bytes permitted across a single JSZip archive */
   MAX_ZIP_INPUT_BYTES,
   /** Maximum pages per PDF document */
-  MAX_PAGE_COUNT: 300,
+  MAX_PAGE_COUNT: 500,
   /** Maximum heavy processing jobs running concurrently in the browser tab */
   MAX_CONCURRENT_JOBS: 1,
   /** Maximum files permitted for a merge operation */
-  MAX_MERGE_FILE_COUNT: 20,
+  MAX_MERGE_FILE_COUNT: 25,
 });
 
 /**

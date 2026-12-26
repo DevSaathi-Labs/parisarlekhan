@@ -260,7 +260,7 @@ function VirtualizedPageLayers({
           </div>
         )}
       </div>
-      <span style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: '#475569', fontWeight: isSelected ? 700 : 500 }}>
+      <span style={{ marginTop: '0.35rem', fontSize: '0.75rem', color: 'var(--ds-text-secondary)', fontWeight: isSelected ? 700 : 500 }}>
         Page {pageNumber}
       </span>
     </div>
@@ -394,11 +394,11 @@ export function PdfPageEditor({
   }, [scope, activePageNum, rangeInput, pageCount]);
 
   if (error) {
-    return <div role="alert" style={{ color: '#dc2626', padding: '1rem' }}>{error}</div>;
+    return <div role="alert" style={{ color: 'var(--color-error)', padding: '1rem' }}>{error}</div>;
   }
 
   if (!doc) {
-    return <div style={{ padding: '1rem', color: '#64748b' }}>Loading layered page editor...</div>;
+    return <div style={{ padding: '1rem', color: 'var(--ds-text-secondary)' }}>Loading layered page editor...</div>;
   }
 
   return (

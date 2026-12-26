@@ -10,8 +10,8 @@
  * - Preserves source file objects immutably.
  */
 
-import { PDFDocument, PageSizes, degrees } from 'pdf-lib';
 import { ASSIGNMENT_LIMITS } from '@/config/limits.js';
+import { retryImport } from '@/utils/chunk-error.js';
 import { validateInputFile } from '@/utils/file-validator.js';
 import { AppError } from '@/utils/error-model.js';
 import { logger } from '@/utils/logger.js';
@@ -265,8 +265,9 @@ export async function buildAssignmentManifest(sourceItems, existingPages = [], p
         pageCount = await pdfPageCountGetter(item.file);
       } else {
         try {
+          const { PDFDocument } = await retryImport(() => import('pdf-lib'), 3);
           const buffer = await item.file.arrayBuffer();
-          const doc = await PDFDocument.load(buffer, { ignoreEncryption: false });
+          const doc = await PDFDocument.load(buffer, { ignoreEncryption: false, updateMetadata: false });
           pageCount = doc.getPageCount();
         } catch {
           pageCount = 1; // Fallback to 1 if inspection fails
@@ -548,6 +549,7 @@ export async function compileAssignment(pages, options = {}) {
       pageSize,
     });
 
+    const { PDFDocument, PageSizes, degrees } = await retryImport(() => import('pdf-lib'), 3);
     let outputDoc;
     try {
       outputDoc = await PDFDocument.create();

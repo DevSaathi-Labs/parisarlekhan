@@ -8,6 +8,9 @@ import { retryImport } from '@/utils/chunk-error.js';
 import { logger } from '@/utils/logger.js';
 import { measureAsync, measureSync, perfStart, perfEnd } from '@/utils/perf.js';
 import { getPdfLibPool, hasWorkerSupport } from '@/workers/pool-registry.js';
+import { renderHtmlBlocksToPdfDoc } from '@/operations/html-pdf-layout.js';
+
+export const MAX_HTML_FILE_BYTES = 5 * 1024 * 1024; // 5 MB text HTML guard
 
 const ALLOWED_SAFE_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'blob:']);
 const ALLOWED_DATA_IMAGE_PREFIXES = [
@@ -358,15 +361,44 @@ export function wrapHtmlWithPrintStyles(sanitizedHtml, options = {}) {
     *, *::before, *::after { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 11pt; line-height: 1.5; color: #111827; margin: 0; padding: ${marginMm}mm;
+      font-size: 10.5pt; line-height: 1.55; color: #111827; margin: 0; padding: ${marginMm}mm;
       background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
-    h1, h2, h3, h4, h5, h6 { color: #0f172a; page-break-after: avoid; break-after: avoid; }
-    table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
-    tr { page-break-inside: avoid; page-break-after: auto; }
-    th, td { border: 1px solid #cbd5e1; padding: 6px 10px; text-align: left; }
-    th { background-color: #f1f5f9; font-weight: 600; }
+    h1, h2, h3, h4, h5, h6 {
+      color: #0f172a; line-height: 1.25; margin: 1.2em 0 0.45em;
+      page-break-after: avoid; break-after: avoid;
+    }
+    h1 { font-size: 20pt; margin-top: 0; padding-bottom: 0.25em; border-bottom: 1px solid #e2e8f0; }
+    h2 { font-size: 14pt; }
+    h3 { font-size: 12pt; }
+    p { margin: 0 0 0.75em; orphans: 2; widows: 2; }
+    ul, ol { margin: 0.35em 0 0.85em; padding-left: 1.4em; }
+    li { margin-bottom: 0.25em; }
+    a { color: #0042ff; text-decoration: underline; word-break: break-word; }
+    blockquote {
+      margin: 0.9em 0; padding: 0.45em 1em; border-left: 3px solid #0042ff;
+      color: #475569; background: #f8fafc; font-style: italic;
+    }
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9pt; line-height: 1.45; background: #f1f5f9; border: 1px solid #e2e8f0;
+      border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: pre-wrap;
+      page-break-inside: avoid; break-inside: avoid;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em; background: #f1f5f9; padding: 0.1em 0.3em; border-radius: 4px;
+    }
+    pre code { background: transparent; padding: 0; }
+    hr { border: none; border-top: 1px solid #cbd5e1; margin: 1.25em 0; }
+    table { width: 100%; border-collapse: collapse; margin: 0.9em 0; page-break-inside: auto; }
+    tr { page-break-inside: avoid; break-inside: avoid; page-break-after: auto; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; vertical-align: top; }
+    th { background-color: #f1f5f9; font-weight: 600; color: #0f172a; }
+    tbody tr:nth-child(even) td { background-color: #f8fafc; }
     img { max-width: 100%; height: auto; page-break-inside: avoid; }
+    figure { margin: 1em 0; page-break-inside: avoid; }
+    figcaption { font-size: 8.5pt; color: #64748b; margin-top: 0.35em; }
     @media print { body { padding: 0; } }
   </style>
 </head>
@@ -376,6 +408,34 @@ ${sanitizedHtml}
 </html>`;
 }
 
+/**
+ * Extracts a clean display title and safe `.pdf` filename from raw HTML or uploaded filename.
+ */
+export function extractDocumentTitle(rawHtml, fallbackFileName = '') {
+  if (fallbackFileName && typeof fallbackFileName === 'string') {
+    const cleaned = fallbackFileName.replace(/\.(html?|txt)$/i, '').trim();
+    if (cleaned) return cleaned.slice(0, 80);
+  }
+  if (typeof rawHtml === 'string') {
+    const titleMatch = rawHtml.match(/<title[^>]*>([^<]{1,120})<\/title>/i);
+    if (titleMatch?.[1]?.trim()) return titleMatch[1].trim();
+    const h1Match = rawHtml.match(/<h1[^>]*>([^<]{1,120})<\/h1>/i);
+    if (h1Match?.[1]?.trim()) return h1Match[1].trim();
+  }
+  return 'exported_document';
+}
+
+export function toSafePdfFilename(rawTitle) {
+  const slug = String(rawTitle || 'exported_document')
+    .replace(/[<>:"/\\|?*\x00-\x1F]+/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+    .slice(0, 64);
+  return `${slug || 'exported_document'}.pdf`;
+}
+
 export function parseHtmlContentBlocks(html) {
   const safeHtml = sanitizeHtml(html);
   if (typeof DOMParser !== 'undefined') {
@@ -383,20 +443,89 @@ export function parseHtmlContentBlocks(html) {
     const doc = parser.parseFromString(safeHtml, 'text/html');
     const blocks = [];
 
-    const elements = doc.body.querySelectorAll('h1, h2, h3, p, li, blockquote, pre');
-    if (elements.length > 0) {
-      elements.forEach((el) => {
-        const text = (el.textContent || '').trim();
-        if (text) {
-          blocks.push({ tag: el.tagName.toLowerCase(), text });
+    const BLOCK_TAGS = new Set([
+      'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'p', 'li', 'blockquote', 'pre', 'hr', 'table',
+    ]);
+
+    function walk(node, listCtx = null) {
+      if (!node || !node.childNodes) return;
+      for (const child of node.childNodes) {
+        if (child.nodeType !== 1) continue;
+        const tag = child.tagName.toLowerCase();
+
+        if (tag === 'ul' || tag === 'ol') {
+          let counter = 0;
+          for (const li of child.children) {
+            if (li.tagName.toLowerCase() === 'li') {
+              counter++;
+              const text = (li.textContent || '').replace(/\s+/g, ' ').trim();
+              if (text) {
+                blocks.push({ tag: 'li', text, ordered: tag === 'ol', index: counter });
+              }
+            } else {
+              walk(li, listCtx);
+            }
+          }
+          continue;
         }
-      });
-      return blocks;
+
+        if (tag === 'table') {
+          const trs = Array.from(child.querySelectorAll('tr'));
+          trs.forEach((tr, rIdx) => {
+            const cellEls = Array.from(tr.querySelectorAll('th, td'));
+            if (cellEls.length === 0) return;
+            const cells = cellEls.map((c) => (c.textContent || '').replace(/\s+/g, ' ').trim());
+            const isHeader =
+              tr.parentElement?.tagName.toLowerCase() === 'thead' ||
+              cellEls.every((c) => c.tagName.toLowerCase() === 'th');
+            blocks.push({
+              tag: 'table_row',
+              cells,
+              isHeader,
+              isLastRow: rIdx === trs.length - 1,
+            });
+          });
+          continue;
+        }
+
+        if (tag === 'hr') {
+          blocks.push({ tag: 'hr', text: '' });
+          continue;
+        }
+
+        if (tag === 'img') {
+          const alt = (child.getAttribute('alt') || '').trim();
+          const label = alt ? `Image: ${alt}` : 'Image omitted in Direct PDF';
+          blocks.push({ tag: 'blockquote', text: `[${label} — use Save Vector PDF for images]` });
+          continue;
+        }
+
+        if (tag === 'pre') {
+          const text = (child.textContent || '').replace(/^\n+|\n+$/g, '');
+          if (text) blocks.push({ tag: 'pre', text });
+          continue;
+        }
+
+        if (BLOCK_TAGS.has(tag)) {
+          const text = (child.textContent || '').replace(/\s+/g, ' ').trim();
+          if (text) {
+            blocks.push({ tag, text });
+          }
+          continue;
+        }
+
+        // Container element (div, section, article, main, etc.) — recurse
+        walk(child, listCtx);
+      }
     }
+
+    walk(doc.body);
+    if (blocks.length > 0) return blocks;
 
     const textContent = (doc.body.textContent || '').trim();
     if (textContent) {
-      return textContent.split('\n\n').filter(Boolean).map((t) => ({ tag: 'p', text: t.trim() }));
+      return textContent.split(/\n{2,}/).filter(Boolean).map((t) => ({ tag: 'p', text: t.trim() }));
     }
   }
 
@@ -449,66 +578,34 @@ export async function convertHtmlToPdf(rawHtml, options = {}) {
     return { blob, pageCount: res.pageCount, sizeBytes: blob.size };
   }
 
-  const { PDFDocument, StandardFonts, rgb, PageSizes } = await retryImport(() => import('pdf-lib'), 3);
+  const { PDFDocument, StandardFonts, rgb } = await retryImport(() => import('pdf-lib'), 3);
   const procToken = perfStart('html-to-pdf', 'process');
   const pdfDoc = await PDFDocument.create();
-  if (title) pdfDoc.setTitle(title);
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const fonts = {
+    regular: await pdfDoc.embedFont(StandardFonts.Helvetica),
+    bold: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
+    italic: await pdfDoc.embedFont(StandardFonts.HelveticaOblique),
+    mono: await pdfDoc.embedFont(StandardFonts.Courier),
+  };
 
-  const baseWidth = pageSize === 'Letter' ? PageSizes.Letter[0] : PageSizes.A4[0];
-  const baseHeight = pageSize === 'Letter' ? PageSizes.Letter[1] : PageSizes.A4[1];
+  const pageCount = await renderHtmlBlocksToPdfDoc(
+    pdfDoc,
+    blocks,
+    { pageSize, orientation, margin, title },
+    fonts,
+    rgb,
+    { onProgress: (percent) => onProgress?.({ percent }) }
+  );
+  perfEnd(procToken, { blockCount: blocks.length, pageCount });
 
-  const pageWidth = orientation === 'landscape' ? Math.max(baseWidth, baseHeight) : Math.min(baseWidth, baseHeight);
-  const pageHeight = orientation === 'landscape' ? Math.min(baseWidth, baseHeight) : Math.max(baseWidth, baseHeight);
-
-  let currentPage = pdfDoc.addPage([pageWidth, pageHeight]);
-  let cursorY = pageHeight - margin - 20;
-  const maxLineWidth = pageWidth - margin * 2;
-
-  for (const block of blocks) {
-    const isHeader = block.tag.startsWith('h');
-    const font = isHeader ? fontBold : fontRegular;
-    const fontSize = block.tag === 'h1' ? 22 : block.tag === 'h2' ? 16 : block.tag === 'h3' ? 14 : 11;
-    const lineHeight = fontSize * 1.4;
-
-    const words = block.text.split(' ');
-    let currentLine = '';
-
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const testWidth = font.widthOfTextAtSize(testLine, fontSize);
-
-      if (testWidth > maxLineWidth) {
-        if (cursorY - lineHeight < margin) {
-          currentPage = pdfDoc.addPage([pageWidth, pageHeight]);
-          cursorY = pageHeight - margin - 20;
-        }
-        currentPage.drawText(currentLine, { x: margin, y: cursorY, size: fontSize, font, color: rgb(0.1, 0.1, 0.1) });
-        cursorY -= lineHeight;
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    }
-
-    if (currentLine) {
-      if (cursorY - lineHeight < margin) {
-        currentPage = pdfDoc.addPage([pageWidth, pageHeight]);
-        cursorY = pageHeight - margin - 20;
-      }
-      currentPage.drawText(currentLine, { x: margin, y: cursorY, size: fontSize, font, color: rgb(0.1, 0.1, 0.1) });
-      cursorY -= lineHeight + (isHeader ? 8 : 4);
-    }
-  }
-  perfEnd(procToken, { blockCount: blocks.length });
-
-  const outputBytes = await measureAsync('html-to-pdf', 'save', () => pdfDoc.save());
+  const outputBytes = await measureAsync('html-to-pdf', 'save', () =>
+    pdfDoc.save({ useObjectStreams: true, addDefaultPage: false })
+  );
   const blob = new Blob([outputBytes], { type: 'application/pdf' });
 
   return {
     blob,
-    pageCount: pdfDoc.getPageCount(),
+    pageCount,
     sizeBytes: blob.size,
   };
 }

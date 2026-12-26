@@ -9,6 +9,7 @@ import { COMPANY_PRODUCTS } from '@/config/products.js';
 import { ResponsiveHeroBanner } from '@/components/ui/responsive-hero-banner.jsx';
 import { ProductCard } from '@/components/home/product-card.jsx';
 import { AudienceSection } from '@/components/home/audience-section.jsx';
+import { DirectEmailActions } from '@/components/common/direct-email-actions.jsx';
 import styles from './page.module.css';
 
 export const metadata = {
@@ -137,14 +138,7 @@ export default function HomePage() {
               </h2>
             </div>
 
-            <div className={styles.contactActions}>
-              <a href="/contact" className={styles.contactPrimaryBtn}>
-                <span>Write directly to us &rarr;</span>
-              </a>
-              <a href={`mailto:${SITE_CONFIG.supportEmail}`} className={styles.contactEmail}>
-                {SITE_CONFIG.supportEmail}
-              </a>
-            </div>
+            <DirectEmailActions email={SITE_CONFIG.supportEmail} />
           </div>
         </div>
       </section>

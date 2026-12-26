@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { StatusAlert } from '@/components/common/status-alert.jsx';
+import { Breadcrumbs } from '@/components/common/breadcrumbs.jsx';
 import { validateAndNormalizeHttpsUrl } from '@/utils/url-safety.js';
 import { isSupabaseConfigured } from '@/lib/supabase/client.js';
 import { getPublicOfferBySlug } from '@/lib/offers/repository.js';
@@ -153,13 +154,13 @@ export function OfferDetailClient({
     <div className={styles.pageWrap}>
       <section className={styles.heroBandPlain}>
         <div className={styles.container}>
-          <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <a href="/offers" className={styles.inlineTextLink}>Studo</a>
-            <span aria-hidden="true">/</span>
-            <a href="/offers/all" className={styles.inlineTextLink}>Explore offers</a>
-            <span aria-hidden="true">/</span>
-            <span>{offer.name}</span>
-          </nav>
+          <Breadcrumbs
+            items={[
+              { label: 'Studo', href: '/offers' },
+              { label: 'Explore offers', href: '/offers/all' },
+              { label: offer.name },
+            ]}
+          />
 
           <div className={styles.detailIdentityRow}>
             <div className={styles.detailLogoFrame}>

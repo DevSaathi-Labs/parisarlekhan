@@ -123,13 +123,15 @@ export function ImagesToPdfWorkspace() {
                     #{idx + 1}
                   </span>
                   {imageUrls[idx] ? (
+                    // Local blob URL preview (URL.createObjectURL); next/image cannot optimize blob URLs
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={imageUrls[idx]}
                       alt={img.name}
                       style={{ width: '100%', height: '80px', objectFit: 'cover', borderRadius: '2px' }}
                     />
                   ) : (
-                    <div style={{ width: '100%', height: '80px', background: '#e2e8f0' }} />
+                    <div style={{ width: '100%', height: '80px', background: 'var(--ds-border-subtle)' }} />
                   )}
                   <span
                     style={{
@@ -156,7 +158,7 @@ export function ImagesToPdfWorkspace() {
                     <button
                       type="button"
                       onClick={() => removeImage(idx)}
-                      style={{ fontSize: '10px', padding: '1px 4px', cursor: 'pointer', color: '#ef4444' }}
+                      style={{ fontSize: '10px', padding: '1px 4px', cursor: 'pointer', color: 'var(--color-error)' }}
                       title="Remove"
                     >
                       ✕

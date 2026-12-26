@@ -261,9 +261,17 @@ export function createWorkerPool(createWorker, options = {}) {
     terminateAll() {
       while (queue.length > 0) {
         const t = queue.shift();
+        if (t.signal && t.abortListener) {
+          t.signal.removeEventListener('abort', t.abortListener);
+        }
         t.reject(AppError.cancellation('Worker pool terminated.'));
       }
       for (const slot of slots) {
+        const activeTask = slot.currentTask;
+        if (activeTask) {
+          cleanupTask(slot, activeTask);
+          activeTask.reject(AppError.cancellation('Worker pool terminated.'));
+        }
         try {
           slot.worker.terminate();
         } catch {

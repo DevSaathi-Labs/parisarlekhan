@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react';
 import { validateBatchQueue } from '@/utils/file-validator.js';
 import { Icon } from '@/components/common/icon.jsx';
+import { evaluateMemoryGuard } from '@/utils/memory-guard.js';
 import { prefetchOnFileInteraction } from '@/utils/prefetch-engine.js';
 import styles from './file-dropzone.module.css';
 
@@ -103,6 +104,11 @@ export function FileDropzone({
 
   const acceptString = acceptedExtensions.join(',');
 
+  const memoryAdvisory =
+    files.length > 0 && files.reduce((s, f) => s + (f?.size || 0), 0) >= 25 * 1024 * 1024
+      ? evaluateMemoryGuard(files, 'compress-pdf').warning
+      : null;
+
   return (
     <div className={styles.container}>
       {/* Drop Target */}
@@ -135,7 +141,7 @@ export function FileDropzone({
 
         <div className={styles.dropContent}>
           <div className={styles.uploadIcon}>
-            <Icon name="overlay" size={32} />
+            <Icon name="upload" size={24} />
           </div>
           <h3 className={styles.dropPrompt}>
             {allowMultiple ? 'Select PDF files or drag them here' : 'Select a PDF file or drag it here'}
@@ -161,6 +167,14 @@ export function FileDropzone({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {/* Memory Guard Advisory for Large Files on Low-RAM Devices */}
+      {memoryAdvisory && (
+        <div className={styles.memoryNotice} role="status" aria-live="polite">
+          <Icon name="info" size={16} />
+          <span>{memoryAdvisory}</span>
         </div>
       )}
 

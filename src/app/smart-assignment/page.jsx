@@ -5,6 +5,7 @@ import {
   serializeJsonLd,
 } from '@/lib/seo.js';
 import { SmartAssignmentShell } from '@/components/operations/smart-assignment-shell.jsx';
+import { Breadcrumbs } from '@/components/common/breadcrumbs.jsx';
 import { ToolErrorBoundary } from '@/components/common/tool-error-boundary.jsx';
 import styles from './smart-assignment.module.css';
 
@@ -37,13 +38,12 @@ export default function SmartAssignmentPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <header className={styles.header}>
-        <div className={styles.breadcrumbs}>
-          <a href="/" className={styles.backLink}>
-            &larr; Home
-          </a>
-          <span className={styles.separator}>/</span>
-          <span className={styles.current}>Smart Assignment</span>
-        </div>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Smart Assignment' },
+          ]}
+        />
 
         <div className={styles.headerContent}>
           <h1 className={styles.title}>Prepare your assignment.</h1>

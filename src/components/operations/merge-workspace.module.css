@@ -3,7 +3,8 @@
   flex-direction: column;
   gap: 1.5rem;
   width: 100%;
-  max-width: 640px;
+  max-width: 760px;
+  margin: 0 auto;
 }
 
 .orderSection {
@@ -73,8 +74,8 @@
 
 .errorBox {
   background-color: var(--color-error-bg);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error-text);
   font-size: 0.875rem;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);

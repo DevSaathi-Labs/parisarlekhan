@@ -154,8 +154,8 @@
 
 .errorBox {
   background-color: var(--color-error-bg);
-  border: 1px solid #fecaca;
-  color: #7f1d1d;
+  border: 1px solid var(--color-error-border);
+  color: var(--color-error-text);
   font-size: 0.875rem;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
@@ -259,9 +259,9 @@
 }
 
 .warningItem {
-  background: #fefce8;
-  border: 1px solid #fef08a;
-  color: #854d0e;
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  color: var(--color-warning-text);
   font-size: 0.8125rem;
   padding: 0.625rem 0.875rem;
   border-radius: var(--radius-sm);

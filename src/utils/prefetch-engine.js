@@ -54,9 +54,12 @@ export function prefetchToolEngine(slug) {
 }
 
 /**
- * Pre-warms the pdf-lib worker when a user drags or drops a file into FileDropzone.
+ * Pre-warms the matching engine worker when a user drags or drops a file into FileDropzone.
+ * @param {string} [slug]
  */
-export function prefetchOnFileInteraction() {
+export function prefetchOnFileInteraction(slug) {
   if (typeof window === 'undefined' || isSlowConnection()) return;
-  preWarmWorkerOnIdle('pdf-lib');
+  const kind = slug ? getEngineKindForSlug(slug) : 'pdf-lib';
+  if (!kind) return;
+  preWarmWorkerOnIdle(kind);
 }

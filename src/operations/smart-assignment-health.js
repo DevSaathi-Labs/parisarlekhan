@@ -11,7 +11,7 @@
  * - Labels profiles as user-defined, not officially verified.
  */
 
-import { PDFDocument } from 'pdf-lib';
+import { retryImport } from '@/utils/chunk-error.js';
 import { sanitizeFilenameComponent, resolveFilenameTemplate } from '@/operations/smart-assignment-profiles.js';
 
 export const CHECK_STATUS = Object.freeze({
@@ -58,7 +58,7 @@ function matchStandardPageSize(width, height) {
  * @param {number|null} [requirements.expectedMinPages] - Optional expected minimum page count
  * @param {number|null} [requirements.expectedMaxPages] - Optional expected maximum page count
  * @param {Array<{ text: string, isChecked: boolean }>} [requirements.checklist] - Student manual checklist items
- * @param {Function} [pdfParser=PDFDocument.load] - Injectable loader for testing
+ * @param {Function} [pdfParser] - Injectable loader for testing (defaults to lazy `pdf-lib` PDFDocument.load)
  * @returns {Promise<{
  *   overallStatus: 'passed' | 'warning' | 'failed',
  *   metrics: { sizeBytes: number, sizeMB: number, pageCount: number, pages: Array<Object> },
@@ -74,7 +74,7 @@ function matchStandardPageSize(width, height) {
  *   }>
  * }>}
  */
-export async function runDocumentHealthChecks(outputBlob, requirements = {}, pdfParser = PDFDocument.load) {
+export async function runDocumentHealthChecks(outputBlob, requirements = {}, pdfParser = null) {
   const checks = [];
 
   // ==========================================================================
@@ -123,7 +123,11 @@ export async function runDocumentHealthChecks(outputBlob, requirements = {}, pdf
 
   try {
     const arrayBuf = await outputBlob.arrayBuffer();
-    pdfDoc = await pdfParser(arrayBuf, { ignoreEncryption: false });
+    const loader =
+      typeof pdfParser === 'function'
+        ? pdfParser
+        : (await retryImport(() => import('pdf-lib'), 3)).PDFDocument.load;
+    pdfDoc = await loader(arrayBuf, { ignoreEncryption: false, updateMetadata: false });
     pageCount = pdfDoc.getPageCount();
 
     for (let i = 0; i < pageCount; i++) {

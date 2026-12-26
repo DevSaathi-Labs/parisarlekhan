@@ -162,7 +162,7 @@ export function EditWorkspace() {
             setActivePageNum(1);
           }}
           allowMultiple={false}
-          description="Select a PDF to add text labels, stamps, notes, or images onto pages."
+          description="Select a PDF to annotate, stamp, or redact pages."
         />
       ) : (
         <div className={styles.activeArea}>

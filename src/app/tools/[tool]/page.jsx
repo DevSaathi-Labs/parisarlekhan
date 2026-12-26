@@ -76,22 +76,6 @@ export default async function ToolPage({ params }) {
             priceCurrency: 'USD',
           },
         },
-        ...(seo?.faqs?.length
-          ? [
-              {
-                '@context': 'https://schema.org',
-                '@type': 'FAQPage',
-                mainEntity: seo.faqs.map((faq) => ({
-                  '@type': 'Question',
-                  name: faq.q,
-                  acceptedAnswer: {
-                    '@type': 'Answer',
-                    text: faq.a,
-                  },
-                })),
-              },
-            ]
-          : []),
       ]
     : null;
 
