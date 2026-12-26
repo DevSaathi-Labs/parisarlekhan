@@ -211,6 +211,8 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
     expect(featuredHtml).not.toContain('<figure');
     expect(featuredHtml).not.toContain('/images/products/');
     expect(featuredHtml).not.toContain('PARISARLEKHAN');
+    expect(featuredHtml).not.toContain('<figure');
+    expect(featuredHtml).not.toContain('/images/products/');
     expect(featuredHtml.match(/<a /g)).toHaveLength(1);
 
     // Multi-product grid mode for ParisarLekhan and Studo
@@ -355,9 +357,9 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
 
     // Product screenshots are removed from disk and omitted from product cards; navbar still renders brand logo
     expect(html).toContain('src="/logo.png"');
-    const productsMatch = html.match(/<section[^>]*id="products"[\s\S]*?<\/section>/);
-    expect(productsMatch?.[0]).not.toContain('/logo.png');
-    expect(productsMatch?.[0]).not.toContain('<img');
+    const heroMatch = html.match(/<section[^>]*id="products"[\s\S]*?<\/section>/);
+    expect(heroMatch?.[0]).not.toContain('/logo.png');
+    expect(heroMatch?.[0]).not.toContain('<img');
     expect(html).not.toContain('loading="lazy"');
     expect(
       fs.existsSync(path.resolve(process.cwd(), 'public/images/products')),

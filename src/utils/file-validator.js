@@ -37,7 +37,7 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf'], opt
 
   // 1. Zero-byte file check
   if (file.size === 0) {
-    logger.warn('validator', 'Empty file rejected', { name: file.name });
+    logger.warn('validator', 'Empty file rejected');
     return {
       isValid: false,
       error: `"${file.name}" is empty (0 bytes). Please provide a valid file.`,
@@ -60,7 +60,7 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf'], opt
   const fileName = file.name.toLowerCase();
   const matchedExt = acceptedExtensions.find((ext) => fileName.endsWith(ext.toLowerCase()));
   if (!matchedExt) {
-    logger.warn('validator', 'Unsupported extension', { name: file.name });
+    logger.warn('validator', 'Unsupported extension');
     return {
       isValid: false,
       error: `"${file.name}" has an unsupported format. Supported formats: ${acceptedExtensions.join(', ')}`,
@@ -74,7 +74,7 @@ export async function validateInputFile(file, acceptedExtensions = ['.pdf'], opt
     const isImageMimeOk =
       !['.jpg', '.jpeg', '.png', '.webp'].includes(matchedExt) || mime.startsWith('image/');
     if (!isPdfMimeOk || !isImageMimeOk) {
-      logger.warn('validator', 'MIME type mismatch', { name: file.name, type: file.type });
+      logger.warn('validator', 'MIME type mismatch');
       return {
         isValid: false,
         error: `"${file.name}" reports an incompatible MIME type (${file.type}) for ${matchedExt}.`,

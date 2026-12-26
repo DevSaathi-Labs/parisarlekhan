@@ -43,23 +43,19 @@ const AVAILABLE_TOOLS = [
 
 const ALL_24_TOOLS = [...AVAILABLE_TOOLS, ...DISABLED_TOOLS];
 
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-  '.wasm': 'application/wasm',
-  '.ico': 'image/x-icon',
-};
-
 function startStaticServer() {
-  return createSafeStaticServer(OUT_DIR);
+  return createSafeStaticServer(OUT_DIR, {
+    onBeforeSend: ({ req, res, ext }) => {
+      const requestOrigin = req.headers.origin;
+      if (
+        (ext === '.js' || ext === '.mjs') &&
+        requestOrigin === `http://${req.headers.host}`
+      ) {
+        res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      }
+      return false;
+    },
+  });
 }
 
 function findChromeExecutable() {
@@ -328,6 +324,16 @@ async function runSingleTool(context, label, baseUrl, slug, fixtures) {
       ms: Math.round(performance.now() - t0),
       ok: true,
     };
+  } catch (err) {
+    err.diagnostics = [
+      ...consoleErrors.map((error) => `Console: ${error}`),
+      ...pageErrors.map((error) => `Page: ${error}`),
+      ...failedRequests.map((request) => `Request: ${request}`),
+      ...networkViolations.map((violation) => `Network: ${violation}`),
+    ];
+    err.zeroUploads = networkViolations.length === 0;
+    err.ms = Math.round(performance.now() - t0);
+    throw err;
   } finally {
     page.off('console', onConsole);
     page.off('pageerror', onPageError);
@@ -385,16 +391,18 @@ async function runPass(engine, browserName, baseUrl, fixtures, viewportOpts = nu
         console.log(`[smoke:${label}] PASS ${slug} (${outcome.state}, ${outcome.outputBytes} B, ${outcome.ms} ms)`);
       } else {
         failed = true;
+        const diagnostics = lastErr.diagnostics || [];
+        const failureDetails = diagnostics.length > 0 ? ` | ${diagnostics.join(' | ')}` : '';
         results.push({
           browser: label,
           slug,
-          state: `FAIL: ${lastErr.message}`,
+          state: `FAIL: ${lastErr.message}${failureDetails}`,
           outputBytes: 0,
-          zeroUploads: false,
-          ms: 0,
+          zeroUploads: lastErr.zeroUploads ?? false,
+          ms: lastErr.ms ?? 0,
           ok: false,
         });
-        console.error(`[smoke:${label}] FAIL ${slug}: ${lastErr.message}`);
+        console.error(`[smoke:${label}] FAIL ${slug}: ${lastErr.message}${failureDetails}`);
         if (process.env.GITHUB_ACTIONS) {
           console.error(`::error title=Smoke ${label}/${slug}::${lastErr.message.replace(/\r?\n/g, ' ')}`);
         }

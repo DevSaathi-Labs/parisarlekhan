@@ -17,6 +17,7 @@ export const metadata = {
     title: PAGE_SEO.home.title,
     description: PAGE_SEO.home.description,
     path: PAGE_SEO.home.path,
+    ogImage: '/og-image.jpg',
   }),
   title: PAGE_SEO.home.title,
 };
