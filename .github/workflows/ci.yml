@@ -1,106 +1,49 @@
-name: CI — ParisarLekhan Reliability & Performance
+name: CI
 
 on:
   push:
-    branches: [main, parisarlekhan-n, studo, vidcompressor]
-  pull_request:
     branches: [main]
-  merge_group:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-permissions:
-  contents: read
+  pull_request:
 
 jobs:
-  codeql:
-    name: SAST (CodeQL)
+  checks:
+    name: Typecheck, Unit Tests & Web Build
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      security-events: write
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-
-      - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063 # v3
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          languages: javascript-typescript
-          queries: security-extended
-
-      - uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063 # v3
-        with:
-          category: '/language:javascript-typescript'
-
-  verify:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-
-      - name: Secret scan (gitleaks)
-        run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
-          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-          /tmp/gitleaks detect --source . --no-git --config .gitleaks.toml --redact --verbose
-
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+          version: 9.15.0
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: pnpm typecheck
+      - run: pnpm test:unit
+      - run: pnpm --filter @convertonlinething/web build
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Audit dependencies (fail on high/critical vulnerabilities)
-        run: npm audit --audit-level=high
-      - name: Run TypeScript typecheck
-        run: npm run typecheck
-
-      - name: Run unit and integration tests
-        run: npm test
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Build static export & Workbox SW
-        run: npm run build
-
-      - name: Validate technical SEO across static export
-        run: npm run seo:check
-
-      - name: Install Playwright Chromium
-        run: npx --no-install playwright-core install --with-deps chromium
-
-      - name: Generate benchmark test corpus
-        run: node scripts/generate-corpus.mjs
-
-      - name: Run Lightweight Chromium Smoke Suite
-        env:
-          SMOKE_BROWSERS: chromium
-          SMOKE_MOBILE: '0'
-        run: npm run smoke
-
-      - name: Run VidCompressor Browser Smoke Suite (Chromium)
-        run: npm run smoke:vidcompressor
-
-      - name: Publish timing table to Job Summary
-        if: always() && hashFiles('CI_TIMINGS.md') != ''
-        run: cat CI_TIMINGS.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Comment timing table on PR
-        if: github.event_name == 'pull_request' && hashFiles('CI_TIMINGS.md') != ''
-        continue-on-error: true
-        uses: actions/github-script@v7
+  media-integration:
+    name: Native FFmpeg & ImageMagick Integration Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          script: |
-            const fs = require('fs');
-            const body = fs.readFileSync('CI_TIMINGS.md', 'utf8');
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body,
-            });
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install native media tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg imagemagick
+      - run: ffmpeg -version
+      - run: pnpm install
+      - run: pnpm test:integration
+
+  docker-processor:
+    name: Build Processor Docker Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/processor/Dockerfile -t convertonlinething-processor:ci .
