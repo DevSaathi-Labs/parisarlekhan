@@ -1,0 +1,28 @@
+services:
+  processor:
+    build:
+      context: ..
+      dockerfile: apps/processor/Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - PROCESSOR_PORT=4000
+      - NODE_ENV=production
+      - PROCESSOR_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+      - MAX_JOB_SIZE_BYTES=209715200
+      - MAX_CONCURRENT_JOBS=2
+      - JOB_OUTPUT_TTL_SECONDS=3600
+      - TEMP_DIR=/tmp/convertonlinething
+      - FFMPEG_PATH=ffmpeg
+      - FFPROBE_PATH=ffprobe
+      - MAGICK_PATH=magick
+    volumes:
+      - convertonlinething_tmp:/tmp/convertonlinething
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  convertonlinething_tmp:
