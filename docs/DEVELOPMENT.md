@@ -29,3 +29,8 @@ pnpm test:unit
 pnpm test:integration
 pnpm test:e2e
 ```
+
+## Deploying the web app to Vercel
+- Set the Vercel project's **Root Directory** to `apps/web` so Vercel detects the Next.js dependency declared by the web app.
+- Keep the framework setting on **Next.js** (or let Vercel detect it) and use the default build command, `pnpm build`.
+- Set `NEXT_PUBLIC_PROCESSOR_URL` to the public URL of the separately deployed processor service.
