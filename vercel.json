@@ -4,11 +4,11 @@
   "rewrites": [
     {
       "source": "/convertonlinething",
-      "destination": "https://parisarlekhan-git-convertonlinething-ssinghcs23-4555s-projects.vercel.app/convertonlinething"
+      "destination": "https://convertonlinething.vercel.app/convertonlinething"
     },
     {
       "source": "/convertonlinething/:path*",
-      "destination": "https://parisarlekhan-git-convertonlinething-ssinghcs23-4555s-projects.vercel.app/convertonlinething/:path*"
+      "destination": "https://convertonlinething.vercel.app/convertonlinething/:path*"
     }
   ],
   "headers": [
