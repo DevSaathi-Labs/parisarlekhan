@@ -6,6 +6,7 @@ import type {
   ImagePosition,
   VideoPresetId,
 } from "@convertonlinething/shared";
+import { sanitizeMediaUrl } from "@/lib/safe-url";
 
 interface LivePreviewProps {
   mode: ConversionMode;
@@ -90,9 +91,9 @@ export function LivePreview({
         }`}
         style={{ backgroundColor }}
       >
-        {imageUrl ? (
+        {sanitizeMediaUrl(imageUrl) ? (
           <img
-            src={imageUrl}
+            src={sanitizeMediaUrl(imageUrl)}
             alt="Live layout preview"
             className="max-h-full max-w-full object-contain transition-transform duration-300"
             style={{ transform, transformOrigin, filter }}
@@ -104,8 +105,8 @@ export function LivePreview({
         )}
       </div>
 
-      {audioUrl && (
-        <audio controls src={audioUrl} className="w-full h-9" preload="metadata" />
+      {sanitizeMediaUrl(audioUrl) && (
+        <audio controls src={sanitizeMediaUrl(audioUrl)} className="w-full h-9" preload="metadata" />
       )}
 
       <p className="text-[11px] text-[var(--text-secondary)]">

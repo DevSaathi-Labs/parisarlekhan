@@ -55,10 +55,24 @@ export function parseFfmpegProgressLine(
 }
 
 export function redactTempPaths(message: string): string {
-  return message
-    .replace(/[a-zA-Z]:\\[^\s'"]*convertonlinething[^\s'"]*/gi, "[temp-path]")
-    .replace(/\/[^\s'"]*convertonlinething\/jobs\/[^\s'"]*/gi, "[temp-path]")
-    .replace(/\/tmp\/[^\s'"]+/gi, "[temp-path]");
+  if (!message) return message;
+  // Split on whitespace/quotes in linear time to avoid polynomial regex backtracking
+  return message.replace(/[^\s'"]+/g, (token) => {
+    const lower = token.toLowerCase();
+    const isWindowsTemp =
+      token.length >= 3 &&
+      /[a-z]/i.test(token[0] ?? "") &&
+      token[1] === ":" &&
+      token[2] === "\\" &&
+      lower.includes("convertonlinething");
+    const isUnixJobsTemp =
+      token.includes("/") && lower.includes("convertonlinething/jobs/");
+    const isUnixTmp = token.startsWith("/tmp/") && token.length > 5;
+    if (isWindowsTemp || isUnixJobsTemp || isUnixTmp) {
+      return "[temp-path]";
+    }
+    return token;
+  });
 }
 
 export function runBinary(

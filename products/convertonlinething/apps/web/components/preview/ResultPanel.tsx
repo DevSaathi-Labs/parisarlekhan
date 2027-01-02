@@ -3,6 +3,7 @@
 import { CheckCircle2, Download, RotateCcw, Trash2 } from "lucide-react";
 import { formatBytes, formatDuration, type JobPublicRecord } from "@convertonlinething/shared";
 import { getJobDownloadUrl } from "@/lib/api-client";
+import { sanitizeMediaUrl } from "@/lib/safe-url";
 
 interface ResultPanelProps {
   job: JobPublicRecord;
@@ -89,9 +90,9 @@ export function ResultPanel({
         />
       ) : (
         <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-4">
-          {coverPreviewUrl && (
+          {sanitizeMediaUrl(coverPreviewUrl) && (
             <img
-              src={coverPreviewUrl}
+              src={sanitizeMediaUrl(coverPreviewUrl)}
               alt="Embedded album cover artwork"
               className="h-20 w-20 rounded-lg object-cover border border-[var(--border-color)] shrink-0"
             />

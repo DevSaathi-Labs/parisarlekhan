@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sanitizeMediaUrl } from "@/lib/safe-url";
 import {
   ArrowDown,
   ArrowUp,
@@ -107,7 +108,13 @@ export function AddTransitionWorkbench() {
         URL.revokeObjectURL(url);
         resolve(undefined);
       };
-      audio.src = url;
+      const safeUrl = sanitizeMediaUrl(url);
+      if (!safeUrl) {
+        URL.revokeObjectURL(url);
+        resolve(undefined);
+        return;
+      }
+      audio.src = safeUrl;
     });
 
   const handleAddFiles = async (fileList: FileList | File[]) => {

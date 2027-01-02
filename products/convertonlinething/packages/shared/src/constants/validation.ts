@@ -95,11 +95,13 @@ export function validateCombinedSize(
 }
 
 export function sanitizeFilename(name: string, fallback: string = "output"): string {
-  const base = name.replace(/^.*[\\/]/, "");
-  const cleaned = base
+  const slashIdx = Math.max(name.lastIndexOf("/"), name.lastIndexOf("\\"));
+  const base = slashIdx >= 0 ? name.slice(slashIdx + 1) : name;
+  let cleaned = base
     .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
     .replace(/\.{2,}/g, ".");
+  while (cleaned.startsWith("-")) cleaned = cleaned.slice(1);
+  while (cleaned.endsWith("-")) cleaned = cleaned.slice(0, -1);
   return cleaned.length > 0 ? cleaned.slice(0, 120) : fallback;
 }
 

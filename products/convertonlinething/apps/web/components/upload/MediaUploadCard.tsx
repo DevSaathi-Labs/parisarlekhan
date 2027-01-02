@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ImageIcon, Music, RefreshCw, Trash2, UploadCloud } from "lucide-react";
 import { formatBytes } from "@convertonlinething/shared";
+import { sanitizeMediaUrl } from "@/lib/safe-url";
 
 interface MediaUploadCardProps {
   kind: "audio" | "image";
@@ -119,9 +120,9 @@ export function MediaUploadCard({
       ) : (
         <div className="space-y-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] p-3.5">
           <div className="flex items-start gap-3">
-            {kind === "image" && previewUrl && (
+            {kind === "image" && sanitizeMediaUrl(previewUrl) && (
               <img
-                src={previewUrl}
+                src={sanitizeMediaUrl(previewUrl)}
                 alt="Selected cover preview"
                 className="h-14 w-14 shrink-0 rounded-lg object-cover border border-[var(--border-color)]"
               />
@@ -139,8 +140,8 @@ export function MediaUploadCard({
             </div>
           </div>
 
-          {kind === "audio" && previewUrl && (
-            <audio controls src={previewUrl} className="w-full h-9" preload="metadata" />
+          {kind === "audio" && sanitizeMediaUrl(previewUrl) && (
+            <audio controls src={sanitizeMediaUrl(previewUrl)} className="w-full h-9" preload="metadata" />
           )}
         </div>
       )}
