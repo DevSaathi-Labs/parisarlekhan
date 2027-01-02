@@ -6,8 +6,7 @@ import {
   Download,
   Film,
   RefreshCw,
-  RotateCcw,
-  ShieldAlert,
+  RotateCcw, 
   Trash2,
   UploadCloud,
   X,
@@ -589,17 +588,6 @@ export function GifToVideoWorkbench() {
             Convert GIF to MP4
           </Button>
         )}
-
-        <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)]">
-          <ShieldAlert
-            className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--brand-terracotta)]"
-            aria-hidden="true"
-          />
-          <span>
-            Encoded with native FFmpeg (H.264, yuv420p, fast-start, no audio). Uploads are deleted
-            immediately after processing and outputs expire after 60 minutes.
-          </span>
-        </div>
       </div>
     </div>
   );

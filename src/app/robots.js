@@ -28,6 +28,9 @@ export default function robots() {
         disallow: commonDisallow,
       })),
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: [
+      `${SITE_URL}/sitemap.xml`,
+      `${SITE_URL}/convertonlinething/sitemap.xml`,
+    ],
   };
 }

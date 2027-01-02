@@ -1,25 +1,21 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ImageToVideoWorkbench } from "@/components/converter/ImageToVideoWorkbench";
+import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
+import { buildCanonicalUrl } from "@/lib/seo";
 
 export const metadata = {
   title: "Image to video",
   description:
     "Turn a standalone image into a short H.264 MP4 video clip with aspect ratio presets, fit/fill modes, background color, and FFmpeg zoom/pan motion presets.",
+  alternates: { canonical: buildCanonicalUrl("/tools/image-to-video") },
+  robots: { index: false, follow: true },
 };
 
 export default function ImageToVideoPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <Link
-          href="/tools"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--brand-primary)] mb-3"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to all tools
-        </Link>
+        <ToolBreadcrumbs current="Image to video" path="/tools/image-to-video" />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Image to video

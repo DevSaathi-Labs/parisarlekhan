@@ -48,9 +48,6 @@ export function MetadataEditor({ value, onChange, disabled = false }: MetadataEd
           </label>
         ))}
       </div>
-      <p className="text-xs text-[var(--text-secondary)]">
-        Changes apply only to the generated output file. Cover artwork is written to ID3v2.3 (APIC front cover); legacy ID3v1 stores text tags only.
-      </p>
     </div>
   );
 }

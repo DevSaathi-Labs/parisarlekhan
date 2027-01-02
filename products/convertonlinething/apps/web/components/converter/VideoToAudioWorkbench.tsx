@@ -6,8 +6,7 @@ import {
   Download,
   Film,
   RefreshCw,
-  RotateCcw,
-  ShieldAlert,
+  RotateCcw, 
   Trash2,
   UploadCloud,
   X,
@@ -230,7 +229,7 @@ export function VideoToAudioWorkbench() {
         if (terminalRef.current) return;
         try {
           const latest = await getJobStatus(created.id);
-          setJob(latest);
+          setJob({ ...latest, downloadToken: downloadTokenRef.current });
           setStage(latest.progress.stage);
           setPercent(latest.progress.percent);
           setMessage(latest.progress.message);
@@ -663,16 +662,6 @@ export function VideoToAudioWorkbench() {
             Extract to {formatMeta.label}
           </Button>
         )}
-
-        <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-          <ShieldAlert
-            className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--brand-terracotta)]"
-            aria-hidden="true"
-          />
-          <span>
-            Videos are uploaded to the processing service for native FFmpeg audio extraction. Inputs are deleted immediately after processing and outputs expire after 60 minutes.
-          </span>
-        </div>
       </div>
     </div>
   );

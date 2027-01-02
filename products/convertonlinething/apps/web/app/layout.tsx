@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import { BRAND } from "@convertonlinething/shared";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { DEFAULT_OG_IMAGE, PRODUCT_URL, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({
@@ -19,6 +20,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: BRAND.metadata.defaultTitle,
     template: BRAND.metadata.titleTemplate,
@@ -27,13 +29,35 @@ export const metadata: Metadata = {
   openGraph: {
     title: BRAND.metadata.defaultTitle,
     description: BRAND.metadata.description,
+    url: PRODUCT_URL,
     siteName: BRAND.metadata.siteName,
     type: "website",
+    locale: "en_US",
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: `${BRAND.name} — Free online audio, video, and image converter`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: BRAND.metadata.defaultTitle,
     description: BRAND.metadata.description,
+    images: [DEFAULT_OG_IMAGE],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 

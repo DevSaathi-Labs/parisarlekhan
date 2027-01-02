@@ -29,43 +29,43 @@ export function ResultPanel({
       className="rounded-2xl border border-[var(--brand-primary)]/40 bg-[var(--bg-surface)] p-6 space-y-5 shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--brand-primary)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#FA500F]/30 bg-[#FA500F]/12 text-[#FA500F] dark:text-[#FF9A73]">
             <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div>
-            <h2 className="text-lg font-bold text-[var(--text-primary)]">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Your {output.format.toUpperCase()} is ready
             </h2>
-            <p className="text-xs text-[var(--text-secondary)]">{output.filename}</p>
+            <p className="truncate text-xs text-[var(--text-secondary)]">{output.filename}</p>
           </div>
         </div>
 
         <button
           type="button"
           onClick={onDeleteNow}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--status-error-text)] hover:border-[var(--status-error-border)] hover:bg-[var(--status-error-bg)] transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-color)] px-3.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--status-error-border)] hover:bg-[var(--status-error-bg)] hover:text-[var(--status-error-text)]"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Delete file now
+          Delete file
         </button>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] p-3">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/70 p-3">
           <div className="text-[var(--text-secondary)]">Format</div>
           <div className="mt-0.5 font-semibold text-[var(--text-primary)] uppercase">
             {output.format}
           </div>
         </div>
-        <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] p-3">
+        <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/70 p-3">
           <div className="text-[var(--text-secondary)]">Size</div>
           <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
             {formatBytes(output.sizeBytes)}
           </div>
         </div>
         {output.durationSeconds !== undefined && (
-          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] p-3">
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/70 p-3">
             <div className="text-[var(--text-secondary)]">Duration</div>
             <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
               {formatDuration(output.durationSeconds)}
@@ -73,7 +73,7 @@ export function ResultPanel({
           </div>
         )}
         {output.width && output.height && (
-          <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-page)] p-3">
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)]/70 p-3">
             <div className="text-[var(--text-secondary)]">Resolution</div>
             <div className="mt-0.5 font-semibold text-[var(--text-primary)]">
               {output.width} × {output.height}
@@ -105,7 +105,7 @@ export function ResultPanel({
         <a
           href={downloadUrl}
           download={output.filename}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-3 text-sm font-semibold text-white hover:bg-[var(--brand-hover)] active:bg-[var(--brand-active)] transition-colors"
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--btn-orange-border)] bg-[var(--btn-orange-bg)] px-6 text-sm font-semibold text-[var(--btn-orange-text)] transition-colors hover:bg-[var(--btn-orange-hover)] active:translate-y-[1px]"
         >
           <Download className="h-4 w-4" aria-hidden="true" />
           Download {output.format.toUpperCase()}
@@ -113,7 +113,7 @@ export function ResultPanel({
         <button
           type="button"
           onClick={onConvertAnother}
-          className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors"
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Convert another

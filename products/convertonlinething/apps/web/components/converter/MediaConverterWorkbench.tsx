@@ -214,7 +214,7 @@ export function MediaConverterWorkbench({ kind }: MediaConverterWorkbenchProps) 
         if (terminalRef.current) return;
         try {
           const latest = await getJobStatus(created.id);
-          setJob(latest);
+          setJob({ ...latest, downloadToken: downloadTokenRef.current });
           setStage(latest.progress.stage);
           setPercent(latest.progress.percent);
           setMessage(latest.progress.message);

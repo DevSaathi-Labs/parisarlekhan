@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Film, Music, ShieldAlert, X } from "lucide-react";
+import { Film, Music,  X } from "lucide-react";
 import {
   FIXED_DURATION_SECONDS,
   formatDuration,
@@ -290,26 +290,26 @@ export function AddImageToMp3Workbench() {
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7 space-y-6">
           {/* Output mode selector */}
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 space-y-4">
+          <div className="rounded-2xl border border-[var(--border-color)] bg-white/90 p-5 space-y-4 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.025]">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">Output mode</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 disabled={jobState.isWorking}
                 onClick={() => setMode("embed-cover")}
-                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
                   mode === "embed-cover"
-                    ? "border-[var(--brand-primary)] bg-[var(--bg-subtle)]"
-                    : "border-[var(--border-color)] bg-[var(--bg-page)] hover:border-[var(--brand-primary)]/50"
+                    ? "border-[#FA500F] bg-[#FA500F]/[0.08]"
+                    : "border-[var(--border-color)] bg-[var(--bg-page)]/60 hover:border-[#FA500F]/50"
                 }`}
               >
-                <Music className="h-5 w-5 text-[var(--brand-primary)] shrink-0 mt-0.5" />
+                <Music className={`h-5 w-5 shrink-0 mt-0.5 ${mode === "embed-cover" ? "text-[#FA500F]" : "text-[var(--text-secondary)]"}`} />
                 <div>
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
                     Add cover art to MP3
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] mt-0.5">
-                    ID3v2.3 APIC artwork &amp; audio stream copy
+                    Keep original audio quality
                   </div>
                 </div>
               </button>
@@ -318,19 +318,19 @@ export function AddImageToMp3Workbench() {
                 type="button"
                 disabled={jobState.isWorking}
                 onClick={() => setMode("music-video")}
-                className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${
                   mode === "music-video"
-                    ? "border-[var(--brand-primary)] bg-[var(--bg-subtle)]"
-                    : "border-[var(--border-color)] bg-[var(--bg-page)] hover:border-[var(--brand-primary)]/50"
+                    ? "border-[#FA500F] bg-[#FA500F]/[0.08]"
+                    : "border-[var(--border-color)] bg-[var(--bg-page)]/60 hover:border-[#FA500F]/50"
                 }`}
               >
-                <Film className="h-5 w-5 text-[var(--brand-primary)] shrink-0 mt-0.5" />
+                <Film className={`h-5 w-5 shrink-0 mt-0.5 ${mode === "music-video" ? "text-[#FA500F]" : "text-[var(--text-secondary)]"}`} />
                 <div>
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
                     Create MP4 music video
                   </div>
                   <div className="text-xs text-[var(--text-secondary)] mt-0.5">
-                    H.264/AAC video with effects &amp; presets
+                    Ready for YouTube, Reels &amp; Shorts
                   </div>
                 </div>
               </button>
@@ -450,7 +450,7 @@ export function AddImageToMp3Workbench() {
           {/* Metadata editor (progressive disclosure) */}
           <CollapsibleSection
             title="MP3 tag editor"
-            description="Optional ID3v2.3 / ID3v1 metadata applied to the output file"
+            description="Optional title, artist, album, and track tags"
             defaultOpen={mode === "embed-cover"}
           >
             <MetadataEditor
@@ -535,13 +535,6 @@ export function AddImageToMp3Workbench() {
                 {mode === "embed-cover" ? "Convert & Embed Cover Art" : "Convert to MP4 Video"}
               </Button>
             )}
-
-            <div className="flex items-start gap-2 text-[11px] text-[var(--text-secondary)] leading-relaxed">
-              <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[var(--brand-terracotta)]" aria-hidden="true" />
-              <span>
-                Files are uploaded to the processing service for native FFmpeg/ImageMagick conversion. Inputs are deleted immediately after processing and outputs expire after 60 minutes.
-              </span>
-            </div>
           </div>
         </div>
       </div>

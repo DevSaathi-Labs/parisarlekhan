@@ -17,9 +17,9 @@ export function ProgressBar({ percent, label, sublabel }: ProgressBarProps) {
           </span>
         </div>
       )}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-page)]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-page)]">
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#0042FF] via-[#DE7356] to-[#FA500F] transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-[#FA500F] transition-all duration-300 ease-out"
           style={{ width: `${clamped}%` }}
         />
       </div>

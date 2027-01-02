@@ -173,7 +173,7 @@ export function useConversionJob(): UseConversionJobState {
             try {
               const latest = await getJobStatus(jobId);
               if (terminalRef.current) return;
-              setJob(latest);
+              setJob({ ...latest, downloadToken: downloadTokenRef.current });
               setStage(latest.progress.stage);
               setPercent((prev) => Math.max(prev, latest.progress.percent));
               setMessage(latest.progress.message);

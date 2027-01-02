@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Film, ImageIcon, Music } from "lucide-react";
+import { BRAND } from "@convertonlinething/shared";
 import { CATEGORY_META, type ToolCategory } from "@convertonlinething/tool-catalog";
+import { PRODUCT_URL, buildWebApplicationJsonLd, serializeJsonLd } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: PRODUCT_URL,
+  },
+};
 
 const CATEGORIES: Array<{
   key: ToolCategory;
@@ -40,8 +49,17 @@ const CATEGORIES: Array<{
 ];
 
 export default function HomePage() {
+  const jsonLd = buildWebApplicationJsonLd({
+    name: BRAND.name,
+    description: BRAND.metadata.description,
+  });
+
   return (
     <div className="relative flex min-h-[calc(100dvh-60px)] w-full flex-col justify-center overflow-x-clip px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       {/* Subtle Cobalt Blue atmospheric glow matching DevSaathi Labs */}
       <div
         aria-hidden="true"

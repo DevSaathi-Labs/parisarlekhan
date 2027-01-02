@@ -1,9 +1,10 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { VIDEO_EDIT_OPERATIONS, type VideoEditOperation } from "@convertonlinething/shared";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { VideoEditWorkbench } from "@/components/converter/VideoEditWorkbench";
+import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
+import { buildCanonicalUrl } from "@/lib/seo";
 
 const VIDEO_TOOL_META: Record<VideoEditOperation, { title: string; description: string }> = {
   "add-audio": { title: "Add audio", description: "Mix or replace the audio track of a video." },
@@ -31,6 +32,27 @@ export function generateStaticParams() {
   return VIDEO_EDIT_OPERATIONS.map((operation) => ({ operation }));
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ operation: string }>;
+}): Promise<Metadata> {
+  const { operation } = await params;
+  if (!(operation in VIDEO_TOOL_META)) return {};
+  const meta = VIDEO_TOOL_META[operation as VideoEditOperation];
+  return {
+    title: meta.title,
+    description: meta.description,
+    alternates: {
+      canonical: buildCanonicalUrl(`/tools/video/${operation}`),
+    },
+    robots: {
+      index: false,
+      follow: true,
+    },
+  };
+}
+
 export default async function VideoEditToolPage({
   params,
 }: {
@@ -44,13 +66,7 @@ export default async function VideoEditToolPage({
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <Link
-          href="/tools?category=video"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[#0042FF] mb-3"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Video tools
-        </Link>
+        <ToolBreadcrumbs current={meta.title} path={`/tools/video/${op}`} />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             {meta.title}

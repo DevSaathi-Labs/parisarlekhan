@@ -109,11 +109,11 @@ export function LivePreview({
         <audio controls src={sanitizeMediaUrl(audioUrl)} className="w-full h-9" preload="metadata" />
       )}
 
-      <p className="text-[11px] text-[var(--text-secondary)]">
-        {isAdvancedEffect
-          ? "Preview is approximate. Full animated blur and pixelation transitions are rendered accurately by native FFmpeg."
-          : "Live preview runs in your browser; final output is rendered authoritatively by native FFmpeg and ImageMagick."}
-      </p>
+      {isAdvancedEffect && (
+        <p className="text-[11.5px] text-[var(--text-secondary)]">
+          Preview is approximate — final animated effects apply on export.
+        </p>
+      )}
     </div>
   );
 }

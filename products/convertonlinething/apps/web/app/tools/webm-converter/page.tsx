@@ -1,21 +1,20 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { VideoFormatConverterWorkbench } from "@/components/converter/VideoFormatConverterWorkbench";
+import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
+import { buildCanonicalUrl } from "@/lib/seo";
 
 export const metadata = {
   title: "WEBM Converter",
   description: "Convert supported videos to and from WebM (VP9/Opus) open web format.",
+  alternates: { canonical: buildCanonicalUrl("/tools/webm-converter") },
+  robots: { index: false, follow: true },
 };
 
 export default function WebmConverterPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div>
-        <Link href="/tools?category=video" className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[#0042FF] mb-3">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Back to Video tools
-        </Link>
+        <ToolBreadcrumbs current="WEBM Converter" path="/tools/webm-converter" />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">WEBM Converter</h1>
           <StatusBadge status="under-development" />
