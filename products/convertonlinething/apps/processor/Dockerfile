@@ -12,6 +12,7 @@ RUN apk add --no-cache \
   fontconfig \
   ttf-dejavu \
   wget \
+  && fc-cache -f \
   && npm install -g pnpm@9.15.0 \
   && mkdir -p /tmp/convertonlinething/jobs \
   && chown -R node:node /tmp/convertonlinething

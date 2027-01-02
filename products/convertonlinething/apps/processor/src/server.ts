@@ -2,6 +2,10 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
+import {
+  HttpSegmentationProvider,
+  registerSegmentationProvider,
+} from "@convertonlinething/media-engine";
 import { loadConfig } from "./config/env";
 import { LocalStorageAdapter } from "./services/storage";
 import { ProgressService } from "./services/progress";
@@ -15,6 +19,14 @@ import { registerJobRoutes } from "./routes/jobs";
 
 async function start() {
   const config = loadConfig();
+  if (config.segmentationServiceUrl) {
+    registerSegmentationProvider(
+      new HttpSegmentationProvider({
+        baseUrl: config.segmentationServiceUrl,
+        token: config.segmentationServiceToken,
+      }),
+    );
+  }
   const app = Fastify({
     logger: {
       level: config.logLevel,

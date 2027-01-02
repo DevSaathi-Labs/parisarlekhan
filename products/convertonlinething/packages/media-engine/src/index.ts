@@ -144,6 +144,11 @@ export {
 } from "./segmentation/provider";
 
 export {
+  HttpSegmentationProvider,
+  type HttpSegmentationProviderOptions,
+} from "./segmentation/http-provider";
+
+export {
   buildChangeBackgroundArgs,
   changeBackground,
   type ChangeBackgroundResult,

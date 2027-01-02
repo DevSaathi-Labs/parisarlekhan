@@ -116,7 +116,7 @@ export function buildWatermarkArgs(input: {
       "-gravity",
       gravity,
       "-font",
-      input.options.font,
+      input.options.font === "sans-serif" ? "DejaVu-Sans" : input.options.font,
       "-pointsize",
       String(pointSize),
       "-fill",

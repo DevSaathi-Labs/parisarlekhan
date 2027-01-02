@@ -29,15 +29,22 @@ const VIDEO_TOOL_META: Record<VideoEditOperation, { title: string; description: 
 };
 
 const LIVE_VIDEO_OPS = new Set<VideoEditOperation>([
+  "add-audio",
+  "add-image",
+  "add-text",
+  "add-transition",
+  "add-watermark",
   "blur-video",
   "brighten-video",
   "change-speed",
   "compress-video",
   "cut-video",
+  "merge-video",
   "resize-video",
   "rotate-video",
   "stabilize-video",
   "increase-volume",
+  "split-screen",
   "sync-av",
   "repair-mp4",
 ]);

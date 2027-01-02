@@ -44,7 +44,7 @@ describe("Watermark image unit tests", () => {
     });
     expect(textArgs).toContain("SouthEast");
     expect(textArgs).toContain("-font");
-    expect(textArgs).toContain("sans-serif");
+    expect(textArgs).toContain("DejaVu-Sans");
     expect(textArgs).toContain("-annotate");
 
     const logoArgs = buildWatermarkArgs({

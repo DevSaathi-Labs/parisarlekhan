@@ -183,7 +183,7 @@ export function buildVideoEditArgs(input: {
     }
 
     case "add-background": {
-      const dims = options.aspectRatio === "9:16" ? { w: 1080, h: 1920 } : options.aspectRatio === "1:1" ? { w: 1080, h: 1080 } : { w: 1920, h: 1080 };
+      const dims = options.aspectRatio === "9:16" ? { w: 720, h: 1280 } : options.aspectRatio === "1:1" ? { w: 720, h: 720 } : { w: 1280, h: 720 };
       const bg = options.backgroundColor.replace("#", "0x");
       const vf = `scale=${dims.w}:${dims.h}:force_original_aspect_ratio=decrease,pad=${dims.w}:${dims.h}:(ow-iw)/2:(oh-ih)/2:color=${bg}`;
       return [...args, "-i", primary, "-vf", vf, ...commonMp4, ...(hasAudio ? ["-c:a", "copy"] : ["-an"]), input.outputPath];

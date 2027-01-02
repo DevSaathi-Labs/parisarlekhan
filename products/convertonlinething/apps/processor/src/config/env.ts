@@ -24,6 +24,8 @@ const envSchema = z.object({
   FFMPEG_PATH: z.string().min(1).default("ffmpeg"),
   FFPROBE_PATH: z.string().min(1).default("ffprobe"),
   MAGICK_PATH: z.string().min(1).default("magick"),
+  SEGMENTATION_SERVICE_URL: z.string().url().optional(),
+  SEGMENTATION_SERVICE_TOKEN: z.string().optional(),
 });
 
 export type ProcessorConfig = ReturnType<typeof loadConfig>;
@@ -53,5 +55,7 @@ export function loadConfig() {
     ffmpegPath: parsed.FFMPEG_PATH,
     ffprobePath: parsed.FFPROBE_PATH,
     magickPath: parsed.MAGICK_PATH,
+    segmentationServiceUrl: parsed.SEGMENTATION_SERVICE_URL,
+    segmentationServiceToken: parsed.SEGMENTATION_SERVICE_TOKEN,
   };
 }
