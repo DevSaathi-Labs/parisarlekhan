@@ -170,7 +170,7 @@ describe('DevSaathi Labs Parent Company Homepage & Strict Product Separation', (
   });
 
   it('defines COMPANY_PRODUCTS centrally in src/config/products.js and renders reusable ProductCard', () => {
-    expect(COMPANY_PRODUCTS).toHaveLength(3);
+    expect(COMPANY_PRODUCTS).toHaveLength(5);
     const [parisar, studo, vidcompressor] = COMPANY_PRODUCTS;
     expect(parisar.id).toBe('parisarlekhan');
     expect(parisar.number).toBe('01');
