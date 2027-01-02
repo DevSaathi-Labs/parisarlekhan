@@ -3,6 +3,13 @@
 import { useState, useEffect } from 'react';
 import { HalftoneWordmarkFooter } from '@/components/ui/halftone-wordmark-footer.jsx';
 
+const CONVERTONLINETHING_URL =
+  typeof process !== 'undefined' &&
+  typeof process.env.NEXT_PUBLIC_CONVERTONLINETHING_URL === 'string' &&
+  /^https:\/\//i.test(process.env.NEXT_PUBLIC_CONVERTONLINETHING_URL.trim())
+    ? process.env.NEXT_PUBLIC_CONVERTONLINETHING_URL.trim()
+    : null;
+
 export const FOOTER_COLUMNS = [
   {
     title: 'Products',
@@ -11,6 +18,10 @@ export const FOOTER_COLUMNS = [
       { label: 'ParisarLekhan', href: '/tools' },
       { label: 'Studo', href: '/offers' },
       { label: 'VidCompressor', href: '/vidcompressor' },
+      { label: 'Audio Enhancer', href: '/audio-enhancer' },
+      ...(CONVERTONLINETHING_URL
+        ? [{ label: 'convertonlinething', href: CONVERTONLINETHING_URL }]
+        : [{ label: 'convertonlinething', href: '/#products' }]),
     ],
   },
   {
@@ -61,7 +72,7 @@ function readDocumentTheme() {
 
 /**
  * Renders the unified DevSaathi Labs halftone wordmark footer across the
- * company website and all three products (ParisarLekhan, Studo, VidCompressor),
+ * company website and all four products (ParisarLekhan, Studo, VidCompressor, Audio Enhancer),
  * synced live with the active color theme.
  */
 export function SiteFooter() {

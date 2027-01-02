@@ -28,6 +28,10 @@ const studoExternalUrl = resolveVerifiedExternalUrl(
 );
 const studoDestinationUrl = studoExternalUrl || '/offers/all';
 
+const convertOnlineThingExternalUrl = resolveVerifiedExternalUrl(
+  process.env.NEXT_PUBLIC_CONVERTONLINETHING_URL,
+);
+
 export const COMPANY_PRODUCTS = Object.freeze([
   {
     id: 'parisarlekhan',
@@ -73,5 +77,40 @@ export const COMPANY_PRODUCTS = Object.freeze([
     status: 'live',
     buttonLabel: 'Try VidCompressor',
     ctaLabel: 'Try VidCompressor',
+  },
+  {
+    id: 'audio-enhancer',
+    number: '04',
+    name: 'Audio Enhancer',
+    category: 'Audio Enhancement',
+    shortDescription:
+      'Improve voice recordings with audio noise reduction and speech enhancement.',
+    description:
+      'Improve voice recordings with audio noise reduction and speech enhancement.',
+    providerNote:
+      'In development — uses a dedicated private backend (DeepFilterNet3); not yet live.',
+    websiteUrl: '/audio-enhancer',
+    url: '/audio-enhancer',
+    status: 'in_development',
+    buttonLabel: 'Open Audio Enhancer',
+    ctaLabel: 'Open Audio Enhancer',
+  },
+  {
+    id: 'convertonlinething',
+    number: '05',
+    name: 'convertonlinething',
+    category: 'Media Conversion & Editing',
+    shortDescription:
+      'Convert and transform audio, video and images with practical tools designed for everyday creators.',
+    description:
+      'Create music videos, extract audio, convert formats and customize your media through simple workflows.',
+    providerNote: convertOnlineThingExternalUrl
+      ? undefined
+      : 'Deployment pending — set NEXT_PUBLIC_CONVERTONLINETHING_URL to activate the live link.',
+    websiteUrl: convertOnlineThingExternalUrl,
+    url: convertOnlineThingExternalUrl,
+    status: convertOnlineThingExternalUrl ? 'live' : 'in_development',
+    buttonLabel: 'Explore convertonlinething',
+    ctaLabel: 'Explore convertonlinething',
   },
 ]);
