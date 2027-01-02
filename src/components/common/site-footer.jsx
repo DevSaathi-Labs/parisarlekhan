@@ -19,9 +19,7 @@ export const FOOTER_COLUMNS = [
       { label: 'Studo', href: '/offers' },
       { label: 'VidCompressor', href: '/vidcompressor' },
       { label: 'Audio Enhancer', href: '/audio-enhancer' },
-      ...(CONVERTONLINETHING_URL
-        ? [{ label: 'convertonlinething', href: CONVERTONLINETHING_URL }]
-        : [{ label: 'convertonlinething', href: '/#products' }]),
+      { label: 'convertonlinething', href: CONVERTONLINETHING_URL || '/convertonlinething' },
     ],
   },
   {

@@ -31,6 +31,8 @@ const studoDestinationUrl = studoExternalUrl || '/offers/all';
 const convertOnlineThingExternalUrl = resolveVerifiedExternalUrl(
   process.env.NEXT_PUBLIC_CONVERTONLINETHING_URL,
 );
+const convertOnlineThingDestinationUrl =
+  convertOnlineThingExternalUrl || '/convertonlinething';
 
 export const COMPANY_PRODUCTS = Object.freeze([
   {
@@ -104,12 +106,9 @@ export const COMPANY_PRODUCTS = Object.freeze([
       'Convert and transform audio, video and images with practical tools designed for everyday creators.',
     description:
       'Create music videos, extract audio, convert formats and customize your media through simple workflows.',
-    providerNote: convertOnlineThingExternalUrl
-      ? undefined
-      : 'Deployment pending — set NEXT_PUBLIC_CONVERTONLINETHING_URL to activate the live link.',
-    websiteUrl: convertOnlineThingExternalUrl,
-    url: convertOnlineThingExternalUrl,
-    status: convertOnlineThingExternalUrl ? 'live' : 'in_development',
+    websiteUrl: convertOnlineThingDestinationUrl,
+    url: convertOnlineThingDestinationUrl,
+    status: 'live',
     buttonLabel: 'Explore convertonlinething',
     ctaLabel: 'Explore convertonlinething',
   },
