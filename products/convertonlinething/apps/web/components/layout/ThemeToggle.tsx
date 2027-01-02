@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 const STORAGE_KEY = "convertonlinething-theme";
+const THEME_EVENT = "convertonlinething-theme-change";
 type ResolvedTheme = "light" | "dark";
 
 function applyTheme(next: ResolvedTheme) {
@@ -47,8 +48,20 @@ export function ThemeToggle() {
       applyTheme(next);
       setTheme(next);
     };
+    const onThemeChange = (event: Event) => {
+      const detail = (event as CustomEvent<ResolvedTheme>).detail;
+      if (detail === "light" || detail === "dark") {
+        setTheme(detail);
+      } else {
+        setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+      }
+    };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener(THEME_EVENT, onThemeChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(THEME_EVENT, onThemeChange);
+    };
   }, []);
 
   const toggle = () => {
@@ -56,6 +69,7 @@ export function ThemeToggle() {
     const next: ResolvedTheme = currentlyDark ? "light" : "dark";
     applyTheme(next);
     setTheme(next);
+    window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: next }));
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {

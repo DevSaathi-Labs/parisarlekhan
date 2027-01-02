@@ -145,10 +145,12 @@ const HWF_CSS = `
 }
 .hwf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 720px) {
+  .hwf-root { padding-bottom: clamp(130px, 32vw, 210px); }
   .hwf-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 18px; }
   .hwf-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
+  .hwf-root { padding-bottom: clamp(120px, 34vw, 190px); }
   .hwf-top { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -467,7 +469,7 @@ export default function HalftoneWordmarkFooter({
       className={"hwf-root " + className}
       style={
         {
-          height,
+          minHeight: height,
           "--hwf-bg": colors.background,
           "--hwf-ink": colors.ink,
           "--hwf-mono": monoFamily,
@@ -480,7 +482,11 @@ export default function HalftoneWordmarkFooter({
       <div className="hwf-top">
         <div className="hwf-brand">
           <strong>{label}</strong>
-          <span>{meta}</span>
+          {String(meta)
+            .split("\n")
+            .map((line, i) => (
+              <span key={i}>{line}</span>
+            ))}
         </div>
         {columns.map((col) => (
           <nav className="hwf-col" key={col.title} aria-label={col.title}>

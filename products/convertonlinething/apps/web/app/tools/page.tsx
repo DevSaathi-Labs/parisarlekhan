@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Film, ImageIcon, Music, Search, X } from "lucide-react";
 import {
   CATEGORY_META,
@@ -26,6 +26,7 @@ const CATEGORY_TAB_STYLE: Record<ToolCategory, { icon: typeof Music; active: str
 };
 
 function ToolsCatalogueContent() {
+  const router = useRouter();
   const params = useSearchParams();
   const paramCategory = params.get("category") as ToolCategory | null;
   const resolvedParam: ToolCategory | "all" =
@@ -45,7 +46,7 @@ function ToolsCatalogueContent() {
   const handleSelectCategory = (next: ToolCategory | "all") => {
     setSelectedCategory(next);
     const url = next === "all" ? "/tools" : `/tools?category=${next}`;
-    window.history.replaceState(null, "", url);
+    router.replace(url, { scroll: false });
   };
 
   useEffect(() => {
@@ -88,66 +89,68 @@ function ToolsCatalogueContent() {
         </p>
       </div>
 
-      <div className="mt-7 sm:mt-8 flex flex-wrap items-center justify-center gap-2.5">
-        <div
-          role="tablist"
-          aria-label="Filter tools by category"
-          className="inline-flex max-w-full flex-wrap justify-center items-center gap-1 rounded-2xl sm:rounded-full border border-[var(--border-color)]/80 bg-[var(--bg-surface)]/85 p-1 backdrop-blur-sm"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedCategory === "all"}
-            onClick={() => handleSelectCategory("all")}
-            className={`cursor-pointer rounded-full px-3.5 sm:px-4 py-2 sm:py-1.5 text-xs font-medium transition-all ${
-              selectedCategory === "all"
-                ? "bg-[var(--brand-terracotta)]/18 text-[var(--brand-terracotta)] border border-[var(--brand-terracotta)]/45"
-                : "border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
-          >
-            All
-          </button>
-          {categoryKeys.map((key) => {
-            const active = selectedCategory === key;
-            const style = CATEGORY_TAB_STYLE[key];
-            const Icon = style.icon;
-            return (
+      <div className="mt-7 sm:mt-8 flex items-center justify-center gap-2">
+        {!searchOpen ? (
+          <>
+            <div
+              role="tablist"
+              aria-label="Filter tools by category"
+              className="flex min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--border-color)]/80 bg-[var(--bg-surface)]/85 p-1 backdrop-blur-sm"
+            >
               <button
-                key={key}
                 type="button"
                 role="tab"
-                aria-selected={active}
-                onClick={() => handleSelectCategory(key)}
-                className={`cursor-pointer inline-flex items-center gap-1.5 rounded-full px-3.5 sm:px-4 py-2 sm:py-1.5 text-xs font-medium transition-all ${
-                  active
-                    ? style.active
+                aria-selected={selectedCategory === "all"}
+                onClick={() => handleSelectCategory("all")}
+                className={`shrink-0 whitespace-nowrap cursor-pointer rounded-full px-3.5 sm:px-4 py-1.5 text-xs font-medium transition-all ${
+                  selectedCategory === "all"
+                    ? "bg-[var(--brand-terracotta)]/18 text-[var(--brand-terracotta)] border border-[var(--brand-terracotta)]/45"
                     : "border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {CATEGORY_META[key].label}
+                All
               </button>
-            );
-          })}
-        </div>
+              {categoryKeys.map((key) => {
+                const active = selectedCategory === key;
+                const style = CATEGORY_TAB_STYLE[key];
+                const Icon = style.icon;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleSelectCategory(key)}
+                    className={`shrink-0 whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 rounded-full px-3.5 sm:px-4 py-1.5 text-xs font-medium transition-all ${
+                      active
+                        ? style.active
+                        : "border border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {CATEGORY_META[key].label}
+                  </button>
+                );
+              })}
+            </div>
 
-        {!searchOpen ? (
-          <button
-            type="button"
-            aria-label="Search tools"
-            title="Search tools (/)"
-            onClick={() => {
-              setSearchOpen(true);
-              requestAnimationFrame(() => inputRef.current?.focus());
-            }}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-color)]/80 bg-[var(--bg-surface)]/85 text-[var(--text-secondary)] backdrop-blur-sm transition-colors hover:border-[var(--brand-terracotta)]/60 hover:text-[var(--text-primary)]"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              aria-label="Search tools"
+              title="Search tools (/)"
+              onClick={() => {
+                setSearchOpen(true);
+                requestAnimationFrame(() => inputRef.current?.focus());
+              }}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-color)]/80 bg-[var(--bg-surface)]/85 text-[var(--text-secondary)] backdrop-blur-sm transition-colors hover:border-[var(--brand-terracotta)]/60 hover:text-[var(--text-primary)]"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </>
         ) : (
-          <div className="relative flex items-center">
+          <div className="relative flex w-full max-w-sm items-center">
             <Search
-              className="pointer-events-none absolute left-3.5 h-3.5 w-3.5 text-[var(--text-secondary)]"
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-[var(--text-secondary)]"
               aria-hidden="true"
             />
             <input
@@ -160,7 +163,7 @@ function ToolsCatalogueContent() {
               }}
               placeholder="Filter tools..."
               aria-label="Filter tools"
-              className="h-10 w-52 sm:w-64 rounded-full border border-[var(--brand-terracotta)]/50 bg-[var(--bg-surface)] pl-9 pr-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--brand-terracotta)]"
+              className="h-10 w-full rounded-full border border-[var(--brand-terracotta)]/50 bg-[var(--bg-surface)] pl-10 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none focus:border-[var(--brand-terracotta)]"
             />
             <button
               type="button"
@@ -172,7 +175,7 @@ function ToolsCatalogueContent() {
               }}
               className="absolute right-3 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}

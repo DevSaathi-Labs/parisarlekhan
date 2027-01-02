@@ -13,6 +13,7 @@ const DEVSAATHI_COLUMNS: FooterColumn[] = [
       { label: "ParisarLekhan", href: `${BASE_URL}/tools` },
       { label: "Studo", href: `${BASE_URL}/offers` },
       { label: "VidCompressor", href: `${BASE_URL}/vidcompressor` },
+      { label: "convertonlinething", href: `${BASE_URL}/convertonlinething` },
     ],
   },
   {
@@ -44,27 +45,25 @@ export function Footer() {
     return () => mo.disconnect();
   }, []);
 
-  const year = new Date().getFullYear();
-
   return (
     <HalftoneWordmarkFooter
       wordmark="devsaathi"
       label="DevSaathi Labs"
-      meta={`© ${year} DevSaathi Labs · With you, with your dreams.`}
+      meta={"© 2026 DevSaathi Labs\nWith you, with your dreams."}
       columns={DEVSAATHI_COLUMNS}
       backToTop={false}
       preset={isDark ? "night" : "paper"}
       palette={
         isDark
-          ? { background: "#000000", ink: "#FFFFFF", warm: "#FA500F" }
-          : { background: "#F5F7FA", ink: "#000000", warm: "#FA500F" }
+          ? { background: "#000000", ink: "#FFFFFF", warm: "#0042FF" }
+          : { background: "#F5F7FA", ink: "#000000", warm: "#0042FF" }
       }
       dotGap={6}
       radius={80}
       crop={0.2}
       grain={0.5}
       interactive
-      height="clamp(360px, 48vw, 560px)"
+      height="clamp(440px, 48vw, 560px)"
     />
   );
 }
