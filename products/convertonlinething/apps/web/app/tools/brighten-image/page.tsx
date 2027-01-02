@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { BrightenImageWorkbench } from "@/components/converter/BrightenImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Increase or decrease image brightness/exposure and contrast while preserving dimensions, alpha and color profiles.",
   alternates: { canonical: buildCanonicalUrl("/tools/brighten-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function BrightenImagePage() {
@@ -20,7 +18,6 @@ export default function BrightenImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Brighten image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Adjust image exposure/brightness and optional contrast with a before/after preview and neutral reset control.

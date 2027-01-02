@@ -28,6 +28,20 @@ const VIDEO_TOOL_META: Record<VideoEditOperation, { title: string; description: 
   "repair-mp4": { title: "Repair MP4", description: "Attempt container recovery on damaged MP4 files." },
 };
 
+const LIVE_VIDEO_OPS = new Set<VideoEditOperation>([
+  "blur-video",
+  "brighten-video",
+  "change-speed",
+  "compress-video",
+  "cut-video",
+  "resize-video",
+  "rotate-video",
+  "stabilize-video",
+  "increase-volume",
+  "sync-av",
+  "repair-mp4",
+]);
+
 export function generateStaticParams() {
   return VIDEO_EDIT_OPERATIONS.map((operation) => ({ operation }));
 }
@@ -39,17 +53,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { operation } = await params;
   if (!(operation in VIDEO_TOOL_META)) return {};
-  const meta = VIDEO_TOOL_META[operation as VideoEditOperation];
+  const op = operation as VideoEditOperation;
+  const meta = VIDEO_TOOL_META[op];
   return {
     title: meta.title,
     description: meta.description,
     alternates: {
       canonical: buildCanonicalUrl(`/tools/video/${operation}`),
     },
-    robots: {
-      index: false,
-      follow: true,
-    },
+    ...(LIVE_VIDEO_OPS.has(op) ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -71,7 +83,7 @@ export default async function VideoEditToolPage({
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             {meta.title}
           </h1>
-          <StatusBadge status="under-development" />
+          {!LIVE_VIDEO_OPS.has(op) && <StatusBadge status="under-development" />}
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           {meta.description}

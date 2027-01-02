@@ -27,7 +27,9 @@ describe("Complete 11 Audio Format Converter Suite (Prompt 12)", () => {
       const matches = TOOLS.filter((t) => t.id === item.id);
       expect(matches).toHaveLength(1);
       expect(matches[0].route).toBe(item.route);
-      expect(matches[0].status).toBe("under-development");
+      expect(matches[0].status).toBe(
+        item.fmt === "amr" ? "under-development" : "available",
+      );
     }
   });
 

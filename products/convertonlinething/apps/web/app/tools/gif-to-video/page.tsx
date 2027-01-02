@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { GifToVideoWorkbench } from "@/components/converter/GifToVideoWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert animated GIFs into compatible H.264 MP4 videos with transparency flattening, aspect ratio framing, bounded loop count, and preserved timing.",
   alternates: { canonical: buildCanonicalUrl("/tools/gif-to-video") },
-  robots: { index: false, follow: true },
 };
 
 export default function GifToVideoPage() {
@@ -20,7 +18,6 @@ export default function GifToVideoPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             GIF to video
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Turn animated GIFs into smooth, compatible H.264 MP4 videos with transparency flattened

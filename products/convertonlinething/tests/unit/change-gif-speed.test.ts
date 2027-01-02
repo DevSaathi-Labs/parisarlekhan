@@ -43,13 +43,13 @@ describe("Change GIF speed unit tests", () => {
     expect(variableArgs).toContain("0");
   });
 
-  it("registers Change GIF speed at /tools/change-gif-speed as under-development", () => {
+  it("registers Change GIF speed at /tools/change-gif-speed as available", () => {
     expect(
       searchTools("change gif speed").some(
         (t) =>
           t.id === "image-change-gif-speed" &&
           t.route === "/tools/change-gif-speed" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

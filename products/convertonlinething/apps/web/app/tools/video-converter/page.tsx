@@ -7,7 +7,6 @@ export const metadata = {
   description:
     "Convert videos between MP4, MKV, MOV, WebM, AVI, FLV, 3GP and WMV.",
   alternates: { canonical: buildCanonicalUrl("/tools/video-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function VideoConverterPage() {

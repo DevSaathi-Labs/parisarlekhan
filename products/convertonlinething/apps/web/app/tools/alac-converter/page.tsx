@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert WAV, FLAC, AIFF, MP3, M4A, and more to Apple Lossless (ALAC inside .m4a), or convert ALAC files to other verified audio formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/alac-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function AlacConverterPage() {
@@ -20,7 +18,6 @@ export default function AlacConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             ALAC — Apple Lossless
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           ALAC is a lossless audio codec stored inside an MP4/M4A container (`.m4a`). Convert

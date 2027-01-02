@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ExtractFromVideoWorkbench } from "@/components/converter/ExtractFromVideoWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Extract a still frame at any timestamp or save a sequence of frames as PNG, JPG, or WebP.",
   alternates: { canonical: buildCanonicalUrl("/tools/extract-from-video") },
-  robots: { index: false, follow: true },
 };
 
 export default function ExtractFromVideoPage() {
@@ -20,7 +18,6 @@ export default function ExtractFromVideoPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Extract from video
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Capture still images from supported video files — either one frame at a precise timestamp

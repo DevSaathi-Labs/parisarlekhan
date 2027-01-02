@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert WAV, AIFF, ALAC, MP3, M4A, OGG, and more to lossless native FLAC, or convert FLAC into other verified audio formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/flac-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function FlacConverterPage() {
@@ -20,7 +18,6 @@ export default function FlacConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             FLAC Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           Convert audio to lossless native FLAC (preserving Vorbis comments and sample accuracy), or

@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert MP3, WAV, FLAC, AIFF, OGG, OPUS, and more to M4A (AAC-LC), or convert M4A files (AAC or ALAC) to other verified audio formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/m4a-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function M4aConverterPage() {
@@ -20,7 +18,6 @@ export default function M4aConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             M4A Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           Convert supported audio to M4A (AAC-LC inside MP4 container with `+faststart`), or

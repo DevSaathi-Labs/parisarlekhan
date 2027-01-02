@@ -81,13 +81,13 @@ describe("Extract from video unit tests", () => {
     expect(zip.readUInt16LE(zip.length - 12)).toBe(2); // Entry count
   });
 
-  it("registers Extract from video at /tools/extract-from-video as under-development", () => {
+  it("registers Extract from video at /tools/extract-from-video as available", () => {
     expect(
       searchTools("extract from video").some(
         (t) =>
           t.id === "image-extract-from-video" &&
           t.route === "/tools/extract-from-video" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

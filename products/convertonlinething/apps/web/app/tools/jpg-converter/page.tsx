@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ImageConverterWorkbench } from "@/components/converter/ImageConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert supported standalone image formats to and from JPG with explicit alpha flattening and quality control.",
   alternates: { canonical: buildCanonicalUrl("/tools/jpg-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function JpgConverterPage() {
@@ -20,7 +18,6 @@ export default function JpgConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             JPG Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Convert PNG, WebP, BMP, TIFF and GIF images to JPG (or JPG to other formats) with explicit matte-color alpha flattening and frame selection.

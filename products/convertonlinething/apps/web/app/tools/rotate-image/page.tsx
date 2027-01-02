@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { RotateImageWorkbench } from "@/components/converter/RotateImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Rotate standalone images by 90°, 180°, or custom angles, or flip horizontally/vertically with EXIF-safe orientation.",
   alternates: { canonical: buildCanonicalUrl("/tools/rotate-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function RotateImagePage() {
@@ -20,7 +18,6 @@ export default function RotateImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Rotate image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Rotate left/right 90°, 180°, or any custom angle, or flip horizontally/vertically without EXIF double-rotation.

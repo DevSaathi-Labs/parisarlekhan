@@ -27,10 +27,23 @@ async function start() {
       if (!origin || config.allowedOrigins.includes(origin)) {
         cb(null, true);
       } else {
-        cb(new Error("Origin not allowed by CORS policy"), false);
+        cb(null, false);
       }
     },
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
+  });
+
+  app.setErrorHandler((error, request, reply) => {
+    const statusCode =
+      typeof (error as { statusCode?: unknown }).statusCode === "number"
+        ? (error as { statusCode: number }).statusCode
+        : 500;
+    if (statusCode >= 500) {
+      request.log.error({ err: error }, "Unhandled processor error");
+      return reply.code(500).send({ error: "Internal processing service error." });
+    }
+    const message = error instanceof Error ? error.message : "Request failed.";
+    return reply.code(statusCode).send({ error: message });
   });
 
   await app.register(rateLimit, {

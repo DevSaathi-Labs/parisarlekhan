@@ -66,13 +66,13 @@ describe("Image to video unit tests", () => {
     expect(zoomArgs.join(" ")).toContain("force_original_aspect_ratio=increase");
   });
 
-  it("registers Image to video at /tools/image-to-video as under-development", () => {
+  it("registers Image to video at /tools/image-to-video as available", () => {
     expect(
       searchTools("image to video").some(
         (t) =>
           t.id === "image-image-to-video" &&
           t.route === "/tools/image-to-video" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

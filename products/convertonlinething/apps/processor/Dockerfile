@@ -1,12 +1,16 @@
 FROM node:22.12-alpine3.20 AS base
 
+COPY --from=mwader/static-ffmpeg:7.1 /ffmpeg /usr/local/bin/ffmpeg
+COPY --from=mwader/static-ffmpeg:7.1 /ffprobe /usr/local/bin/ffprobe
+
 RUN apk add --no-cache \
-  ffmpeg \
   imagemagick \
   imagemagick-heic \
   imagemagick-jpeg \
   imagemagick-webp \
   imagemagick-tiff \
+  fontconfig \
+  ttf-dejavu \
   wget \
   && npm install -g pnpm@9.15.0 \
   && mkdir -p /tmp/convertonlinething/jobs \

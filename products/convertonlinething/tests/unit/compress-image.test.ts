@@ -84,13 +84,13 @@ describe("Compress image unit tests", () => {
     expect(gifArgs).toContain("Optimize");
   });
 
-  it("registers Compress image at /tools/compress-image as under-development", () => {
+  it("registers Compress image at /tools/compress-image as available", () => {
     expect(
       searchTools("compress image").some(
         (t) =>
           t.id === "image-compress-image" &&
           t.route === "/tools/compress-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

@@ -78,13 +78,13 @@ describe("Merge images unit tests", () => {
     expect(jpgArgs).toContain("off");
   });
 
-  it("registers Merge images at /tools/merge-images as under-development", () => {
+  it("registers Merge images at /tools/merge-images as available", () => {
     expect(
       searchTools("merge images").some(
         (t) =>
           t.id === "image-merge-images" &&
           t.route === "/tools/merge-images" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

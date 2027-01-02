@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert WAV, FLAC, AIFF, ALAC, M4A, OGG, OPUS, AMR, and WMA audio to MP3, or convert MP3 to other verified formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/mp3-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function Mp3ConverterPage() {
@@ -20,7 +18,6 @@ export default function Mp3ConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             MP3 Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           Convert supported audio files to MP3 using libmp3lame (128–320 kbps), or convert MP3 to

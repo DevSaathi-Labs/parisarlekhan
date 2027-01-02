@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { CompressImageWorkbench } from "@/components/converter/CompressImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Optimize standalone image file sizes with format-aware JPEG, WebP, PNG, TIFF and GIF controls plus truthful size reporting.",
   alternates: { canonical: buildCanonicalUrl("/tools/compress-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function CompressImagePage() {
@@ -20,7 +18,6 @@ export default function CompressImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Compress image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Format-aware optimization for JPEG, WebP, PNG, TIFF and GIF with real input/output byte comparisons and explicit metadata/resize choices.

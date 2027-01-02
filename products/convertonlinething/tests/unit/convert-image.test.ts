@@ -52,13 +52,13 @@ describe("Convert image unit tests", () => {
     expect(bmpArgs).toContain("remove");
   });
 
-  it("registers JPG Converter at /tools/jpg-converter as under-development", () => {
+  it("registers JPG Converter at /tools/jpg-converter as available", () => {
     expect(
       searchTools("jpg converter").some(
         (t) =>
           t.id === "image-convert-jpg" &&
           t.route === "/tools/jpg-converter" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

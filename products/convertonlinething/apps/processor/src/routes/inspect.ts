@@ -34,7 +34,7 @@ export function registerInspectRoute(
         part,
         workDir,
         kind,
-        config.maxJobSizeBytes,
+        kind === "video" ? config.maxVideoJobSizeBytes : config.maxJobSizeBytes,
       );
 
       if (kind === "audio") {

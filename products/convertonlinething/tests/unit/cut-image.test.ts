@@ -62,13 +62,13 @@ describe("Cut image unit tests", () => {
     expect(args).toContain("+repage");
   });
 
-  it("registers Cut image at /tools/cut-image as under-development", () => {
+  it("registers Cut image at /tools/cut-image as available", () => {
     expect(
       searchTools("cut image").some(
         (t) =>
           t.id === "image-cut-image" &&
           t.route === "/tools/cut-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

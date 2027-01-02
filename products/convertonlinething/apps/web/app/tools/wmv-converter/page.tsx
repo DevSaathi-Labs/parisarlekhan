@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { VideoFormatConverterWorkbench } from "@/components/converter/VideoFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -7,7 +6,6 @@ export const metadata = {
   title: "WMV Converter",
   description: "Convert supported videos to and from Windows Media Video (WMV2/WMA in ASF).",
   alternates: { canonical: buildCanonicalUrl("/tools/wmv-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function WmvConverterPage() {
@@ -17,7 +15,6 @@ export default function WmvConverterPage() {
         <ToolBreadcrumbs current="WMV Converter" path="/tools/wmv-converter" />
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">WMV Converter</h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">Convert video files to and from WMV2/WMA Windows Media Video.</p>
       </div>

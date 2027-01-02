@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ResizeImageWorkbench } from "@/components/converter/ResizeImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Scale standalone images by exact pixels or percentage with Lanczos resampling and aspect-ratio lock enabled by default.",
   alternates: { canonical: buildCanonicalUrl("/tools/resize-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function ResizeImagePage() {
@@ -20,7 +18,6 @@ export default function ResizeImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Resize image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Scale standalone raster images cleanly with high-quality Lanczos resampling, aspect-ratio lock, and exact fit or fill modes.

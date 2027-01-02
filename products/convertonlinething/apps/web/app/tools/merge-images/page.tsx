@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { MergeImagesWorkbench } from "@/components/converter/MergeImagesWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Combine multiple standalone images into a horizontal strip, vertical strip, or balanced grid (not PDF merge).",
   alternates: { canonical: buildCanonicalUrl("/tools/merge-images") },
-  robots: { index: false, follow: true },
 };
 
 export default function MergeImagesPage() {
@@ -20,7 +18,6 @@ export default function MergeImagesPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Merge images
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Compose 2–20 standalone raster images into a horizontal strip, vertical strip, or balanced grid with spacing, padding, and order controls.

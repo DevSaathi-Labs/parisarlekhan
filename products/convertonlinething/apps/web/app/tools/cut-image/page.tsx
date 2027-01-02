@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { CutImageWorkbench } from "@/components/converter/CutImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Crop standalone raster images to exact pixel dimensions or aspect ratios while preserving alpha and color profiles.",
   alternates: { canonical: buildCanonicalUrl("/tools/cut-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function CutImagePage() {
@@ -20,7 +18,6 @@ export default function CutImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Cut image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Crop a standalone image to exact pixel dimensions or aspect-ratio presets with drag positioning and EXIF-aware bounds.

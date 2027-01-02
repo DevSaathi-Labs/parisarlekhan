@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert MP3, WAV, FLAC, M4A, AIFF, OGG, and more to Windows Media Audio (WMA v2 inside ASF container), or convert WMA files to other verified formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/wma-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function WmaConverterPage() {
@@ -20,7 +18,6 @@ export default function WmaConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             WMA Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           Convert supported audio to Windows Media Audio (`wmav2` default inside ASF container), or

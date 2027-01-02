@@ -63,13 +63,13 @@ describe("Rotate image unit tests", () => {
     expect(fullTurnArgs).not.toContain("-rotate");
   });
 
-  it("registers Rotate image at /tools/rotate-image as under-development", () => {
+  it("registers Rotate image at /tools/rotate-image as available", () => {
     expect(
       searchTools("rotate image").some(
         (t) =>
           t.id === "image-rotate-image" &&
           t.route === "/tools/rotate-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

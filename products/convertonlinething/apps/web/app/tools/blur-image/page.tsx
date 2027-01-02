@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { BlurImageWorkbench } from "@/components/converter/BlurImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Soften standalone raster images with adjustable Gaussian blur while preserving dimensions, alpha and color profiles.",
   alternates: { canonical: buildCanonicalUrl("/tools/blur-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function BlurImagePage() {
@@ -20,7 +18,6 @@ export default function BlurImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Blur image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Soften standalone images with adjustable Gaussian blur strength, before/after preview, and alpha/ICC profile preservation.

@@ -49,13 +49,13 @@ describe("Resize image unit tests", () => {
     expect(stretchArgs).toContain("200x200!");
   });
 
-  it("registers Resize image at /tools/resize-image as under-development", () => {
+  it("registers Resize image at /tools/resize-image as available", () => {
     expect(
       searchTools("resize image").some(
         (t) =>
           t.id === "image-resize-image" &&
           t.route === "/tools/resize-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

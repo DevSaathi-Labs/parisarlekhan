@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ImageConverterWorkbench } from "@/components/converter/ImageConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert supported still images to GIF and convert GIF files to JPG, PNG, WebP, TIFF or BMP with explicit frame selection and transparency handling.",
   alternates: { canonical: buildCanonicalUrl("/tools/gif-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function GifConverterPage() {
@@ -20,7 +18,6 @@ export default function GifConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             GIF Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Convert still images to GIF (256-colour indexed palette with 1-bit transparency) or export

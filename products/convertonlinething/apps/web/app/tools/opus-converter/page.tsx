@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert WAV, MP3, FLAC, M4A, AIFF, OGG, and more to Ogg Opus (.opus) using libopus, or convert Opus files to other verified formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/opus-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function OpusConverterPage() {
@@ -20,7 +18,6 @@ export default function OpusConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             OPUS Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           Convert supported audio to modern low-bitrate Ogg Opus (`.opus`) strictly using `libopus`

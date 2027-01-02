@@ -77,14 +77,14 @@ describe("Blur image unit tests", () => {
     expect(jpegArgs).toContain("+profile");
   });
 
-  it("registers Blur image at /tools/blur-image as under-development", () => {
+  it("registers Blur image at /tools/blur-image as available", () => {
     const hits = searchTools("blur image");
     expect(
       hits.some(
         (t) =>
           t.id === "image-blur-image" &&
           t.route === "/tools/blur-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

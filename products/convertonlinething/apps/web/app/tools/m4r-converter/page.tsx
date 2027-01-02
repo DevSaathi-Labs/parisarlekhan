@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AudioFormatConverterWorkbench } from "@/components/converter/AudioFormatConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -9,7 +8,6 @@ export const metadata = {
   description:
     "Convert MP3, WAV, FLAC, M4A, and other audio to AAC-based M4R ringtone format, or convert M4R files to MP3, WAV, FLAC, and more.",
   alternates: { canonical: buildCanonicalUrl("/tools/m4r-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function M4rConverterPage() {
@@ -21,7 +19,6 @@ export default function M4rConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             M4R Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-secondary)]">
           Convert supported audio to AAC-encoded M4R ringtone files (MPEG-4 container), or convert

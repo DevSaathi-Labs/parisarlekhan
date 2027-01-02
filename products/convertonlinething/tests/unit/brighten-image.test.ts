@@ -47,13 +47,13 @@ describe("Brighten image unit tests", () => {
     expect(args).toContain("+channel");
   });
 
-  it("registers Brighten image at /tools/brighten-image as under-development", () => {
+  it("registers Brighten image at /tools/brighten-image as available", () => {
     expect(
       searchTools("brighten image").some(
         (t) =>
           t.id === "image-brighten-image" &&
           t.route === "/tools/brighten-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

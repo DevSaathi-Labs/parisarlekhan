@@ -42,13 +42,13 @@ describe("GIF to video unit tests", () => {
     expect(args.join(" ")).toContain("fps=30");
   });
 
-  it("registers GIF to video at /tools/gif-to-video as under-development", () => {
+  it("registers GIF to video at /tools/gif-to-video as available", () => {
     expect(
       searchTools("gif to video").some(
         (t) =>
           t.id === "image-gif-to-video" &&
           t.route === "/tools/gif-to-video" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

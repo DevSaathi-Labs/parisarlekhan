@@ -262,7 +262,30 @@ export async function convertAudio(input: {
   if (strat.fixedBitrate) {
     args.push("-b:a", strat.fixedBitrate);
   } else if (strat.supportsBitrate) {
-    args.push("-b:a", input.options.bitrate);
+    let targetBitrate = input.options.bitrate;
+    if (strat.id === "ogg") {
+      const effectiveSampleRate =
+        input.options.sampleRate ?? Number(audioStream.sample_rate ?? 44100);
+      const effectiveChannels =
+        input.options.channels === "mono"
+          ? 1
+          : input.options.channels === "stereo"
+            ? 2
+            : Number(audioStream.channels ?? 2);
+      const requestedKbps = Number.parseInt(targetBitrate, 10);
+      if (effectiveSampleRate <= 24000 && effectiveChannels === 1 && requestedKbps > 96) {
+        targetBitrate = "96k";
+        warnings.push(
+          "Vorbis bitrate was automatically capped to 96k for low-sample-rate mono audio compatibility.",
+        );
+      } else if (effectiveSampleRate <= 32000 && effectiveChannels === 1 && requestedKbps > 128) {
+        targetBitrate = "128k";
+        warnings.push(
+          "Vorbis bitrate was automatically capped to 128k for mono audio compatibility.",
+        );
+      }
+    }
+    args.push("-b:a", targetBitrate);
   }
 
   if (strat.fixedSampleRate) {

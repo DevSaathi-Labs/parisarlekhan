@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ImageConverterWorkbench } from "@/components/converter/ImageConverterWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Convert supported standalone image formats to lossless PNG (preserving transparency) or convert PNG to other formats.",
   alternates: { canonical: buildCanonicalUrl("/tools/png-converter") },
-  robots: { index: false, follow: true },
 };
 
 export default function PngConverterPage() {
@@ -20,7 +18,6 @@ export default function PngConverterPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             PNG Converter
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Convert images to lossless PNG with transparency preserved by default, or convert PNG to JPG, WebP, BMP, TIFF or GIF. Note: converting from a lossy source (such as JPG) does not restore lost detail.
