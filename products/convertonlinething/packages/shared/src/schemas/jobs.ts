@@ -59,7 +59,7 @@ export const videoSettingsSchema = z.object({
     )
     .optional(),
   backgroundColor: hexColorSchema.default("#000000"),
-  effect: effectSettingsSchema.default({}),
+  effect: effectSettingsSchema.prefault({}),
 });
 
 export const addImageToMp3OptionsSchema = z.discriminatedUnion("mode", [
@@ -71,7 +71,7 @@ export const addImageToMp3OptionsSchema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("music-video"),
     metadata: mp3MetadataSchema.default({}),
-    video: videoSettingsSchema.default({}),
+    video: videoSettingsSchema.prefault({}),
   }),
 ]);
 
