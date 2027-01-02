@@ -59,3 +59,13 @@ Desktop.ini
 *.swo
 *.sublime-project
 *.sublime-workspace
+
+# Isolated convertonlinething product artifacts
+products/convertonlinething/**/.pnpm-store/
+products/convertonlinething/**/test-results/
+products/convertonlinething/**/playwright-report/
+products/convertonlinething/**/tmp/
+products/convertonlinething/**/.env
+products/convertonlinething/**/.env.local
+products/convertonlinething/**/.env.*.local
+!products/convertonlinething/**/.env.example

@@ -1,0 +1,28 @@
+{
+  "name": "convertonlinething",
+  "version": "0.1.0",
+  "private": true,
+  "description": "convertonlinething — online media conversion and editing workspace by DevSaathi Labs",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @convertonlinething/web --filter @convertonlinething/processor dev",
+    "dev:web": "pnpm --filter @convertonlinething/web dev",
+    "dev:processor": "pnpm --filter @convertonlinething/processor dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

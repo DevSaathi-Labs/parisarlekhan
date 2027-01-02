@@ -10,6 +10,7 @@ const eslintConfig = [
       "coverage/**",
       "playwright-report/**",
       "test-results/**",
+      "products/convertonlinething/**",
     ],
   },
   ...nextCoreWebVitals,
