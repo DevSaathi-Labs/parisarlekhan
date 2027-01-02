@@ -24,19 +24,42 @@ function resolveBuildId() {
 }
 
 /** @type {(phase: string) => import('next').NextConfig} */
-module.exports = (phase) => ({
-  // Keep dev server cache isolated from `next build` (.next) so concurrent or
-  // sequential builds never invalidate running webpack server runtime chunks.
-  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
-  output: 'export',
-  reactStrictMode: true,
-  poweredByHeader: false,
-  productionBrowserSourceMaps: false,
-  generateBuildId: async () => resolveBuildId(),
-  ...(process.env.NEXT_DEPLOYMENT_ID || process.env.VERCEL_DEPLOYMENT_ID
-    ? {
-        deploymentId:
-          process.env.NEXT_DEPLOYMENT_ID || process.env.VERCEL_DEPLOYMENT_ID,
-      }
-    : {}),
-});
+module.exports = (phase) => {
+  const isDev = phase === PHASE_DEVELOPMENT_SERVER;
+
+  return {
+    // Keep dev server cache isolated from `next build` (.next) so concurrent or
+    // sequential builds never invalidate running webpack server runtime chunks.
+    distDir: isDev ? '.next-dev' : '.next',
+    ...(isDev
+      ? {
+          async rewrites() {
+            return [
+              {
+                source: '/convertonlinething',
+                destination:
+                  'https://convertonlinething.vercel.app/convertonlinething',
+              },
+              {
+                source: '/convertonlinething/:path*',
+                destination:
+                  'https://convertonlinething.vercel.app/convertonlinething/:path*',
+              },
+            ];
+          },
+        }
+      : {
+          output: 'export',
+        }),
+    reactStrictMode: true,
+    poweredByHeader: false,
+    productionBrowserSourceMaps: false,
+    generateBuildId: async () => resolveBuildId(),
+    ...(process.env.NEXT_DEPLOYMENT_ID || process.env.VERCEL_DEPLOYMENT_ID
+      ? {
+          deploymentId:
+            process.env.NEXT_DEPLOYMENT_ID || process.env.VERCEL_DEPLOYMENT_ID,
+        }
+      : {}),
+  };
+};

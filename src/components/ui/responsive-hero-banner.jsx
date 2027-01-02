@@ -13,59 +13,61 @@ import styles from './responsive-hero-banner.module.css';
  */
 export function ResponsiveHeroBanner() {
   return (
-    <section id="home" className={styles.heroSection} aria-labelledby="company-hero-heading">
-      {/* Atmospheric Particle Sphere, Cobalt Halo & Shallow Bottom Curve */}
-      <div className={styles.atmosphereLayer} aria-hidden="true">
-        <div className={styles.ambientGlowTop} />
-        <HeroParticleSphere className={styles.particleSphereCanvas} />
-        <svg
-          className={styles.horizonSvg}
-          viewBox="0 0 1440 860"
-          fill="none"
-          preserveAspectRatio="none"
-          xmlns="http://www.w3.org/2000/svg"
-          role="presentation"
-        >
-          <defs>
-            <radialGradient id="dsCoreGlow" cx="50%" cy="46%" r="50%">
-              <stop offset="0%" stopColor="#0042FF" stopOpacity="0.2" className={styles.planetStopCore} />
-              <stop offset="58%" stopColor="#0042FF" stopOpacity="0.06" className={styles.haloStopCobalt1} />
-              <stop offset="100%" stopColor="#000000" stopOpacity="0" className={styles.planetStopEdge} />
-            </radialGradient>
-          </defs>
-
-          <circle cx="720" cy="395" r="370" fill="url(#dsCoreGlow)" />
-        </svg>
-        <HeroBottomCurve />
-      </div>
-
-      {/* Fixed Top Header (Logo Left + Floating Pill Navigation Right) */}
+    <>
+      {/* Fixed Top Header outside hero stacking context so it stays above all sections */}
       <CompanyHeader />
 
-      {/* Centered Atmospheric Hero Stage */}
-      <div className={styles.heroInner}>
-        <div className={styles.heroCenter}>
-          <h1 id="company-hero-heading" className={styles.heroHeadline}>
-            with you, with your dreams.
-          </h1>
+      <section id="home" className={styles.heroSection} aria-labelledby="company-hero-heading">
+        {/* Atmospheric Particle Sphere, Cobalt Halo & Shallow Bottom Curve */}
+        <div className={styles.atmosphereLayer} aria-hidden="true">
+          <div className={styles.ambientGlowTop} />
+          <HeroParticleSphere className={styles.particleSphereCanvas} />
+          <svg
+            className={styles.horizonSvg}
+            viewBox="0 0 1440 860"
+            fill="none"
+            preserveAspectRatio="none"
+            xmlns="http://www.w3.org/2000/svg"
+            role="presentation"
+          >
+            <defs>
+              <radialGradient id="dsCoreGlow" cx="50%" cy="46%" r="50%">
+                <stop offset="0%" stopColor="#0042FF" stopOpacity="0.2" className={styles.planetStopCore} />
+                <stop offset="58%" stopColor="#0042FF" stopOpacity="0.06" className={styles.haloStopCobalt1} />
+                <stop offset="100%" stopColor="#000000" stopOpacity="0" className={styles.planetStopEdge} />
+              </radialGradient>
+            </defs>
 
-          <p className={styles.heroDescription}>
-            At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.
-          </p>
+            <circle cx="720" cy="395" r="370" fill="url(#dsCoreGlow)" />
+          </svg>
+          <HeroBottomCurve />
+        </div>
 
-          <div className={styles.heroActions}>
-            <a href="#products" className={styles.primaryBtn}>
-              <span className={styles.btnLabel}>Explore our products</span>
-              <span className={styles.primaryIcon} aria-hidden="true">
-                <Icon name="arrow-up-right" size={16} />
-              </span>
-            </a>
-            <a href="/tools" className={styles.secondaryBtn}>
-              <span className={styles.btnLabel}>Meet ParisarLekhan</span>
-            </a>
+        {/* Centered Atmospheric Hero Stage */}
+        <div className={styles.heroInner}>
+          <div className={styles.heroCenter}>
+            <h1 id="company-hero-heading" className={styles.heroHeadline}>
+              with you, with your dreams.
+            </h1>
+
+            <p className={styles.heroDescription}>
+              At DevSaathi Labs, we build digital tools that make everyday tasks easier, save you time, and help you focus on what matters most.
+            </p>
+
+            <div className={styles.heroActions}>
+              <a href="#products" className={styles.primaryBtn}>
+                <span className={styles.btnLabel}>Explore our products</span>
+                <span className={styles.primaryIcon} aria-hidden="true">
+                  <Icon name="arrow-up-right" size={16} />
+                </span>
+              </a>
+              <a href="/tools" className={styles.secondaryBtn}>
+                <span className={styles.btnLabel}>Meet ParisarLekhan</span>
+              </a>
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

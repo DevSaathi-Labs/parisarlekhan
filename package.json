@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fast, trustworthy, browser-first PDF and document utility platform",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H localhost",
     "build": "node scripts/validate-env.mjs && next build --webpack && node scripts/generate-sw.mjs",
     "lhci": "node scripts/lhci-check.mjs",
     "smoke": "node scripts/smoke-test.mjs",
