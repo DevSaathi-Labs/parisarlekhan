@@ -98,13 +98,13 @@ describe("Change background unit tests", () => {
     ).rejects.toThrow(/segmentation model is not installed/i);
   });
 
-  it("registers Change background at /tools/change-background as under-development", () => {
+  it("registers Change background at /tools/change-background as available", () => {
     expect(
       searchTools("change background").some(
         (t) =>
           t.id === "image-change-background" &&
           t.route === "/tools/change-background" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

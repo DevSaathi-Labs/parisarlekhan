@@ -72,13 +72,13 @@ describe("Watermark image unit tests", () => {
     expect(logoArgs).toContain("-composite");
   });
 
-  it("registers Watermark image at /tools/watermark-image as under-development", () => {
+  it("registers Watermark image at /tools/watermark-image as available", () => {
     expect(
       searchTools("watermark image").some(
         (t) =>
           t.id === "image-watermark-image" &&
           t.route === "/tools/watermark-image" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

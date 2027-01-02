@@ -632,7 +632,7 @@ export const TOOLS: ToolDefinition[] = [
 
   // Video tools (all 19 wired to unified VideoEditWorkbench + FFmpeg video-edit engine)
   { ...makePlannedTool("video", "Add audio", "Mix or replace the audio track of a video.", VIDEO_FORMATS, ["MP4"]), status: "available", route: "/tools/video/add-audio" },
-  { ...makePlannedTool("video", "Add background", "Place a video onto a custom solid or image background.", VIDEO_FORMATS, ["MP4"]), status: "under-development", route: "/tools/video/add-background" },
+  { ...makePlannedTool("video", "Add background", "Place a video onto a custom solid or image background.", VIDEO_FORMATS, ["MP4"]), status: "available", route: "/tools/video/add-background" },
   { ...makePlannedTool("video", "Add image", "Overlay a logo or image onto a video.", VIDEO_FORMATS, ["MP4"]), status: "available", route: "/tools/video/add-image" },
   { ...makePlannedTool("video", "Add text", "Burn titles, captions or labels onto a video.", VIDEO_FORMATS, ["MP4"]), status: "available", route: "/tools/video/add-text" },
   { ...makePlannedTool("video", "Add transition", "Insert smooth transitions between video clips.", VIDEO_FORMATS, ["MP4"]), status: "available", route: "/tools/video/add-transition" },
@@ -737,7 +737,7 @@ export const TOOLS: ToolDefinition[] = [
     inputFormats: IMAGE_FORMATS,
     outputFormats: ["PNG", "WEBP", "JPG"],
     supportedOperations: ["change-background"],
-    status: "under-development",
+    status: "available",
     route: "/tools/change-background",
     keywords: [
       "change background",
@@ -764,7 +764,7 @@ export const TOOLS: ToolDefinition[] = [
     inputFormats: IMAGE_FORMATS,
     outputFormats: ["PNG", "WEBP"],
     supportedOperations: ["remove-background"],
-    status: "under-development",
+    status: "available",
     route: "/tools/remove-background",
     keywords: ["remove background", "transparent background", "cutout", "bg remover", "image"],
     supportedOptions: [
@@ -946,7 +946,7 @@ export const TOOLS: ToolDefinition[] = [
     inputFormats: IMAGE_FORMATS,
     outputFormats: ["PNG", "WEBP", "JPG", "TIFF", "BMP", "GIF"],
     supportedOperations: ["watermark-text", "watermark-logo"],
-    status: "under-development",
+    status: "available",
     route: "/tools/watermark-image",
     keywords: ["watermark", "watermark image", "logo watermark", "text watermark", "image"],
     supportedOptions: [

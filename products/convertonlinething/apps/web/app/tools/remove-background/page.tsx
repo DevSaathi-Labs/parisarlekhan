@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { RemoveBackgroundWorkbench } from "@/components/converter/RemoveBackgroundWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Isolate subjects from standalone photos onto a transparent PNG or WebP background using the shared local segmentation provider.",
   alternates: { canonical: buildCanonicalUrl("/tools/remove-background") },
-  robots: { index: false, follow: true },
 };
 
 export default function RemoveBackgroundPage() {
@@ -20,7 +18,6 @@ export default function RemoveBackgroundPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Remove background
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Remove backgrounds locally and export a real transparent PNG or WebP with checkerboard,

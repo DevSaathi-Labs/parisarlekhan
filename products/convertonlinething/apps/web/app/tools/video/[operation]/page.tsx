@@ -30,6 +30,7 @@ const VIDEO_TOOL_META: Record<VideoEditOperation, { title: string; description: 
 
 const LIVE_VIDEO_OPS = new Set<VideoEditOperation>([
   "add-audio",
+  "add-background",
   "add-image",
   "add-text",
   "add-transition",

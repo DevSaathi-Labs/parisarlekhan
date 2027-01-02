@@ -47,13 +47,13 @@ describe("Remove background unit tests", () => {
     ).rejects.toThrow(/segmentation model is not installed/i);
   });
 
-  it("registers Remove background at /tools/remove-background as under-development", () => {
+  it("registers Remove background at /tools/remove-background as available", () => {
     expect(
       searchTools("remove background").some(
         (t) =>
           t.id === "image-remove-background" &&
           t.route === "/tools/remove-background" &&
-          t.status === "under-development",
+          t.status === "available",
       ),
     ).toBe(true);
   });

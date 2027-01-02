@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { WatermarkImageWorkbench } from "@/components/converter/WatermarkImageWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Apply custom text or transparent logo watermarks onto standalone images with position presets, scale and opacity.",
   alternates: { canonical: buildCanonicalUrl("/tools/watermark-image") },
-  robots: { index: false, follow: true },
 };
 
 export default function WatermarkImagePage() {
@@ -20,7 +18,6 @@ export default function WatermarkImagePage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Watermark image
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Overlay custom text or a transparent logo onto standalone images with deterministic placement, margin, scale, and opacity controls.

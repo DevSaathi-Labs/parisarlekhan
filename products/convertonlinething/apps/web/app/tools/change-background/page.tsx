@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/components/shared/StatusBadge";
 import { ChangeBackgroundWorkbench } from "@/components/converter/ChangeBackgroundWorkbench";
 import { ToolBreadcrumbs } from "@/components/shared/ToolBreadcrumbs";
 import { buildCanonicalUrl } from "@/lib/seo";
@@ -8,7 +7,6 @@ export const metadata = {
   description:
     "Replace photo backgrounds with a solid color, transparency, or a custom background image.",
   alternates: { canonical: buildCanonicalUrl("/tools/change-background") },
-  robots: { index: false, follow: true },
 };
 
 export default function ChangeBackgroundPage() {
@@ -20,7 +18,6 @@ export default function ChangeBackgroundPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             Change background
           </h1>
-          <StatusBadge status="under-development" />
         </div>
         <p className="mt-1.5 max-w-2xl text-sm sm:text-base text-[var(--text-secondary)]">
           Isolate the subject using local foreground segmentation and composite it onto a solid
